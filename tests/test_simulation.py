@@ -37,6 +37,10 @@ def config():
         for key in ("per_energy_cost", "failed_action", "per_offspring"):
             spec["rewards"].pop(key, None)
         spec["aging"]["enabled"] = False
+        spec["champion_selection"] = {
+            "criterion": "lifespan" if spec["diet"] == "resource" else "kills"
+        }
+        spec["reproduction"].update(mate_observation="nearest", mate_progress_reward=0)
         spec["reproduction"]["intent_steps"] = 1
         spec["reproduction"]["intent_persistence"] = "rest_only"
         spec["reproduction"]["mate_radius"] = 2

@@ -134,3 +134,103 @@ there is no juvenile body-growth model or shared policy.
 observed animal-time. Reward reconstruction uses each parent's recorded age and
 health at birth. Sparse recordings retain their normal coverage limits. See
 [feature checks](analysis.md#pipeline-feature-checks).
+
+## Learning to seek a ready mate
+
+Fresh runs use these species-owned reproduction settings:
+
+```json
+"mate_observation": "eligible",
+"mate_progress_reward": 0.5
+```
+
+![Ready-mate sensing, bounded approach feedback and offspring-success selection](assets/physics/mate-seeking.svg)
+
+`eligible` selects the nearest **visible, personally ready, opposite-sex animal
+of exactly the same species** for the existing mate position, readiness and
+visible-intent slots. A nearer immature, unhealthy, hungry or cooling-down animal
+does not hide a farther ready mate. Selection uses current sight range, heading,
+field of view, line of sight and ID tie-breaking. It never reveals a hidden mate.
+These are prospective targets: personal readiness does not establish a clear
+route, free birth cell, mutual consent or an available population slot. The
+existing local pair-opportunity inputs still test those physical gates.
+
+The observer can see a ready target before becoming ready itself; **approach
+rewards** additionally require both animals ready at the start and end of the
+step, and available species population capacity at the start. Only the actor's
+own successful dry walking displacement can earn credit. Resting, turning,
+blocked movement, swimming and a partner walking closer to a stationary actor
+receive no approach reward. A target must remain visible at the end.
+
+For a target, the private ledger retains its closest achieved distance. A retreat
+followed by returning to the same distance earns no additional credit. An actual
+new approach earns:
+
+```text
+progress = max(0, min(previous closest distance − new distance,
+                      distance from old actor position to current mate − new distance))
+credit = min(progress / max(1, current vision radius), remaining lifetime credit)
+reward = credit × mate_progress_reward
+```
+
+Lifetime credit starts at one and is shared across all target IDs. Changing
+mates can reset the closest-distance baseline but cannot replenish this budget.
+With the lifetime cap, this is a **maximum reward per animal lifetime**,
+not a bonus on every step. Successful birth keeps its separate youth-scaled reward. This bounded
+shaping encourages useful approaches; it is not policy-invariant potential
+shaping or a guarantee of improved reproduction. There is no forced action,
+automatic consent, wider mating radius or shared neural policy.
+
+The ledger is a small private recovery record per living animal: target ID,
+closest distance and spent credit. Death removes it; children begin independently.
+It survives exact recovery and GRPO trial copies, resets in a new episode, and
+is absent from per-animal replay frames. Nonzero rewards produce an ordinary
+`mate_progress` event, so replay agent rewards and offline reward accounting
+remain consistent. No per-step target history or new network input is stored.
+
+### Selection for successful offspring
+
+Fresh unspecified selection and maintained presets use `lineage` with
+`lineage_qualification: "self_sufficient"` for **both diets**. A successful birth
+alone is insufficient: a child must survive the evidence window, gain its own
+food/hunting energy and satisfy the configured health/energy coverage gates.
+Only then is either parent credited with a productive child. See
+[self-sufficient lineage](strong-lineage.md) for thresholds, ranking, deceased
+parent limitations and provisional fallbacks. This is champion selection;
+it does not add a delayed child-outcome reward to the parent's PPO rollout.
+All prior selection criteria and explicit CLI overrides remain available.
+
+### Compatibility and controls
+
+Existing V1–V7 brains retain their signatures and dimensions. Mate observations
+exist in V3–V7; V1/V2 have no mate slots, though the common physical/reward rules
+still work. Current V7 diagrams render the same position and intent fields;
+the selected target follows the captured `mate_observation` setting.
+
+To retain prior behavior explicitly, choose `"mate_observation": "nearest"`
+and `"mate_progress_reward": 0`. Exact old checkpoint restore/import keeps
+captured settings; omitted legacy fields mean nearest-any-readiness targets
+and zero approach feedback. Fresh loaders fill missing fields with the new
+settings, so use explicit controls for an old JSON used to start a new experiment.
+Old brain weights load without padding or reshaping, but the new targeting
+semantics, reward and selection can change subsequent learning. Physical birth
+still requires the configured radius (**3 for maintained predators**) and
+mutual explicit mating intent.
+
+### Efficient progress preparation
+
+Approach feedback builds mating-only phase data and reuses static ray caches;
+it does not rebuild food, scent, visual-history or social observations. Dynamic
+readiness and candidate buckets are rebuilt before/after movement. Normal
+observations still update once after the physical step. Native progress phases
+omit full observation grid/food/model-layout scratch. Saved values, credit-ledger
+recovery, action order and replay contents are unchanged. See
+[the bounded scope and measured costs](performance.md#mating-only-approach-reward-preparation).
+
+
+For native execution after updating sources, rebuild with
+`python -m work.build_native_engine`. The Python wrapper rejects an older native
+binary when these new reward modes are requested, including file restore and
+explicit imports. Older binaries remain usable for their supported legacy rules.
+Exact continuation of an enabled-feedback checkpoint requires updated execution
+code; replay formats and compatible brain weight shapes remain unchanged.

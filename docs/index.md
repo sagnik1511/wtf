@@ -43,6 +43,8 @@ of support for newer source features.
 | Train without replay and watch inference later | [Training and inference tutorial](tutorials/04-training-and-inference.md) |
 | Compare saved policies on matched seeds | [Policy-bank comparison tutorial](tutorials/05-compare-saved-policies.md) |
 | Change populations, maps, policies or actions | [Customization handbook](customization.md) |
+| Review experimentation across the project | [Experimentation decisions](experimentation.md) |
+| Review biological additions without demonstrated benefit | [Biological feature decisions](biological-feature-decisions.md) |
 | Configure aging, youth and mating | [Life cycle and reproduction](lifecycle.md) |
 | Understand movement, rivers, collisions, energy and births | [Physics and simulation rules](physics.md) |
 | Identify animal pointers and board markers | [Board-piece legend](viewer-visual-reference.md#animals-resources-and-event-markers) |

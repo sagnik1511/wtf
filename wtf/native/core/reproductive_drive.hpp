@@ -22,6 +22,10 @@ inline void lifecycle_defaults(Value &config) {
             rules["intent_persistence"] = "safe_movement";
         if (!rules.contains("youth_drive"))
             rules["youth_drive"] = Value::object();
+        if (!rules.contains("mate_observation"))
+            rules["mate_observation"] = "eligible";
+        if (!rules.contains("mate_progress_reward"))
+            rules["mate_progress_reward"] = 0.5;
         auto &youth = rules["youth_drive"];
         if (!youth.contains("rise_steps"))
             youth["rise_steps"] = 50;

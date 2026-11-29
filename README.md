@@ -17,7 +17,7 @@ rendering independent. Replay chunks use structured binary deltas and lossless X
 
 ![Animated vector demonstration: simulation playback; illustrative states, not an experiment recording](docs/assets/viewer/animation-simulation-playback.svg)
 
-A short replay of a saved experiment. See the [live species charts](docs/recording.md#per-step-species-dashboard)
+An illustrative animation of saved-run playback. See the [live species charts](docs/recording.md#per-step-species-dashboard)
 for population, energy, births and hunting trends.
 
 For Python and Docker setup, see [INSTALL.md](INSTALL.md).
@@ -36,8 +36,10 @@ responsibility-based modules and the 0.0.2.0 import changes.
 [![Docker optional installation](https://img.shields.io/badge/Docker-optional-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/get-started/get-docker/)
 [![Zensical documentation](https://img.shields.io/badge/Zensical-documentation-526CFE)](https://zensical.org/)
 
-Python owns simulation, custom RL models, learning and artifact storage. Optional
-CPython C kernels accelerate CPU hot paths. Plain JavaScript, HTML, CSS, Canvas
+Python provides the reference simulation, custom RL models, learning and artifact
+storage. The optional C++ engine owns native execution and artifact IO, including
+checkpoint restore/write and streaming replay; optional CPython C kernels also
+accelerate reference-engine hot paths. Plain JavaScript, HTML, CSS, Canvas
 and SVG provide the replay viewer; JSON defines worlds, species and policies.
 Zensical builds the documentation website.
 

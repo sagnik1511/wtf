@@ -34,6 +34,29 @@ def configure_compiler():
                 break
 
 
+def artifact_libraries():
+    """Locate optional native artifact compression libraries without runtime installs."""
+    include_dirs, library_dirs = [], []
+    for name, package in (("LZMA", "xz"), ("ZLIB", "zlib")):
+        configured = os.environ.get("WTF_" + name + "_ROOT")
+        candidates = [Path(configured)] if configured else []
+        if not configured and sys.platform == "darwin" and name == "LZMA":
+            candidates = [
+                Path(prefix) / "opt" / package
+                for prefix in ("/opt/homebrew", "/usr/local")
+            ]
+        for prefix in candidates:
+            if (prefix / "include").is_dir() and (prefix / "lib").is_dir():
+                include_dirs.append(str(prefix / "include"))
+                library_dirs.append(str(prefix / "lib"))
+                break
+    return {
+        "libraries": ["lzma", "zlib" if os.name == "nt" else "z"],
+        "include_dirs": include_dirs,
+        "library_dirs": library_dirs,
+    }
+
+
 def engine_extension(root):
     """Share strict native-engine build settings between wheels and local builds."""
     # Build dependencies stay optional for runtime imports.
@@ -52,6 +75,7 @@ def engine_extension(root):
         "wtf.native._engine",
         sorted(str(path.relative_to(root)) for path in core.glob("*.cpp")),
         language="c++",
+        **artifact_libraries(),
         depends=sorted(str(path.relative_to(root)) for path in core.glob("*.hpp")),
         extra_compile_args=(
             ["/std:c++17", "/O2", "/fp:strict"]

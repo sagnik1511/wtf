@@ -2,7 +2,7 @@
 
 [Champions and inheritance](brain-library.md) · [Life cycle](lifecycle.md) · [Configuration fields](configuration-reference.md)
 
-Fresh predators use `lineage` with `lineage_qualification: "self_sufficient"`.
+Fresh species of both diets use `lineage` with `lineage_qualification: "self_sufficient"`.
 Each species still owns independent female/male champion pools and each animal
 keeps its private learner. This is a curation rule, not an observation, reward,
 automatic mating decision or shared neural network. Predator radius 3 and mutual

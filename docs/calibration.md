@@ -1,5 +1,7 @@
 # Current calibration and tuning decisions
 
+[Project-wide experimentation decisions](experimentation.md) track adopted, optional, unproven and retired approaches.
+
 [Configuration](configuration.md) · [Rewards](rewards.md) · [Geography](geography.md) · [Evaluation](evaluation.md)
 
 This guide records the current recommended settings and their supported scope.
@@ -7,6 +9,8 @@ Update a recommendation when evaluation supports a better choice; keep campaign
 logs, individual run identifiers, observation tables and rejected candidates out
 of this guide. This is a living decision reference, not a chronological history.
 Environment JSON remains authoritative for the settings actually used.
+See the [biological feature decision register](biological-feature-decisions.md)
+for additions to leave disabled, limited benefits and retirement criteria.
 
 ## Current sensory defaults
 
@@ -69,8 +73,9 @@ settings when applying this recommendation. In particular, predator health is
 55, initial energy 80, living cost 0.15, movement cost 0.2, attack damage 30 and
 attack cost 1. Prey health is 40. Mutual age-scaled consent with a five-step base, maturity,
 cooldowns and species/sex brain ownership remain unchanged. The common preset
-retains its randomized-world lifecycle and lifespan-based champion defaults;
-lineage selection remains an explicit configuration/CLI choice.
+retains its randomized-world lifecycle. Current presets select self-sufficient
+lineage for both diets; explicit lifespan/other criteria remain available. This
+curation update is separate from the earlier food/body calibration.
 
 **Supported objective:** reduced starvation and better founder/offspring survival
 under the evaluated flat-world policy configuration. **Unresolved objective:**
@@ -102,8 +107,8 @@ sufficient energy guarantees a birth: both animals must choose consent and pass
 the physical gates. Reproduction deducts energy, not health directly.
 
 Separate version-7 templates use prey top-k 3 with `[16]` hidden layers and
-predator top-k 10 with `[64, 32]`. Prey select lifespan; predators use the standard
-[self-sufficient lineage policy](strong-lineage.md). This predator curation default
+predator top-k 10 with `[64, 32]`. Both diets now use the standard
+[self-sufficient lineage policy](strong-lineage.md). This curation default
 is separate from the food/reward calibration and is not a guarantee of population
 sustainability. Rare child-only
 mutation remains enabled. Other PPO optimizer settings remain unchanged.
@@ -249,10 +254,10 @@ extending earlier sustainability claims; exact legacy resumes retain old rules.
 
 ## Champion qualification under aging
 
-Use the standard [self-sufficient lineage policy](strong-lineage.md) for hunter
-curation. For resource eaters already using lineage, the same explicit policy is
-a useful choice when population replacement and productive descendants matter
-more than generation-first records. Keep physical mating radii proximal; curation
+Use the standard [self-sufficient lineage policy](strong-lineage.md) for both
+diets when population replacement and productive descendants are the objective.
+It is now the maintained preset default; explicit lifespan/legacy lineage remain
+comparison choices. Keep physical mating radii proximal; curation
 changes do not require widening radius or removing mutual consent.
 
 The current support is finite-horizon, ordinary-PPO training with V7 inputs,
@@ -272,3 +277,18 @@ Fresh presets also enable [challenge](competition.md). This adds a learned
 action, damage and effort to the ecology; previous survival/reproduction support
 is not a calibration guarantee with contests enabled. Use explicit per-species
 `competition.enabled: false` controls when isolating the earlier physical setup.
+
+## Ready-mate learning controls
+
+Fresh mate targeting now favors visible ready conspecifics, with a bounded
+0.5 lifetime approach-reward budget. These are new motivation controls, not a
+validated replacement for the food/health calibration above. Keep the existing
+proximal radii and mutual consent; compare offspring self-sufficiency and
+population replacement before claiming better sustainability. Use explicit
+nearest/zero settings as controls. See [the exact mechanism](lifecycle.md#learning-to-seek-a-ready-mate).
+
+
+The unadopted pursuit/per-cycle feedback bundle has been removed. Keep lifetime
+mate-progress credit; do not add the retired configuration keys. Auxiliary heads
+and late consequence adapters remain available. See the
+[decision record](biological-feature-decisions.md) for the tested scope.

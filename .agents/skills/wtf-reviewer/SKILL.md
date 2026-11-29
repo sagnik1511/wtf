@@ -16,6 +16,16 @@ recursively delegate. If separate execution is unavailable, state that the pass
 is self-review instead of claiming independence. No persistent custom agent,
 background watcher or Git hook is needed.
 
+## Documentation sync handoff
+
+Before reviewing code for commit, obtain the completed handoff from a separate
+[wtf-doc-sync agent](../wtf-doc-sync/SKILL.md) for the stable target. The developer
+owns dispatch; this reviewer does not recursively spawn another agent. If missing,
+report the pending sync to the parent rather than claiming the documentation is
+current. Check its scope/results against the diff; review fixes that alter a
+documented contract need a focused follow-up sync before commit. Reuse a valid
+handoff when the target has not changed.
+
 ## Scope and evidence
 
 Record the requested commit SHA/range, PR head/base, or stable working-tree diff

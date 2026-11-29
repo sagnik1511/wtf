@@ -114,6 +114,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Elevation (SVG)](visual-previews/physics/elevation-svg.md) | [elevation.svg](assets/physics/elevation.svg) |
 | [Explorer editable source fragment (HTML)](visual-previews/physics/explorer-fragment-html.md) | [explorer.fragment.html](assets/physics/explorer.fragment.html) |
 | [Explorer (HTML)](visual-previews/physics/explorer-html.md) | [explorer.html](assets/physics/explorer.html) |
+| [Mate seeking (SVG)](visual-previews/physics/mate-seeking-svg.md) | [mate-seeking.svg](assets/physics/mate-seeking.svg) |
 | [Reproduction (SVG)](visual-previews/physics/reproduction-svg.md) | [reproduction.svg](assets/physics/reproduction.svg) |
 | [Swimming (SVG)](visual-previews/physics/swimming-svg.md) | [swimming.svg](assets/physics/swimming.svg) |
 | [Valley layout (SVG)](visual-previews/physics/valley-layout-svg.md) | [valley-layout.svg](assets/physics/valley-layout.svg) |

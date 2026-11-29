@@ -176,6 +176,22 @@ World::World(const Value &checkpoint,
     : state(checkpoint), config(checkpoint.at("config")),
       frame(checkpoint.at("snapshot")) {
     for (const auto &spec : config.at("species").fields())
+        if (spec.second.contains("pursuit") ||
+            spec.second.get("reproduction").contains("mate_progress_scope"))
+            throw std::runtime_error(
+                "Retired pursuit/mate_progress_scope settings; use the earlier "
+                "implementation for exact continuation");
+    if (state.contains("pursuit_progress"))
+        throw std::runtime_error(
+            "Retired approach-feedback checkpoint state; use the earlier "
+            "implementation for exact continuation");
+    if (state.contains("mate_progress"))
+        for (const auto &entry : state.at("mate_progress").fields())
+            if (entry.second.array_size() != 3)
+                throw std::runtime_error(
+                    "Retired approach-feedback checkpoint state; use the "
+                    "earlier implementation for exact continuation");
+    for (const auto &spec : config.at("species").fields())
         has_aging_ = has_aging_ || spec.second.get("aging").flag("enabled");
     width_ = config.at("world").integer("width");
     height_ = config.at("world").integer("height");
@@ -286,6 +302,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         if (!allowed)
             throw std::runtime_error("Unsupported native action " + it->second);
     }
+    Value progress_before = begin_approach_progress(*this, actions);
     if (social_)
         social_->begin(*this, actions);
     WorldStep result;
@@ -598,6 +615,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                             }),
              av.end());
     index_animals();
+    finish_approach_progress(*this, progress_before, result);
     std::set<int> safe_moved, unsafe;
     bool safe_intent = false;
     for (const auto &entry : config.at("species").fields())

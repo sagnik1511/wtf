@@ -11,9 +11,10 @@ For trial and inference ownership, see [GRPO resets and actor batches](training-
 
 The Python reference engine owns simulation and learning. The optional
 [native CPU engine](native-engine.md) owns fresh world/controller construction,
-all 14 built-in learners, V1–V7 sensing, physical/social rules and run chaining.
-Python retains configuration/file resolution, explicit query/import
-compatibility and artifact orchestration. The Python engine remains the default;
+all 14 built-in learners, V1–V7 sensing, physical/social rules, run chaining and
+artifact IO: file restore, streaming replay, checkpoints, model pools and retention.
+Python retains argument/configuration validation, bounded call scheduling, progress
+reporting and explicit detached query/import compatibility. The Python engine remains the default;
 `--engine cpp` opts into the native owner. Playback reads
 saved artifacts and never advances a live world. Archived explanations can load
 selected champion weights separately from ordinary playback.
@@ -39,7 +40,8 @@ The [package layout guide](package-layout.md) maps every former import to its cu
 | `wtf/learning/batched.py` | Independent dense-policy inference jobs and ordered per-animal sampling |
 | `wtf/experiment/runner.py` | Reference run lifecycle, feedback, checkpoints and champion selection |
 | `wtf/native/core/` | Native world/sensing, private controllers, consequence knowledge, genesis, lifecycle, diagnostics and champions |
-| `wtf/experiment/native.py`, `native_cli.py` | Optional C++ bridge, detached Python queries and bounded CLI/artifact projections |
+| `wtf/experiment/native.py`, `native_cli.py` | Optional C++ bridge, thin CLI scheduling and explicit detached Python queries |
+| `wtf/native/core/artifact_*.{hpp,cpp}` | Native streaming replay/checkpoint codecs, file restore/warm starts, model pools and artifact retention |
 | `wtf/storage/library.py` | Compact model artifacts, compatibility and model ancestry |
 | `wtf/storage/recording.py` | Frame streaming and read-only recording access |
 | `wtf/inspection/analyze.py` | Offline behavior analysis from saved frames |
@@ -62,7 +64,8 @@ See [adding species](species.md) for behavior and configuration details.
 In the Python reference path, `world.py` owns physical state and emits events;
 learning modules own individual controllers; `runner.py` connects observations,
 actions, consequences and experiences. The optional C++ core mirrors those
-ownership boundaries without dispatching Python callbacks inside its step loop. `recording.py` writes playback files; `server.py` serves those files and can analyze archived model weights on demand without restoring a world or learner; `viewer/` renders saved data and controls playback.
+ownership boundaries without dispatching Python callbacks inside its step loop. The reference path uses `recording.py` for playback files; native execution writes
+the same artifact contracts in C++. `server.py` serves those files and can analyze archived model weights on demand without restoring a world or learner; `viewer/` renders saved data and controls playback.
 
 
 ## One simulation step
@@ -81,7 +84,9 @@ The world collects all actions before changing animal state:
 6. Record deaths and individual rewards, remove dead bodies, resolve eligible births, regrow resources up to capacity, and construct the next observations.
 7. Give each learning agent its own experience, including a terminal experience on death, then mix both parents’ model parameters into independent newborn controllers.
 
-Food rewards use actual energy gained. Predators also receive the configurable `species.predator.rewards.per_damage_dealt` reward for successful hits (default environment value: `0.05` per actual damage point). A 10-damage hit earns `0.5`. For example, 40 actual damage at coefficient `0.05` earns `2.0`. Food reward uses only actual energy gained up to the configured cap; scenarios can use weaker multi-hit predators. Hit rewards do not restore energy. Missed attacks earn no hit reward. When several predators attack the same prey, its actual health loss is split proportionally to their attack strengths, so overkill cannot multiply damage credit. Omitting `per_damage_dealt` preserves the previous zero-hit-reward behavior, including for old checkpoints. Damage taken and death give configurable penalties. There is no proximity or survival bonus. Presets penalize energy demand and failed actions and reward each successful parent; see [reward accounting](rewards.md). Reproduction requires mutual consent through `reproduce`, through overlapping per-species intent windows, preserved through rest, safe dry movement and turning in fresh runs and follows the configured distance, maturity, health, energy, cooldown and population rules in the [configuration guide](configuration.md#reproduction). Species-owned [aging and youth schedules](lifecycle.md) apply to fresh experiments. There is no corpse persistence or health recovery.
+Food rewards use actual energy gained. Predators also receive the configurable `species.predator.rewards.per_damage_dealt` reward for successful hits (default environment value: `0.05` per actual damage point). A 10-damage hit earns `0.5`. For example, 40 actual damage at coefficient `0.05` earns `2.0`. Food reward uses only actual energy gained up to the configured cap; scenarios can use weaker multi-hit predators. Hit rewards do not restore energy. Missed attacks earn no hit reward. When several predators attack the same prey, its actual health loss is split proportionally to their attack strengths, so overkill cannot multiply damage credit. Omitting `per_damage_dealt` preserves the previous zero-hit-reward behavior, including for old checkpoints. Damage taken and death give configurable penalties. There is no survival bonus. Fresh runs include bounded lifetime ready-mate
+approach feedback; it rewards eligible visible dry approaches, not passive proximity.
+See [mate seeking](lifecycle.md#learning-to-seek-a-ready-mate). Presets penalize energy demand and failed actions and reward each successful parent; see [reward accounting](rewards.md). Reproduction requires mutual consent through `reproduce`, through overlapping per-species intent windows, preserved through rest, safe dry movement and turning in fresh runs and follows the configured distance, maturity, health, energy, cooldown and population rules in the [configuration guide](configuration.md#reproduction). Species-owned [aging and youth schedules](lifecycle.md) apply to fresh experiments. There is no corpse persistence or health recovery.
 
 Current presets use V7 inputs: own state, nearest-k relative targets,
 terrain, mating/consent and opportunities, plus configured motion/scent and

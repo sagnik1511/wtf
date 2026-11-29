@@ -222,3 +222,14 @@ handling, replay comparisons/copies and dashboard groups without changing the
 binary tags, compression, canonical values or chunk memory bounds. Matched old/new
 recordings have identical compressed chunk bytes. Unsupported Python tree types
 and stale/missing extension APIs retain the existing reference operations.
+
+## Native CPU writer compatibility
+
+The [C++ CLI](native-engine.md#execution-and-ownership) writes these same binary,
+delta, gzip/XZ, checkpoint and content-addressed model contracts directly. It
+streams replay records into each independently decodable chunk and visits one
+controller at a time for recovery saves. Its binary reader streams checkpoint
+records before resolving the shared footer. No separate native replay format or
+viewer decoder is required. Python remains the reference writer/reader, and old
+artifacts stay readable. Legacy FP64 controller continuation uses the Python
+engine; compatible FP32 checkpoints can restore directly in C++.

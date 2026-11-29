@@ -922,6 +922,19 @@
                     "description": "Peak youth consent duration, including the explicit reproduce step. Actual duration interpolates from reproduction.intent_steps; it is granted once, and safe movement does not renew it."
                   }
                 }
+              },
+              "mate_observation": {
+                "type": "string",
+                "enum": ["nearest", "eligible"],
+                "default": "eligible",
+                "description": "Fresh runs target the nearest visible personally ready opposite-sex conspecific in existing mate slots. Explicit nearest and legacy captured omission preserve nearest-of-any-readiness semantics. Does not expand vision or change mating radius/consent; brain dimensions stay identical."
+              },
+              "mate_progress_reward": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 0.5,
+                "description": "Maximum ready-mate approach reward per lifetime. Requires both animals ready before and after own dry walking and the target visible at both ends. Shared credit caps retargeting. Zero or legacy omission disables shaping; private ledger is absent from replay animal fields."
               }
             },
             "required": [

@@ -12,6 +12,10 @@ rather than loading every document or result into context.
   CPU experiment execution: native genesis/chaining, all 14 learners, V1–V7
   sensing, physical/social rules and diagnostics. Plain JavaScript owns saved-run playback. Keep training
   independent of the read-only viewer/server. See [native execution](docs/native-engine.md).
+  Native CLI execution and artifact IO stay C++; Python validates controls and
+  displays small reports. File restore/save, replay compression, metrics, pools and
+  retention must not require Python world/learner projections or JSONL spools.
+  Explicit detached queries/legacy helpers remain separate.
   Native batches must not call Python per animal/step; keep private model/optimizer/RNG
   ownership, FP32 storage/FP64 arithmetic and existing artifact contracts. CUDA,
   legacy FP64-stored continuation and Python execution overrides use the Python
@@ -32,7 +36,7 @@ rather than loading every document or result into context.
   network dimensions/signatures; drive is reward/consent scheduling, not an added
   observation or logit bias. Species own all constants; newborns keep existing
   age-zero/full-health rules. Safe actions never create or renew consent.
-- Fresh predator selection defaults to self-sufficient lineage; see
+- Fresh unspecified selection for both diets defaults to self-sufficient lineage; see
   [the qualification contract](docs/strong-lineage.md). Preserve explicit alternative
   criteria and legacy checkpoint rules. Keep proof/offspring ledgers private to
   curation, deduplicate both-parent credit and never compare unlike rank policies.
@@ -235,9 +239,18 @@ These reusable workflows live in `.agents/skills/`:
 - [wtf-optimize](.agents/skills/wtf-optimize/SKILL.md): simulation/storage optimization.
 - [wtf-release-docs](.agents/skills/wtf-release-docs/SKILL.md): rollout records and links.
 - [wtf-reviewer](.agents/skills/wtf-reviewer/SKILL.md): independent commit/PR review and verified fixes.
+- [wtf-doc-sync](.agents/skills/wtf-doc-sync/SKILL.md): code-to-documentation synchronization before commit review.
 
 Read a skill when its workflow matches the task. It supplements the guides;
 it does not authorize new experiments, data conversion or publishing.
+
+Before code changes enter commit review, hand the stable diff to a separate
+`wtf-doc-sync` agent. It synchronizes affected guides/examples/visuals, checks
+current-source versus published/legacy contracts and validates documentation
+navigation/builds. Give its completed handoff to the reviewer. Reuse an already
+completed sync for an unchanged diff; reviewer fixes that alter public behavior
+require a focused follow-up sync. No permanent process or Git hook is installed.
+If separate execution is unavailable, disclose a self-sync and its limits.
 
 For substantial changes or explicit commit/PR reviews, apply `wtf-reviewer` in a
 separate reviewer context after handing off a stable diff and its behavioral
@@ -255,3 +268,39 @@ Before review handoff, run `.venv/bin/python -m work.check_ci` using the pinned
 wheel/sdist build and strict metadata validation. Review full Pylint output on
 changed Python files as well. Run relevant documentation/native/installation
 checks from the workflows and distinguish local results from unrun CI matrices.
+
+Ready-mate targeting reuses existing slots; preserve explicit nearest/zero approach
+feedback and captured legacy omission. Private mate-progress credit belongs only
+to checkpoint world state, not animal replay records or shared brain arrays.
+Maintain Python/native parity and a lifetime credit cap across target changes;
+never bypass proximal mating radius or mutual consent. See docs/lifecycle.md.
+
+Bounded pursuit and per-cycle mating credit have been removed. Reject retired
+settings/checkpoint ledgers explicitly; retain historical replay event accounting,
+lifetime mating credit and auxiliary/late consequence mechanisms. Native lifecycle
+capability version 6 is required to avoid executing stale reward implementations.
+
+Maintain docs/biological-feature-decisions.md when biological additions or
+biology-inspired learning aids have negative, mixed or insufficient evaluation.
+This designated register may retain concise aggregate evidence and scope for
+feature decisions; raw experiment histories/run identifiers stay in ignored
+results. Distinguish failed variants, limited benefits and untested mechanisms.
+Do not promote an unsuccessful control or remove core biology solely to improve
+population counts. Reopen deprioritized ideas only with new evidence/hypotheses;
+retirement is a separate compatibility-preserving implementation change. The
+register must separate removal candidates, useful optional features, cases
+needing evidence and completed removals. Do not preserve every unsuccessful
+handling indefinitely as a disabled runtime branch; define its deletion scope
+and artifact compatibility plan when removal is the recommendation.
+
+
+Maintain [the project-wide experimentation register](docs/experimentation.md) for
+substantive biological, learner, performance, storage, viewer and restructuring
+experiments. This designated exception may retain concise aggregate outcomes,
+controls, scope and adoption decisions; raw histories and run identifiers stay
+ignored. Distinguish correctness, measured benefit, modeling choice and published
+availability. Keep stable family entries and the recorded-rollout coverage current;
+include failed/unpromoted prototypes and superseded approaches without inventing
+missing evidence. Link biological retirement details rather than duplicating them.
+Update calibration and common presets only when warranted. An experiment alone
+is not a release, and removal candidates are not completed removals.

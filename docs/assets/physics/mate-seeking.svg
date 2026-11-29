@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 460" role="img" aria-labelledby="title desc">
+<title id="title">Ready-mate observations, approach feedback and offspring-success selection</title>
+<desc id="desc">Three separate mechanisms: personally visible ready mates enter existing brain slots; ready dry approaches receive bounded feedback; independently feeding children qualify parents for lineage selection. Birth always requires proximal mutual consent.</desc>
+<style>
+:root{color-scheme:light dark;--bg:#f7faf8;--box:#fff;--fg:#163d30;--muted:#475b54;--line:#538a72;--accent:#126e4b}
+@media(prefers-color-scheme:dark){:root{--bg:#101e1a;--box:#192f27;--fg:#e2f4e9;--muted:#bad0c3;--line:#75bd9b;--accent:#91e9b5}}
+.bg{fill:var(--bg)}.box{fill:var(--box);stroke:var(--line);stroke-width:2}.line{fill:none;stroke:var(--accent);stroke-width:2.5;marker-end:url(#arrow)}text{font-family:system-ui,sans-serif;fill:var(--fg);font-size:16px}.small{fill:var(--muted);font-size:14px}.head{font-weight:700;font-size:19px}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--accent)"/></marker></defs>
+<rect class="bg" width="1000" height="460" rx="16"/>
+<text x="30" y="38" class="head">Independent motivation → voluntary consent → productive offspring</text>
+<rect class="box" x="25" y="70" width="290" height="240" rx="12"/>
+<text class="head" x="45" y="103">1 · Existing sensory slots</text>
+<text x="45" y="140">Visible same-species mate</text><text x="45" y="169">Opposite sex + personally ready</text>
+<path class="line" d="M170 184V210"/><text x="45" y="240">Position · readiness · intent</text>
+<text class="small" x="45" y="277">No new inputs or hidden locations</text>
+<path class="line" d="M320 190H350"/>
+<rect class="box" x="355" y="70" width="290" height="240" rx="12"/>
+<text class="head" x="375" y="103">2 · Private learner feedback</text>
+<text x="375" y="140">Both ready · own dry approach</text><text x="375" y="169">Target visible before and after</text>
+<path class="line" d="M500 184V210"/><text x="375" y="240">New closest distance → reward</text>
+<text class="small" x="375" y="277">Shared lifetime cap across mates</text>
+<path class="line" d="M650 190H680"/>
+<rect class="box" x="685" y="70" width="290" height="240" rx="12"/>
+<text class="head" x="705" y="103">3 · Champion selection</text>
+<text x="705" y="140">Child survives + feeds itself</text><text x="705" y="169">Own energy/health proof</text>
+<path class="line" d="M830 184V210"/><text x="705" y="240">Credit each known parent once</text>
+<text class="small" x="705" y="277">No shared brains or actor rollouts</text>
+<rect class="box" x="100" y="345" width="800" height="83" rx="12"/>
+<text x="125" y="377" class="head">Birth gate remains separate</text>
+<text x="125" y="406">Proximal radius · both choose consent · health/energy · route · free birth cell · capacity</text>
+</svg>

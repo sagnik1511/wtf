@@ -13,7 +13,11 @@ bool allows(const Value &spec, const std::string &action) {
     return false;
 }
 } // namespace
-DecisionContext::DecisionContext(World &world) : world_(world) {
+DecisionContext::DecisionContext(World &world, bool eligibility_only)
+    : world_(world) {
+    // This lightweight mode supports only the pure personal eligibility query.
+    if (eligibility_only)
+        return;
     for (const auto &a : world.animals()) {
         positions_[position(a)] = a.integer("id");
         occupied_.insert(position(a));
@@ -23,6 +27,7 @@ DecisionContext::DecisionContext(World &world) : world_(world) {
     for (const auto &r : world.resources())
         food_[position(r)] = r.num("quantity");
 }
+
 bool DecisionContext::eligible(const Value &a) const {
     const auto &spec = world_.species(a);
     const auto *rules = &spec.get("reproduction");

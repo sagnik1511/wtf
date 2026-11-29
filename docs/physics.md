@@ -15,7 +15,7 @@ One step advances simulation time; viewer playback speed does not change it.
 | Movement and collisions | One-cell voluntary moves; occupied starting cells block entry, swaps and following; competing empty-cell claims use seeded resolution | Species actions/body; [escape actions](escape-and-consent.md#movement-decisions) |
 | Rivers | Water entry/exit requires swimming; fractional current drift follows voluntary movement | Terrain/map and species locomotion; [geography](geography.md) |
 | Elevation | Climb limits gate motion; successful uphill motion costs additional energy | Species locomotion and elevation map |
-| Sight | Circular range, wall occlusion and optional directional water credit; facing and elevation do not occlude sight | Body vision, water bonus and [observation slots](observations.md) |
+| Sight | Range, heading-relative field of view, wall occlusion and optional directional water credit; elevation does not occlude sight | Body vision, water bonus and [observation slots](observations.md) |
 | Food and health | Food/kill gains replenish energy up to capacity; starvation, attacks, drowning and per-species aging damage health | Resources, body and [cost/reward accounting](rewards.md) |
 | Reproduction | Mutual consent plus proximal physical eligibility; both parents pay energy | [Consent windows and failure reasons](mating-intent.md) |
 | Day and night | Optional sunlight changes species-specific sight and energy costs | [Day–night configuration](day-night.md) |
@@ -41,7 +41,8 @@ world. Physical resolution then proceeds in this order:
    finish feeding in the step it is killed.
 5. **Charge demand and harm.** Spend ordinary living/action energy, advance age,
    charge water maintenance and apply drowning/starvation damage where eligible.
-   Optional senescence applies afterward to living animals, before births.
+   Configured senescence applies afterward to living animals, before births.
+   Fresh runs enable per-species aging; explicit opt-outs and old captured rules remain supported.
 6. **Remove deaths and resolve births.** Only surviving eligible pairs can
    reproduce. Consent, distance, route, capacity and free child space are checked
    at this phase, after movement, combat and energy spending.
@@ -62,6 +63,10 @@ and predator settings. On the Zensical website, follow the link to open the inte
 When browsing the repository on GitHub, HTML is shown as source; download/open
 the file locally instead. The SVG figures below render in both places.
 The explorer needs no ChatGPT session, Python backend or network libraries.
+It preserves a simplified older fixture: circular 360° sight, V2 inputs, no aging,
+radius-2 same-step mating and fixed example rewards. These are demonstration
+controls, not current fresh-run defaults; use the [lifecycle guide](lifecycle.md)
+and [current input layouts](observations.md) for those contracts.
 
 If you prefer a local URL, from the repository root:
 

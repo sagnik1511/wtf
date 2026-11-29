@@ -4,6 +4,7 @@
 #include "world.hpp"
 #include <array>
 #include <fstream>
+#include <functional>
 #include <memory>
 namespace wtfcore {
 class Session {
@@ -25,12 +26,30 @@ class Session {
     int last_capture_ = 0, last_diagnostic_ = 0;
     void step();
     void finish_early_stopping();
+    Value run_owned(int steps, const std::string &path, const Value &options,
+                    const std::function<void(const Value &)> &sink);
     void refresh_context(
         const std::map<std::string, std::vector<double>> *contexts = nullptr);
 
   public:
     explicit Session(const Value &payload);
     Value run(int steps, const std::string &capture_path, const Value &options);
+    Value run_capture(int steps, const Value &options,
+                      const std::function<void(const Value &)> &sink);
+    // Native-only COW metadata view; never materialize this for batch
+    // reporting.
+    Value metadata() const;
+    void configure_recording(const Value &recording, bool freeze);
+    void load_consequences(const Value &state);
+    World &world() { return world_; }
+    Value champion_entries() const { return champions_.entries(); }
+    void set_champion_artifacts(Value artifacts) {
+        state_["champion_artifacts"] = std::move(artifacts);
+    }
+    bool finished() const { return finished_; }
+    Value checkpoint_metadata();
+    void visit_brains(
+        const std::function<void(const std::string &, const Value &)> &sink);
     Value checkpoint();
     Value observations() const;
     Value snapshot(bool diagnostics = false, bool activations = false);

@@ -1,0 +1,287 @@
+# Experimentation and feature decisions
+
+[Documentation home](index.md) · [Evaluation method](evaluation.md) · [Current calibration](calibration.md) · [Release history](releases/README.md)
+
+This is the project-wide register of experiments, prototypes and implementation
+assessments: what we tried, what the evidence supports and what we kept. It covers
+biological behavior, policies, observations, runtime, artifacts, viewer and project
+structure. Update the existing entry when evidence changes rather than creating
+another diary entry for every run. Detailed biological retirement boundaries live
+in [Biological feature decisions](biological-feature-decisions.md).
+
+The inventory describes **current source decisions and recorded historical work**.
+A common/default feature is not necessarily a published package feature, and a
+pending rollout is not a release. Historical release links document the original
+change; this register records later supersession. Raw runs, benchmark reports,
+per-seed logs and the paper workspace remain local and ignored.
+
+## Reading the decisions
+
+| Decision | Meaning |
+| --- | --- |
+| Common/default | Used by the maintained fresh-run setup or an applicable default. Explicit controls and captured legacy settings may differ. |
+| Adopted implementation | A supported internal or interface improvement; it may apply only to one backend or workflow. |
+| Optional | Kept for a useful configuration, supported comparison or specialized execution path. |
+| Experimental / needs evidence | Feasible or implemented, but the intended benefit has not been demonstrated adequately. |
+| Not adopted / rolled back | Did not meet the benefit, exactness or complexity requirement. Do not silently promote it. |
+| Removal candidate | A concrete recommendation to retire implemented complexity; deletion has not happened yet. |
+| Superseded | Replaced for fresh use; historical readers or compatibility paths may remain. |
+
+**Decision and evidence are separate.** Correctness tests establish a contract,
+not ecological learning. A behavioral comparison is not a speed benchmark, and a
+microbenchmark is not an end-to-end speedup. Core biology can be adopted as a
+modeling choice without increasing population. Missing evidence means unknown,
+not failed. The tables consolidate related iterations; the rollout inventory below
+preserves links to the finer implementation history.
+
+## Biology, behavior and geography
+
+| ID / experiment family | Evidence and limitation | Current decision / reference |
+| --- | --- | --- |
+| BIO-01 Independent feedback, food growth, metabolism and hunting | Foundation of the simulation; reward and energy accounting are tested. More energy or health extends opportunity but does not prove learning. | Common model; [physics](physics.md), [rewards](rewards.md). |
+| BIO-02 Reproduction and inheritance | Initial single-parent copying was replaced by proximal same-species male/female pairing, mixed weights and independent child training state. | Asexual baseline superseded; paired reproduction common. [Life cycle](lifecycle.md). |
+| BIO-03 Reproduction as an action, mutual consent and persistent intent | Replaced automatic nearby reproduction. Safe movement/turning can preserve an existing intent; cannot create consent. Birth still requires physical eligibility. | Common mechanism; predator radius three and mutual consent retained in recent controls. [Mating intent](mating-intent.md). |
+| BIO-04 Reproductive timing, youth drive and gradual aging | Timing windows, species-owned onset variation and increasing decay model a life cycle. Youth reward/window schedules preserve brain dimensions. These are design choices, not isolated demonstrations of higher fitness. | Common fresh-run lifecycle; per-species constants and legacy behavior preserved. [Life cycle](lifecycle.md). |
+| BIO-05 Eligible-mate cues, escape and bounded mate progress | Adds actionable opportunities and feedback without widening mating range. Latest controls retain lifetime progress budgeting. Multi-generation sustainability remains unresolved. | Adopted mechanisms; [mate observations](mating-observations.md), [escape and consent](escape-and-consent.md). |
+| BIO-06 Adjacent male/female founder spawns and founder counts | Ten matched rolling-hills worlds: predator births 8→13 and birth-producing episodes 5→9; extinctions 10→8. No predator offspring survived to episode end in either arm. Initial proximity dissipated. Earlier population-count comparisons are scenario-dependent. | Optional spawn control, not a solution to descendant starvation. [Detailed evidence](biological-feature-decisions.md). |
+| BIO-07 Predator damage reward zero / discount 0.995 | Separate ten-seed comparisons against adjacent-spawn controls: births 13→11 / 10; kills 488→486 / 467. No evidence for promotion on recruitment. Not a joint treatment. | Not adopted as calibration replacements; retain tested control settings. [Calibration](calibration.md). |
+| BIO-08 Pursuit feedback plus per-cycle mating progress | Combined treatment: births 13→10, extinctions 8→9; offspring reproducing 1→2, kills 488→500. No offspring survived to the end. Components were not isolated. | Removed from both engines; retired settings/checkpoints reject explicitly, historical playback remains supported. [R1 and compatibility boundary](biological-feature-decisions.md#r1-unadopted-pursuit-and-per-cycle-mating-feedback-bundle). |
+| BIO-09 Health, feeding energy, maturation and competition calibration | Repeated short matched comparisons informed maintained settings; more kills or births alone did not ensure self-sufficient descendants. Scenario results do not establish universal constants. | Promote only supported settings into common preset names. [Calibration](calibration.md). |
+| BIO-10 Champion objectives: HP, food, kills, lifespan, balanced and lineage | Earlier objectives remain useful controls. Highest generation alone can reward inherited opportunity; qualified lineage adds feeding/hunting and self-sufficient offspring evidence. Predator starvation persists. | Self-sufficient lineage is the fresh default for both diets; other selectors optional. [Selection contract](strong-lineage.md), [brain archives](brain-library.md). |
+| BIO-11 Whole-parent versus mixed inheritance | Earlier matched comparisons gave mixed birth, descendant and generation outcomes; no reliable overall fitness winner. This does not establish a generally supported whole-parent training selector. | Mixed inheritance retained; whole-parent experiment unpromoted. Frozen inference inheritance is a separate supported contract. [Decision detail](biological-feature-decisions.md). |
+| BIO-12 Rare newborn mutation | Child-local perturbation preserves independent parents. Very rare exposure provides little power to infer fitness effects. | Supported rare birth mechanism; efficacy needs evidence. [Mutation](mutation.md). |
+| BIO-13 Same-species challenge | Learned aggression can contest cells/food or occur without those objectives. Correctness and viewer events are supported; no isolated sustainability gain claimed. | Common fresh-run feature; explicitly disable for controls. [Competition](competition.md). |
+| BIO-14 Terrain, rivers, highlands, valleys, coast, land bridge and vegetation | Geography adds effort, hazards, swim entry/current, visibility and resource structure. Uphill costs were adjusted; rendered hills alone do not prove restrictive physics. No single map establishes biological fidelity. | Supported configurable maps/physics, not universally beneficial treatments. [Terrain](geography.md), [physics](physics.md). |
+| BIO-15 Day/night, directional visibility and top-k sensing | Sunlight affects configured sensing/effort. Water can extend sight subject to geometry. Narrow vision/top-k alter the information contract, not just rendering. | Day/night optional; fresh visual field 150 degrees; top-k configurable. [Observations](observations.md), [day/night](day-night.md). |
+| BIO-16 Visual movement history and fading scent | Personal history uses sensed movement and fading last-seen confidence. Earlier anonymous species/sex scent channels were followed by blended sensing. Neither reveals hidden individual positions. | Maintained presets use compact V7 history and blended scent; explicit controls retained. [Tracking](tracking.md). |
+| BIO-17 Collective/local consequence learning and publication timing | Shared visible-outcome evidence is not shared policy weights. Continuous and episode-boundary publication serve different noise/availability tradeoffs. Survival benefit is still unproven. | Optional configurable learning mechanisms; [social learning](social-learning.md), [biological evidence limits](biological-feature-decisions.md). |
+
+## Learners, observations and explainability
+
+| ID / experiment family | Evidence and limitation | Current decision / reference |
+| --- | --- | --- |
+| LEARN-01 Algorithm expansion | DQN/DDQN, PPO/masked PPO, A2C, REINFORCE, GRPO, recurrent PPO/LSTM PPO, MAPPO, QR-DQN, TRPO and discrete SAC cover different update contracts. Support/parity tests do not rank ecological quality. | Supported algorithm choices; ordinary PPO remains available. [Policies](algorithms.md). |
+| LEARN-02 Learner/depth/species pairings and matched-world evaluations | Historical campaigns examined model pairings, depths and environments. Learning-enabled opponents and changing seeds confound simple generational comparisons; single episodes are not learning curves. | No universal winner. Keep methodology and historical aggregate observations separate from defaults. [Evaluation](evaluation.md), [analysis](analysis.md). |
+| LEARN-03 Observation V1–V5 | Nearest-only sensing expanded to configurable top-k; readiness/consent, body-relative coordinates and action opportunities improved representation. More cues do not by themselves establish useful behavior. | Superseded for maintained fresh presets; earlier signatures/readers remain compatible. [Observation contracts](observations.md). |
+| LEARN-04 V6 soft semantic categories | Soft distance/direction memberships expanded numeric cues; this increased width rather than automatically shrinking inputs. Exact encoding optimizations preserved membership values. | Optional compatible representation; [V6 guide](observations.md). |
+| LEARN-05 V7 compact observation layout | Consolidated cues, movement summaries and four-value scent reduced redundant representation. Changing layout requires a matching brain signature; old weights are not silently padded. | Current maintained preset profile, with legacy controls. [V7 layout](learning/v7-observations.md). |
+| LEARN-06 General/context/both consequences | General action evidence survives current action ineligibility; contextual evidence adds relevance. Input masking does not erase learned action knowledge. | Configurable scopes, not proof that all evidence is useful. [Social learning](social-learning.md). |
+| LEARN-07 Persistent species/action totals and private auxiliary prediction | Totals survive context eviction. PPO/masked PPO auxiliary heads train on the owner's rollout with consequence target inputs removed; KL rejection applies coherently. | Optional PPO-family task; other families do not silently receive unsupported heads. [Social learning](social-learning.md). |
+| LEARN-08 Late learned consequence adjustment | Adds a learned evidence-dependent adjustment at PPO action outputs while retaining on-policy final probabilities. Baseline evidence must not be mistaken for observed success. | Optional PPO/masked PPO adapter; earlier modes preserved. [V7 guide](learning/v7-observations.md). |
+| LEARN-09 Saved-brain explanation and running activations | Static checkpoint explanations cannot show a changing live animal policy. Sampled per-animal activations provide playback-time evidence; display limits avoid huge graphs. | Adopted inspector support; sampled traces are compact, not exact continuous training recordings. [Explainability](explainability.md). |
+
+## Runtime, computation and data flow
+
+| ID / experiment family | Evidence and limitation | Current decision / reference |
+| --- | --- | --- |
+| PERF-01 Incremental spatial lookup and observation caches | Reuse static windows, occupancy and shared phase data; invalidate on relevant movement, food and state changes. A repeated cell is not permission to reuse a stale neighborhood. | Adopted bounded reuse; [performance](performance.md). |
+| PERF-02 Shared mating, birth-space, founder, contest and report work | Reused mating context, boolean birth availability, founder parameter templates, contest occupancy and shared step reporting remove duplicate work without shared animal learning. | Adopted implementations; measured scopes in [performance](performance.md). |
+| PERF-03 Champion snapshots, encoding caches and copy reduction | Reuse unchanged snapshots/metadata and shared encoding while preserving ranks, private optimizer state and restore semantics. | Adopted; [performance](performance.md), [binary storage](binary-storage.md). |
+| PERF-04 PPO sample preparation, masked batches and auxiliary reductions | Bounded native batches and prepared arrays reduce repeated packing/encoding. Supported learner paths retain their update and KL rules. | Adopted; [performance](performance.md). |
+| PERF-05 Native arithmetic, top-k and LSTM kernels | Optional C kernels reduce hot Python loops; exact bounds/order and portable fallbacks matter. C arithmetic kernels preceded the complete C++ engine. | Supported native acceleration; [native kernels](native-kernels.md). |
+| PERF-06 GRPO trial construction and independent actor inference batches | Group-private mutable state with reusable static geometry reduced collection work. Recorded component gains about 1.12×/1.07×; whole GRPO time about 4.9% lower, one mixed-recording case 0.3% slower. | Adopted bounded reuse, not a universal speed/RAM claim. [Performance](performance.md). |
+| PERF-07 DQN decision batching proposal | Recorded decision timing 75.66→75.20 ms, with traced allocation 5,400→11,568 bytes. Marginal time benefit and extra allocation failed the adoption case. | Not adopted; scalar decisions retained. Distinct from successful training kernels. [Performance](performance.md). |
+| PERF-08 Full FP32 brain/world arithmetic | Local recorded medians 0.1772 s FP64 versus 0.2124 s FP32: scalar conversion overhead outweighed gains. This is a scoped measurement, not a claim FP32 is inherently slower. | Rolled back. FP32 parameter storage and optional CUDA FP32 are separate decisions. [Numeric review](native-performance-review.md). |
+| PERF-09 Independent tensor/model-bank training | Close gradients in 84 cases motivated longer checks. One 10,000-update FP64-compute DQN check retained identical weights/biases but had transient Adam moment differences around 2.22e-16. That is not an exact all-policy replay guarantee. | Prototype not promoted as the general learner path. Independent parameters/optimizers remain mandatory; exactness and end-to-end benefit gates remain. |
+| PERF-10 Complete C++ CPU core | Expanded from PPO feasibility to all 14 built-in learners, world sensing/physics and diagnostics. Historical train comparison 15.952→7.951 s; the earlier projection path increased host RAM. | Supported opt-in engine, not a claim every Python line should move to C++. [Native engine](native-engine.md). |
+| PERF-11 Thin Python scheduler and C++ artifact ownership | Compared with an already-native loop plus Python artifacts: four paired workflows improved 1.69–2.56×; host peaks 122.6–199.3→70.2–101.3 MiB. Twelve pairs matched decoded states/weights/RNG/metrics/replays with provenance normalization. | Adopted native execution boundary; small detached Python queries remain. Local ARM64 results, not Linux/GPU timings. [Performance](performance.md). |
+| PERF-12 Whole-project Go/C rewrite | Discussed as alternatives; existing native arithmetic meant language choice alone could not explain whole-loop costs. | Not implemented or benchmarked. Do not record a successful rewrite that did not occur. |
+| PERF-13 Intra/inter-module flow review | Shared buffers, reusable packed samples, bounded caches and reduced reporting/export projections target duplicated work. Changes still require measured scoped benefit and lifecycle invalidation. | Adopt useful measured changes; no claim optimization is complete. [Performance](performance.md). |
+
+## CUDA experimentation
+
+| ID / stage | Evidence and limitation | Current decision / reference |
+| --- | --- | --- |
+| GPU-01 Initial CUDA kernels | Complete-loop PPO 32.721→78.386 s, DQN 17.066→35.288 s and DDQN 23.370→38.820 s were slower despite exercising CUDA. Launch/transfer/packing overhead mattered. | Superseded implementation; not evidence against all GPU training. [CUDA](cuda.md). |
+| GPU-02 V2 transfer, packing and batching work | DQN 16.902→10.844 s (1.559×), DDQN 23.197→11.589 s (2.002×), matched work counts. These were whole-loop samples, not kernel-only claims. | Adopted optional backend improvements; [V2 rollout](releases/0.0.2.29.md). |
+| GPU-03 V3 bulk gradient conversion and resident Adam | Three matched seeds on a Kaggle T4×2 host, one GPU per process: FP64 device optimizer overall paired speedups 1.646× DQN / 2.103× DDQN. FP32 device Adam was slower than CPU Adam in these small models but used less host RAM. | Supported optimizer/precision choices; no universal GPU-Adam or FP32 winner. [V3 evidence and settings](releases/0.0.2.30.md). |
+| GPU-04 Broader model and workload scaling | Policies differ in arithmetic intensity and transfer requirements. Host RSS excludes device memory; matching update counts does not prove matching trajectories. | Keep CPU default and CUDA optional. No dual-GPU scaling or unmeasured device-memory claim. [Benchmark method](cuda.md). |
+
+## Storage, capture and recovery
+
+| ID / experiment family | Evidence and limitation | Current decision / reference |
+| --- | --- | --- |
+| STORE-01 Decoupled simulation and playback | Offline replay avoids running training and rendering together; streaming, initial state plus deltas and bounded chunks replace repeated full JSON worlds. | Adopted architecture; [recordings](recording.md). |
+| STORE-02 Binary packing, exact narrow fields and XZ | Existing integer bounds, enums, exact FP32 round trips and shared map metadata reduce retained bytes without silently quantizing authoritative values. Legacy readers remain. | Adopted lossless production layout; [binary storage](binary-storage.md). |
+| STORE-03 FP16/FP8 and narrower replay/inspector probes | World frames and inspector samples were assessed separately and together. Lossy representations do not satisfy the exact-value requirement; additional compressed savings were judged insufficient for general adoption. | Unpromoted probes; do not confuse exact bounded integer packing with lossy float storage. [Performance](performance.md). |
+| STORE-04 Indexed columnar playback prototype | One 349-frame recording: baseline 736,653 bytes versus 674,663 for the all-agent variant (~8.4% less); another partition was larger. Selective reads improved, while write RSS increased. | Experimental, not the production replay format; disk-first requirement did not justify migration. [Binary storage](binary-storage.md). |
+| STORE-05 Shared model pools and compact brain archives | JSON champion metadata references content-addressed binary/XZ weights. Shared encoding removes duplicate work/bytes while optimizer, RNG and replay buffers retain recovery contracts. | Adopted; [brain library](brain-library.md), [checkpoint structure](binary-storage.md). |
+| STORE-06 Rolling recovery and K-step improvement-only best brains | Retention keeps configured recent best checkpoints; candidate publication requires improvement. Recovery and champion snapshots have different purposes. | Adopted configurable retention; keep all configured playbacks independently. [Artifact retention](artifact-retention.md). |
+| STORE-07 Training capture profiles and last-K episode replay | Skip selected training capture, retain metrics/models, then run frozen inference for viewing. Last-K controls which episodes are recorded. This intentionally omits capture, not losslessly compresses omitted history. | Optional, full capture remains available. [Running](running.md), [retention](artifact-retention.md). |
+| STORE-08 Strict best-so-far chaining and early stopping | Only improved champions replace incumbents; per-species criteria and patience prevent accidental regression/needless continuation. | Supported CLI controls; champion choice remains objective-dependent. [Brain library](brain-library.md). |
+
+## Viewer, distribution and maintenance
+
+| ID / family | Assessment | Decision / reference |
+| --- | --- | --- |
+| VIEW-01 Compact board, event markers, stable overlays and selected trails | Kills, deaths, births and challenges remain visible without resizing the grid. Tracking belongs to the selected animal, not an always-on cluttered board. | Adopted viewer behavior; [visual reference](viewer-visual-reference.md). |
+| VIEW-02 Temporal metrics and arbitrary-species heatmaps | Cumulative step-aware metrics and movement maps avoid static end-run summaries. All-species map and per-species dashboard views have separate roles. | Adopted; [recording/dashboard guide](recording.md). |
+| VIEW-03 Themes, sunlight/shadows, resource animation and loading logo | Light/dark interface and recorded day/night are separate axes. Motion should not change simulation; reduced-motion and static playback branding remain relevant. | Adopted presentation features; [visual reference](viewer-visual-reference.md). |
+| VIEW-04 Explainability and theme-aware documentation demos | Input/output and selected-agent sampled activity are more useful than huge decorative networks. Animated SVG demos replace stale recordings and must be labeled illustrative. | Adopted display approach, not proof of causal policy explanations. [Explainability](explainability.md), [visual catalog](visuals.md). |
+| ENG-01 Namespace/package restructuring and installability | Responsibility-based `wtf` replaced `ecosystem`; bundled viewer/presets, Python 3.12 minimum, native portability and fresh-install checks define the packaging contract. | Adopted engineering work, not a learning experiment. [Package layout](package-layout.md), [installation](getting-started/index.md). |
+| ENG-02 Docker, compatibility, customization and tutorials | Reproducible setup and explicit extension contracts support users; container files do not imply every image was executed. | Supported workflows; [compatibility](compatibility.md), [customization](customization.md). |
+| ENG-03 GitHub Pages, Zensical, link/access audits and source graphs | Replaced fragmented documentation paths with a navigable site; graph coverage, theme assets and home reachability require checks. | Adopted documentation infrastructure; [directory](directory.md), [access map](access-map.md). |
+| ENG-04 Reviewer/optimization skills, formatter and lint CI | Independent stable-diff review, useful warning fixes, reasoned narrow suppressions and build/format checks reduce regressions. Passing lint is not a runtime improvement. | Adopted maintenance workflow; [project context](project-context.md). |
+| ENG-05 Git hygiene and local research artifacts | Results, exploratory presets, intermediate CSVs, caches and paper workspace remain local; maintained presets and reusable figures/docs are tracked. | Adopted policy; [artifact retention](artifact-retention.md). |
+
+## How to maintain this register
+
+For each substantive experiment, update or add a stable family ID with:
+
+1. **Question and objective:** speed, peak RAM, retained disk, survival, productive
+   offspring, interpretability or maintainability; say which outcome matters.
+2. **Control and intervention:** learner, depth, geometry, species count, initial
+   brains, publication timing, learning/frozen mode, backend and captured settings.
+   Change one factor when attributing causation; label combined treatments.
+3. **Evidence:** matched seeds/repeats, episode horizon, hardware/precision,
+   actual work counts, measured scope and uncertainty. Store raw provenance locally;
+   retain concise aggregate evidence here and reusable measurements in Performance.
+4. **Contract gates:** weights, biases, optimizer/RNG, world/reward parity, decoded
+   replay/metrics, legacy restore and viewer behavior as appropriate. Normalized
+   timestamps are not the same as ignoring numerical differences.
+5. **Decision:** common/default, adopted, optional, experimental, unadopted,
+   removal candidate or superseded; include reason and a bounded reopening test.
+6. **Follow-through:** promote calibration/presets only when warranted; remove
+   unjustified code through a separate change with artifact compatibility checks.
+   Do not keep every failed handling indefinitely behind a flag.
+
+Experiments alone do not require a software release. Actual implementation changes
+belong in rollout notes, including fixes/optimization validation. Keep operational
+guides focused on current usage; link this register for decision history. The paper
+can retain richer observation history without becoming the documentation index.
+
+## Recorded rollout coverage
+
+The following inventory covers **every numbered rollout currently recorded in the
+checkout**. Public records are linked; the local-only research record is named
+without publishing its ignored contents. It supplies the detailed implementation history behind the grouped
+entries above, including small fixes and support work that were not controlled
+experiments. A release's status is its recorded source-history status, **not** a
+claim that its hypothesis passed, that a feature remains default, or that its
+version was uploaded to PyPI. Some historical raw measurements are unavailable;
+those are not reconstructed or claimed as new evaluations.
+
+Coverage: **120 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
+
+| Rollout | Recorded change | Recorded status |
+| --- | --- | --- |
+| [0.0.0.0](releases/0.0.0.0.md) | Initial simulation and recorded playback | Committed historical record |
+| [0.0.0.1](releases/0.0.0.1.md) | Randomized experiments and playback outcomes | Committed historical record |
+| [0.0.0.2](releases/0.0.0.2.md) | Streamed saves and simulation efficiency | Committed historical record |
+| [0.0.0.3](releases/0.0.0.3.md) | Ignore generated performance artifacts | Committed historical record |
+| [0.0.0.4](releases/0.0.0.4.md) | Remove generated benchmark files from Git | Committed historical record |
+| [0.0.0.5](releases/0.0.0.5.md) | Wildlife Trial Framework naming | Committed historical record |
+| [0.0.0.6](releases/0.0.0.6.md) | Policy algorithms and training progress | Committed historical record |
+| [0.0.0.7](releases/0.0.0.7.md) | Reproduction and inherited brains | Committed historical record |
+| [0.0.0.8](releases/0.0.0.8.md) | Source formatting | Committed historical record |
+| [0.0.0.9](releases/0.0.0.9.md) | Incremental spatial perception | Committed historical record |
+| [0.0.0.10](releases/0.0.0.10.md) | Behavior and learning analysis | Committed historical record |
+| [0.0.0.11](releases/0.0.0.11.md) | Saved champions and documentation guides | Committed historical record |
+| [0.0.0.12](releases/0.0.0.12.md) | Run-local archives and CLI model selectors | Committed historical record |
+| [0.0.0.13](releases/0.0.0.13.md) | Champion chaining and multiple-run playback | Committed historical record |
+| [0.0.0.14](releases/0.0.0.14.md) | Compact replay storage | Committed historical record |
+| [0.0.0.15](releases/0.0.0.15.md) | Species learning-rate controls | Committed historical record |
+| [0.0.0.16](releases/0.0.0.16.md) | Per-step dashboard and compact checkpoints | Committed historical record |
+| [0.0.0.17](releases/0.0.0.17.md) | Balanced champions and DQN lifecycle efficiency | Committed historical record |
+| [0.0.0.18](releases/0.0.0.18.md) | Shared policy training efficiency | Committed historical record |
+| [0.0.0.19](releases/0.0.0.19.md) | Release history and maintenance workflow | Committed documentation rollout |
+| [0.0.0.20](releases/0.0.0.20.md) | Larger predator PPO and lifespan champion selection | Committed |
+| [0.0.0.21](releases/0.0.0.21.md) | Recurrent, distributional and multi-agent PPO variants | Committed |
+| [0.0.0.22](releases/0.0.0.22.md) | Per-animal reproduction timing windows | Committed |
+| [0.0.0.23](releases/0.0.0.23.md) | Reduce repeated RL training work | Committed |
+| [0.0.0.24](releases/0.0.0.24.md) | Lossless binary storage and bounded telemetry caching | Committed |
+| [0.0.0.25](releases/0.0.0.25.md) | Bounded simulation caches and final-winner snapshots | Committed |
+| [0.0.0.26](releases/0.0.0.26.md) | Rare sparse newborn weight mutation | Committed |
+| [0.0.0.27](releases/0.0.0.27.md) | Playback server compatibility diagnostics | Committed |
+| [0.0.0.28](releases/0.0.0.28.md) | Documentation playback clips | Committed |
+| [0.0.0.29](releases/0.0.0.29.md) | Repository context and reusable workflows | Committed |
+| [0.0.0.30](releases/0.0.0.30.md) | Paired reproduction and mixed child brains | Committed |
+| [0.0.0.31](releases/0.0.0.31.md) | Species/sex champions and distinct viewer colors | Committed |
+| [0.0.0.32](releases/0.0.0.32.md) | Configurable named species | Committed |
+| [0.0.0.33](releases/0.0.0.33.md) | Terrain maps, rivers and elevation | Committed |
+| [0.0.0.34](releases/0.0.0.34.md) | Reproduction decisions and action feedback | Committed |
+| [0.0.0.35](releases/0.0.0.35.md) | Terrain energy and reproduction configuration | Committed |
+| [0.0.0.36](releases/0.0.0.36.md) | Enclosed founder zones and boundary food | Committed |
+| [0.0.0.37](releases/0.0.0.37.md) | Directional water sight | Committed |
+| [0.0.0.38](releases/0.0.0.38.md) | Portable physics illustrations and explorer | Committed |
+| [0.0.0.39](releases/0.0.0.39.md) | Full-viewer terrain recording GIFs | Committed |
+| [0.0.0.40](releases/0.0.0.40.md) | Visual explanations throughout the guides | Committed |
+| [0.0.0.41](releases/0.0.0.41.md) | Native-kernel and runtime-dtype assessment | Committed |
+| [0.0.0.42](releases/0.0.0.42.md) | Float32 model storage and narrow binary arrays | Committed |
+| [0.0.0.43](releases/0.0.0.43.md) | Optional compiled CPU learning kernels | Committed |
+| [0.0.1.0](releases/0.0.1.0.md) | Second native-kernel rollout | Committed |
+| [0.0.1.1](releases/0.0.1.1.md) | Landscape geography presets | Committed |
+| [0.0.1.2](releases/0.0.1.2.md) | Biological lineage champion selection | Committed |
+| [0.0.1.3](releases/0.0.1.3.md) | Generic feedback contract review | Committed |
+| [0.0.1.4](releases/0.0.1.4.md) | Guarded promotion and mating observations | Committed |
+| [0.0.1.5](releases/0.0.1.5.md) | Fewer lineage ranking allocations | Committed |
+| [0.0.1.6](releases/0.0.1.6.md) | River crossing with deeper brains and predator sight | Committed |
+| [0.0.1.7](releases/0.0.1.7.md) | Configurable top-k visible target inputs | Committed |
+| [0.0.1.8](releases/0.0.1.8.md) | Best-so-far promotion and compact champion weights | Committed |
+| [0.0.1.9](releases/0.0.1.9.md) | Stop training on selected champion plateaus | Committed |
+| [0.0.1.10](releases/0.0.1.10.md) | Visual observations and agent prediction graphs | Committed |
+| [0.0.1.11](releases/0.0.1.11.md) | Recent-feature visual documentation | Committed |
+| [0.0.1.12](releases/0.0.1.12.md) | Export and inspector work reuse | Committed |
+| [0.0.1.13](releases/0.0.1.13.md) | Mandatory developer formatting | Committed |
+| [0.0.1.14](releases/0.0.1.14.md) | Repository-wide source formatting | Committed |
+| [0.0.1.15](releases/0.0.1.15.md) | Playback data-structure block diagrams | Committed |
+| [0.0.1.16](releases/0.0.1.16.md) | Selective structural documentation | Committed |
+| [0.0.1.17](releases/0.0.1.17.md) | Nature Machine Intelligence paper and explanatory figures | Committed |
+| `0.0.1.18` (local-only research record) | Offline measurement and analysis utilities | Pending |
+| [0.0.1.19](releases/0.0.1.19.md) | Proximal mating intent and failure diagnostics | Committed |
+| [0.0.1.20](releases/0.0.1.20.md) | Learned escape and observable mating consent | Committed |
+| [0.0.1.21](releases/0.0.1.21.md) | Generated-file tracking hygiene | Committed |
+| [0.0.1.22](releases/0.0.1.22.md) | Consolidated masked-PPO calibration | Committed |
+| [0.0.1.23](releases/0.0.1.23.md) | Shared mating phase data and short-circuit birth checks | Committed |
+| [0.0.1.24](releases/0.0.1.24.md) | Founder templates and shared step reporting | Committed |
+| [0.0.1.25](releases/0.0.1.25.md) | Animal brain activity and archived explanations | Committed |
+| [0.0.1.26](releases/0.0.1.26.md) | Day–night physics and replay lighting | Committed |
+| [0.0.1.27](releases/0.0.1.27.md) | Viewer themes and brighter daylight | Committed |
+| [0.0.1.28](releases/0.0.1.28.md) | Shared lighting work and native cycle metabolism | Committed |
+| [0.0.1.29](releases/0.0.1.29.md) | Docker workflows, compatibility policy and tutorial | Committed |
+| [0.0.1.30](releases/0.0.1.30.md) | Installable Python distributions and Ubuntu checks | Committed |
+| [0.0.1.31](releases/0.0.1.31.md) | Python 3.12 minimum and native reduction port | Committed |
+| [0.0.1.32](releases/0.0.1.32.md) | Theme-aware inspector and replay previews; TestPyPI preparation | Committed |
+| [0.0.2.0](releases/0.0.2.0.md) | WTF namespace and responsibility-based package layout | Committed; published to PyPI |
+| [0.0.2.1](releases/0.0.2.1.md) | Opt-in same-species challenge contests | Committed |
+| [0.0.2.2](releases/0.0.2.2.md) | Champion and competition reuse | Committed |
+| [0.0.2.3](releases/0.0.2.3.md) | Native top-k perception | Committed |
+| [0.0.2.4](releases/0.0.2.4.md) | GRPO trial reuse and independent actor batches | Committed |
+| [0.0.2.5](releases/0.0.2.5.md) | Shared wheel and source-archive asset collection | Committed |
+| [0.0.2.6](releases/0.0.2.6.md) | Stable board event overlays | Committed |
+| [0.0.2.7](releases/0.0.2.7.md) | Optional visual movement memory and anonymous scent | Committed |
+| [0.0.2.8](releases/0.0.2.8.md) | Bounded best-brain saves and native masked-PPO batches | Committed |
+| [0.0.2.9](releases/0.0.2.9.md) | Training capture profiles and frozen inference | Committed |
+| [0.0.2.10](releases/0.0.2.10.md) | Record only the final scheduled episodes | Committed |
+| [0.0.2.11](releases/0.0.2.11.md) | Modern ordinary-PPO preset | Committed |
+| [0.0.2.12](releases/0.0.2.12.md) | Checkpoint and PPO preparation reuse | Committed |
+| [0.0.2.13](releases/0.0.2.13.md) | Discrete SAC, TRPO and LSTM PPO | Committed |
+| [0.0.2.14](releases/0.0.2.14.md) | Native LSTM forward and backward | Committed |
+| [0.0.2.15](releases/0.0.2.15.md) | Bundled LSTM PPO preset | Committed |
+| [0.0.2.16](releases/0.0.2.16.md) | Environment-object and feeding visuals | Committed |
+| [0.0.2.17](releases/0.0.2.17.md) | Additional geography presets | Committed |
+| [0.0.2.18](releases/0.0.2.18.md) | Collective sensing and persistent consequence learning | Committed |
+| [0.0.2.19](releases/0.0.2.19.md) | Episode publication and independent review workflow | Committed |
+| [0.0.2.20](releases/0.0.2.20.md) | Clean-environment Python quality checks | Committed |
+| [0.0.2.21](releases/0.0.2.21.md) | Configurable adjacent founder pairs | Committed |
+| [0.0.2.22](releases/0.0.2.22.md) | Multilayer scalar DQN and DDQN | Committed |
+| [0.0.2.23](releases/0.0.2.23.md) | Native scalar updates and shared sensory work | Committed |
+| [0.0.2.24](releases/0.0.2.24.md) | Cumulative collective outcome views | Committed |
+| [0.0.2.25](releases/0.0.2.25.md) | General consequence knowledge with learned relevance | Committed |
+| [0.0.2.26](releases/0.0.2.26.md) | Combined general and context consequence inputs | Committed |
+| [0.0.2.27](releases/0.0.2.27.md) | Species heatmaps and aligned consequence charts | Committed |
+| [0.0.2.28](releases/0.0.2.28.md) | Experimental CUDA dense training backend | Committed |
+| [0.0.2.29](releases/0.0.2.29.md) | CUDA training batches, compact gradients and optional FP32 | Committed |
+| [0.0.2.30](releases/0.0.2.30.md) | Bulk gradient conversion and resident DQN optimizers | Committed |
+| [0.0.2.31](releases/0.0.2.31.md) | Land-bridge environment | Committed |
+| [0.0.2.32](releases/0.0.2.32.md) | Durable collective evidence and private PPO outcome prediction | Pending |
+| [0.0.2.33](releases/0.0.2.33.md) | Heading-relative forward vision | Pending |
+| [0.0.2.34](releases/0.0.2.34.md) | Body-relative observation V5 | Pending |
+| [0.0.2.35](releases/0.0.2.35.md) | Soft semantic observation V6 | Pending |
+| [0.0.3.0](releases/0.0.3.0.md) | Exact V6 allocation and training optimization | Pending |
+| [0.0.3.1](releases/0.0.3.1.md) | Compact V7 and late consequence decisions | Pending |
+| [0.0.3.2](releases/0.0.3.2.md) | Native late-adapter PPO batching | Pending |
+| [0.0.3.3](releases/0.0.3.3.md) | Compact data flow and native auxiliary batching | Pending |
+| [0.0.3.4](releases/0.0.3.4.md) | V7 sensory defaults across maintained presets | Pending |
+| [0.1.0.0](releases/0.1.0.0.md) | Native C++ core and Python queries | Committed |
+| [0.1.0.1](releases/0.1.0.1.md) | Common species lifecycle and feature-aware analysis | Pending |

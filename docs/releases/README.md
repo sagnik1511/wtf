@@ -1,5 +1,7 @@
 # Release and commit rollout hub
 
+[Project-wide experimentation decisions](../experimentation.md) track adopted, optional, unproven and retired approaches.
+
 [Project overview](../../README.md) · [Development](../development.md) · [Release template](TEMPLATE.md)
 
 The rollout history links implementation commits to their behavior changes,

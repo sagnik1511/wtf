@@ -77,11 +77,14 @@
           "fall_steps": 400,
           "birth_reward_multiplier": 2.0,
           "intent_steps": 15
-        }
+        },
+        "mate_observation": "eligible",
+        "mate_progress_reward": 0.5
       },
       "learning_rate_multiplier": 1.0,
       "champion_selection": {
-        "criterion": "lifespan"
+        "criterion": "lineage",
+        "lineage_qualification": "self_sufficient"
       },
       "mutation": {
         "enabled": true,
@@ -166,7 +169,9 @@
           "fall_steps": 400,
           "birth_reward_multiplier": 2.0,
           "intent_steps": 15
-        }
+        },
+        "mate_observation": "eligible",
+        "mate_progress_reward": 0.5
       },
       "learning_rate_multiplier": 1.25,
       "champion_selection": {

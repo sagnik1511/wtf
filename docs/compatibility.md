@@ -271,3 +271,37 @@ Exact differential checks on a tested interpreter/platform are required for
 execution parity. They do not establish universal cross-platform floating-point
 agreement across libm implementations or compiler versions. Python remains the
 portable default and fallback for unsupported execution contracts.
+
+## Ready-mate targeting and approach feedback
+
+Fresh configurations fill `reproduction.mate_observation: "eligible"` and
+`mate_progress_reward: 0.5`; explicit nearest/zero preserves old targeting/rewards.
+Captured omission on exact resume/import remains nearest/zero. V1–V7 network
+dimensions/signatures are unchanged and prior brains remain loadable. V1/V2
+have no mate slots. Reusing weights with new controls changes learning semantics,
+not storage shape. Optional checkpoint `world.mate_progress` records only living
+animals’ target/best-distance/spent-credit rows; it is private and restored exactly.
+The new `mate_progress` event is preserved by generic replay codecs. Current
+readers understand the new configuration; older packages may reject its new keys.
+See [the complete contract](lifecycle.md#learning-to-seek-a-ready-mate).
+
+## Retired approach feedback
+
+The experimental `species.<name>.pursuit` object and
+`species.<name>.reproduction.mate_progress_scope` field are removed. Fresh config
+validation and Python/native world restore reject these keys, including explicit
+old `false`/`lifetime` settings. For a **new experiment**, omit both keys and use
+`mate_progress_reward` for the retained lifetime budget. This is not a migration
+that promises the same training trajectory.
+
+For exact continuation of an experiment containing retired settings, a
+`pursuit_progress` world ledger or four-value cycle mating ledgers, use the earlier
+implementation that wrote it. The current version rejects those states; it does
+not silently drop budgets or reinterpret cycle credit. Ordinary historical
+checkpoints without these experimental settings/state retain their contracts.
+
+Old playbacks remain readable, including `pursuit_progress` events and reward
+reconstruction. Brain shapes are unchanged by this removal; normal signatures
+still determine whether saved weights can initialize a new experiment. Auxiliary
+consequence heads, late adapters, lifetime mating credit, radius and consent are
+unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 6.

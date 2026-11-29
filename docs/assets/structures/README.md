@@ -10,6 +10,8 @@
 | [Actual animal activation replay](animal-activation-replay.svg) | [Recorded animal activity](../../explainability.md#recorded-animal-activations) | Current animal state, compact diagnostic arrays and selected-only replay display |
 | [Archived brain analysis](brain-explanation-flow.svg) | [Explanation data flow](../../explainability.md#what-is-being-explained) | Selected diagnostic and champion weights remain distinct from recorded prediction scores |
 | [Activation example](brain-activation-example.svg) | [Worked network](../../explainability.md#worked-activation-example) | Weighted sums, biases, tanh, softmax and reverse-mode input sensitivity |
+| [Memory and scent](tracking-data-flow.svg) | [Tracking senses](../../tracking.md) | Private sighting buffers, anonymous world deposits and sampled replay inputs |
+| [Self-sufficient lineage](self-sufficient-lineage.svg) | [Productive offspring](../../strong-lineage.md) | Child feeding proof, both-parent credit and private champion curation |
 | [Spatial window](spatial-window-cache.svg) | [Cache structure](../../performance.md#spatial-window-structure) | Reused bucket references, revision keys and cache lifetime |
 
 These original SVGs are directly editable source assets with accessible titles

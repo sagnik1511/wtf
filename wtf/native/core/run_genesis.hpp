@@ -11,4 +11,6 @@ void load_native_model_weights(Value &controller, const Value &model,
 // finished experiment checkpoint with run_index incremented by the caller.
 // No Python world/controller is constructed, restored or queried.
 Value start_native_run(Value metadata);
+Value restore_native_run(Value checkpoint,
+                         const std::string &override_mode = "");
 } // namespace wtfcore

@@ -14,14 +14,35 @@ from xml.etree import ElementTree as ET
 from work.build_doc_diagrams import ASSETS, ROOT, render
 
 FLOWS = {
+    "runtime-boundaries": (
+        "Runtime boundaries",
+        "docs/architecture.md",
+        "runtime-boundaries",
+        """flowchart TB
+  config["Environment JSON and CLI options"] --> runner["Python reference runner or optional native CPU owner"]
+  runner --> world["World state and physical rules"]
+  world -->|Observations and rewards| brains["One private controller per animal"]
+  brains -->|Actions| world
+  world --> recorder["Engine-owned streaming recorder: Python or C++"]
+  recorder --> files["Saved frame chunks and metadata"]
+  files --> server["Read-only playback server"]
+  server --> viewer["JavaScript board, charts and inspector"]
+  server -->|Selected recorded observation| explain["Optional stateless archived-brain analysis"]
+  champions -->|Matching saved weights| explain
+  explain -->|Activations and local sensitivity| viewer
+  runner --> checkpoint["Engine-owned exact checkpoint IO"]
+  runner --> champions["Species / sex champion weights"]
+""",
+    ),
     "native-ppo-episode": (
         "Python boundaries surround a native experiment core",
         "docs/native-engine.md",
         "execution-and-ownership",
         """flowchart TB
-  python["Python: validate args/config; resolve model files and metadata"] --> bridge["Explicit native bootstrap or bounded batch call"]
+  python["Python: validate args/config; schedule calls and display progress"] --> bridge["Explicit native bootstrap or bounded batch call"]
   subgraph native["Native CPU owner; no per-animal Python callbacks"]
-    bridge --> init["World and private-founder genesis; exact seeds and warm starts"]
+    bridge --> files["Native file restore and warm-start model resolution"]
+    files --> init["World and private-founder genesis; exact seeds and warm starts"]
     init --> world["Bodies, terrain/current, day/night, food, combat and reproduction"]
     world --> sense["V1-V7 sensed inputs; phase occupancy, visibility, motion and scent"]
     sense --> policy["14 independent learner types; own weights, optimizer, buffers and RNGs"]
@@ -29,9 +50,11 @@ FLOWS = {
     world --> lifecycle["Visible outcomes and species knowledge; child brains, lineage and champions"]
     policy --> lifecycle
     lifecycle -->|Next episode| init
-    lifecycle --> capture["Checkpoint boundary; sampled frames, predictions and activations"]
+    lifecycle --> capture["Sampled frames, predictions and activations"]
+    capture --> artifacts["Native delta/binary streaming; gzip/XZ chunks; metrics and manifests"]
+    lifecycle --> saves["Native checkpoint controller stream; model/config pools; retention"]
   end
-  capture --> artifacts["Python batch projection: existing metrics, delta/binary/XZ codecs and retention"]
+  saves --> readers["Existing Python artifact readers"]
   artifacts --> viewer["Unchanged saved-run JavaScript viewer"]
   lifecycle --> query["Explicit detached Python query/import compatibility"]
   query --> inspect["Ordinary analysis tools; edits never mutate native state"]

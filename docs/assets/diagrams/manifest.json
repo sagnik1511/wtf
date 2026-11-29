@@ -311,7 +311,7 @@
     "anchor": "execution-and-ownership",
     "source": "native-ppo-episode.mmd",
     "asset": "native-ppo-episode.svg",
-    "nodes": 12,
-    "edges": 14
+    "nodes": 15,
+    "edges": 17
   }
 ]

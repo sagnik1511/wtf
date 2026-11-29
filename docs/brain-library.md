@@ -392,8 +392,10 @@ best-so-far champion. For example, `--brain prey=lifespan` chooses female and ma
 prey lifespan records separately, and `--brain predator=kills` chooses predator
 kill records. An unchanged or worse run retains the earlier winner. With
 `promote_only_improved: false`, each episode supplies its own champions instead.
-Without a saved starting model, the selected JSON criterion applies. If omitted,
-the generic fallback is `lifespan` for resource eaters and `kills` for prey eaters.
+Without a saved starting model, the selected JSON criterion applies. Fresh
+unspecified selection now resolves to self-sufficient `lineage` for both diets;
+maintained presets use it too. Raw legacy captured settings retain their existing
+`lifespan`/`kills` fallbacks. See [offspring-success selection](strong-lineage.md).
 Explicit CLI criterion selectors also set that species' chaining criterion. Models transfer in memory even with `--no-library`.
 
 ```sh

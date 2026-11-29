@@ -135,7 +135,8 @@ class Statistics:
 
         # Keep this ordered phase and its shared state together; splitting it only to
         # meet a count obscures the contract.
-        # pylint: disable=too-many-branches
+        # Keep event reward accounting in one ordered dispatch for auditability.
+        # pylint: disable=too-many-branches,too-many-statements
 
         c = self.counts
         if self.features is not None:
@@ -143,7 +144,9 @@ class Statistics:
         spec = self.config["species"][animal["species"]]
         rewards = spec["rewards"]
         kind, amount = event["kind"], event.get("amount", 0)
-        if kind == "energy_gained":
+        if kind in ("mate_progress", "pursuit_progress"):
+            c["reward"] += amount
+        elif kind == "energy_gained":
             c["energy_gained"] += amount
             c["reward"] += amount * rewards["per_energy_gained"]
             if event.get("cause") == "resource" and amount > 0:

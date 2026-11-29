@@ -1,6 +1,10 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 
+#include "artifact_codec.hpp"
+#include "artifact_initial.hpp"
+#include "artifact_recording.hpp"
+#include "artifact_runner.hpp"
 #include "context.hpp"
 #include "controller.hpp"
 #include "controller_genesis.hpp"
@@ -441,8 +445,10 @@ PyObject *random_impl(PyObject *, PyObject *args) {
 }
 struct SessionHandle {
     std::mutex mutex;
-    Session engine;
-    explicit SessionHandle(const Value &payload) : engine(payload) {}
+    std::unique_ptr<Session> engine;
+    std::unique_ptr<ArtifactJob> artifacts;
+    explicit SessionHandle(const Value &payload)
+        : engine(std::make_unique<Session>(payload)) {}
 };
 void destroy_session(PyObject *capsule) {
     delete static_cast<SessionHandle *>(
@@ -465,7 +471,7 @@ struct Lease {
             throw std::runtime_error(
                 "Native session is busy; query after run returns");
     }
-    Session &engine() { return handle.engine; }
+    Session &engine() { return *handle.engine; }
 };
 PyObject *make_session(const Value &payload) {
     auto engine = std::make_unique<SessionHandle>(payload);
@@ -480,6 +486,18 @@ PyObject *create_impl(PyObject *, PyObject *payload) {
 }
 PyObject *bootstrap_impl(PyObject *, PyObject *metadata) {
     return make_session(start_native_run(from_python(metadata)));
+}
+PyObject *bootstrap_files_impl(PyObject *, PyObject *args) {
+    PyObject *metadata;
+    const char *root;
+    if (!PyArg_ParseTuple(args, "Os", &metadata, &root))
+        return nullptr;
+    Value request = from_python(metadata);
+    // Startup file loading is native too; Python supplies only
+    // config/selectors.
+    request["initial_models"] =
+        load_initial_models_native(request.at("config"), root);
+    return make_session(start_native_run(std::move(request)));
 }
 PyObject *start_run_impl(PyObject *, PyObject *metadata) {
     return to_python(start_native_run(from_python(metadata)));
@@ -499,6 +517,8 @@ PyObject *next_run_impl(PyObject *, PyObject *args) {
     if (!PyArg_ParseTuple(args, "O|O", &capsule, &artifacts))
         return nullptr;
     Lease lease(capsule);
+    if (lease.handle.artifacts)
+        throw std::runtime_error("Artifact job owns episode scheduling");
     auto state = lease.engine().checkpoint();
     if (!state.flag("finished_run") ||
         state.integer("run_index") + 1 >=
@@ -517,6 +537,11 @@ PyObject *run_impl(PyObject *, PyObject *args) {
     if (!PyArg_ParseTuple(args, "O|isO", &capsule, &steps, &path, &options))
         return nullptr;
     Lease lease(capsule);
+    if (lease.handle.artifacts &&
+        !lease.handle.artifacts->status().flag("artifact_closed") &&
+        (steps != 0 || *path != '\0'))
+        throw std::runtime_error(
+            "Artifact job owns execution; use artifact_advance");
     Session &engine = lease.engine();
     Value settings =
         options == Py_None ? Value::object() : from_python(options);
@@ -532,6 +557,188 @@ PyObject *run_impl(PyObject *, PyObject *args) {
     if (error)
         std::rethrow_exception(error);
     return to_python(result);
+}
+// Native IO runs outside the GIL, just like the numerical episode loop.
+// The lease keeps the opaque session and its artifact job exclusive.
+template <class Function> Value without_gil(Function &&operation) {
+    Value result;
+    std::exception_ptr error;
+    PyThreadState *thread = PyEval_SaveThread();
+    try {
+        result = operation();
+    } catch (...) {
+        error = std::current_exception();
+    }
+    PyEval_RestoreThread(thread);
+    if (error)
+        std::rethrow_exception(error);
+    return result;
+}
+PyObject *artifact_begin_impl(PyObject *, PyObject *args) {
+    PyObject *capsule, *options;
+    if (!PyArg_ParseTuple(args, "OO", &capsule, &options))
+        return nullptr;
+    Lease lease(capsule);
+    if (lease.handle.artifacts)
+        throw std::runtime_error("Artifact job already initialized");
+    Value settings = from_python(options);
+    auto result = without_gil([&] {
+        lease.handle.artifacts =
+            std::make_unique<ArtifactJob>(lease.handle.engine, settings);
+        return lease.handle.artifacts->status();
+    });
+    return to_python(result);
+}
+PyObject *artifact_advance_impl(PyObject *, PyObject *args) {
+    PyObject *capsule;
+    int steps = 250;
+    if (!PyArg_ParseTuple(args, "O|i", &capsule, &steps))
+        return nullptr;
+    Lease lease(capsule);
+    if (!lease.handle.artifacts)
+        throw std::runtime_error("Artifact job is not initialized");
+    auto result =
+        without_gil([&] { return lease.handle.artifacts->advance(steps); });
+    if (PyErr_CheckSignals() < 0)
+        return nullptr;
+    return to_python(result);
+}
+PyObject *artifact_close_impl(PyObject *, PyObject *args) {
+    PyObject *capsule;
+    int completed = 0;
+    if (!PyArg_ParseTuple(args, "O|p", &capsule, &completed))
+        return nullptr;
+    Lease lease(capsule);
+    if (!lease.handle.artifacts)
+        Py_RETURN_NONE;
+    auto result = without_gil([&] {
+        lease.handle.artifacts->close(completed);
+        return lease.handle.artifacts->status();
+    });
+    return to_python(result);
+}
+PyObject *artifact_status_impl(PyObject *, PyObject *capsule) {
+    Lease lease(capsule);
+    if (!lease.handle.artifacts)
+        throw std::runtime_error("Artifact job is not initialized");
+    return to_python(lease.handle.artifacts->status());
+}
+PyObject *describe_impl(PyObject *, PyObject *capsule) {
+    Lease lease(capsule);
+    auto meta = lease.engine().metadata();
+    Value initialized = Value::object();
+    for (const auto &[name, groups] : meta.at("initial_models").fields())
+        for (const auto &[sex, model] : groups.fields())
+            initialized[name][sex] = model.at("provenance");
+    auto result = object(
+        {{"config", meta.at("config")},
+         {"mode", meta.at("mode")},
+         {"run_index", meta.at("run_index")},
+         {"brain_precision", meta.at("brain_precision")},
+         {"initialized_from", initialized},
+         {"randomization_seed", meta.get("randomization_seed")},
+         {"guard_lineage_chaining", meta.get("guard_lineage_chaining")},
+         {"promote_only_improved", meta.get("improvement_only")},
+         {"freeze_evaluation_brains", meta.get("freeze_evaluation_brains")}});
+    return to_python(result);
+}
+PyObject *codec_records_impl(PyObject *, PyObject *values_object) {
+    auto values = from_python(values_object);
+    auto bytes = artifact::encode_records(values.items());
+    return PyBytes_FromStringAndSize(bytes.data(),
+                                     static_cast<Py_ssize_t>(bytes.size()));
+}
+PyObject *codec_decode_impl(PyObject *, PyObject *payload) {
+    char *data;
+    Py_ssize_t length;
+    if (PyBytes_AsStringAndSize(payload, &data, &length) < 0)
+        return nullptr;
+    Value out = Value::array();
+    for (const auto &row : artifact::decode_records(
+             std::string(data, static_cast<std::size_t>(length))))
+        out.push(row);
+    return to_python(out);
+}
+PyObject *delta_frame_impl(PyObject *, PyObject *args) {
+    PyObject *previous, *frame;
+    if (!PyArg_ParseTuple(args, "OO", &previous, &frame))
+        return nullptr;
+    return to_python(replay_delta(from_python(previous), from_python(frame)));
+}
+PyObject *restore_file_impl(PyObject *, PyObject *args) {
+    const char *path, *mode = "";
+    if (!PyArg_ParseTuple(args, "s|s", &path, &mode))
+        return nullptr;
+    auto payload = without_gil([&] {
+        return restore_native_run(artifact::read_checkpoint(path), mode);
+    });
+    return make_session(payload);
+}
+PyObject *restore_state_impl(PyObject *, PyObject *args) {
+    PyObject *state;
+    const char *mode = "";
+    if (!PyArg_ParseTuple(args, "O|s", &state, &mode))
+        return nullptr;
+    Value saved = from_python(state);
+    auto payload =
+        without_gil([&] { return restore_native_run(std::move(saved), mode); });
+    return make_session(payload);
+}
+PyObject *read_checkpoint_file_impl(PyObject *, PyObject *path_object) {
+    auto path = from_python(path_object).str();
+    auto state = without_gil([&] { return artifact::read_checkpoint(path); });
+    return to_python(state);
+}
+PyObject *configure_recording_impl(PyObject *, PyObject *args) {
+    PyObject *capsule, *recording;
+    int freeze = 0;
+    if (!PyArg_ParseTuple(args, "OO|p", &capsule, &recording, &freeze))
+        return nullptr;
+    Lease lease(capsule);
+    if (lease.handle.artifacts)
+        throw std::runtime_error(
+            "Cannot change capture controls after artifact job initialization");
+    lease.engine().configure_recording(from_python(recording), freeze);
+    Py_RETURN_NONE;
+}
+PyObject *consequences_file_impl(PyObject *, PyObject *args) {
+    PyObject *capsule;
+    const char *path;
+    if (!PyArg_ParseTuple(args, "Os", &capsule, &path))
+        return nullptr;
+    Lease lease(capsule);
+    if (lease.handle.artifacts)
+        throw std::runtime_error(
+            "Cannot replace consequence knowledge during an artifact job");
+    without_gil([&] {
+        std::filesystem::path source(path);
+        if (std::filesystem::is_directory(source))
+            source /= "consequences.json.xz";
+        auto raw = artifact::read_data(source);
+        if (raw.size() > 16 * 1024 * 1024)
+            throw std::runtime_error("Oversized consequence model file");
+        lease.engine().load_consequences(artifact::parse_json(raw));
+        return Value();
+    });
+    Py_RETURN_NONE;
+}
+PyObject *checkpoint_file_impl(PyObject *, PyObject *args) {
+    PyObject *capsule;
+    const char *path;
+    int shared = 0;
+    if (!PyArg_ParseTuple(args, "Os|p", &capsule, &path, &shared))
+        return nullptr;
+    Lease lease(capsule);
+    without_gil([&] {
+        artifact::write_checkpoint(
+            path, lease.engine().checkpoint_metadata(),
+            [&](const artifact::BrainSink &sink) {
+                lease.engine().visit_brains(sink);
+            },
+            shared);
+        return Value();
+    });
+    Py_RETURN_NONE;
 }
 PyObject *checkpoint_impl(PyObject *, PyObject *capsule) {
     Lease lease(capsule);
@@ -754,6 +961,41 @@ PyObject *guard(PyObject *self, PyObject *args) noexcept {
     }
 }
 PyMethodDef methods[] = {
+    {"codec_records", guard<codec_records_impl>, METH_O,
+     "Verify exact compatible binary artifact records."},
+    {"codec_decode", guard<codec_decode_impl>, METH_O,
+     "Decode compatible binary artifact records on explicit request."},
+    {"delta_frame", guard<delta_frame_impl>, METH_VARARGS,
+     "Verify exact replay delta preservation."},
+
+    {"bootstrap_files", guard<bootstrap_files_impl>, METH_VARARGS,
+     "Initialize private native brains from compatible artifact files."},
+
+    {"restore_file", guard<restore_file_impl>, METH_VARARGS,
+     "Restore compatible artifacts without Python World or brain "
+     "reconstruction."},
+    {"restore_state", guard<restore_state_impl>, METH_VARARGS,
+     "Import a logical checkpoint through native compatibility rules."},
+    {"read_checkpoint_file", guard<read_checkpoint_file_impl>, METH_O,
+     "Decode a legacy-compatible artifact on explicit request."},
+    {"configure_recording", guard<configure_recording_impl>, METH_VARARGS,
+     "Set permitted startup capture controls."},
+    {"consequences_file", guard<consequences_file_impl>, METH_VARARGS,
+     "Import shared evidence natively before execution."},
+
+    {"artifact_begin", guard<artifact_begin_impl>, METH_VARARGS,
+     "Begin native-owned artifact handling."},
+    {"artifact_advance", guard<artifact_advance_impl>, METH_VARARGS,
+     "Advance execution and artifacts; return only a small progress report."},
+    {"artifact_close", guard<artifact_close_impl>, METH_VARARGS,
+     "Finalize native artifact streams."},
+    {"artifact_status", guard<artifact_status_impl>, METH_O,
+     "Read a small native job report."},
+    {"describe", guard<describe_impl>, METH_O,
+     "Read bootstrap metadata without exporting live models."},
+    {"checkpoint_file", guard<checkpoint_file_impl>, METH_VARARGS,
+     "Write exact compatible checkpoint natively."},
+
     {"bootstrap", guard<bootstrap_impl>, METH_O,
      "Create native world and private controllers from metadata."},
     {"start_native_run", guard<start_run_impl>, METH_O,
@@ -842,7 +1084,11 @@ PyMODINIT_FUNC PyInit__engine() {
     PyObject *module = PyModule_Create(&engine_module);
     if (!module)
         return nullptr;
-    if (PyModule_AddIntConstant(module, "lifecycle_version", 4) < 0) {
+    if (PyModule_AddIntConstant(module, "artifact_api_version", 1) < 0) {
+        Py_DECREF(module);
+        return nullptr;
+    }
+    if (PyModule_AddIntConstant(module, "lifecycle_version", 6) < 0) {
         Py_DECREF(module);
         return nullptr;
     }

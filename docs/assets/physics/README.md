@@ -7,6 +7,11 @@ physics examples generated from the repository, not training recordings or
 learned-model artifacts. SVGs are vector images with light/dark styles and need
 no raster-image dependency. No third-party network scripts are loaded by the HTML.
 
+The interactive explorer preserves an older simplified fixture: 360° sight, V2
+inputs, no aging, radius-2 same-step consent and fixed reward examples. Its embedded
+snapshots are not the current preset defaults. Current lifecycle figures and rules
+are documented in the [lifecycle guide](../../lifecycle.md).
+
 | Asset | Cases |
 | --- | --- |
 | [explorer.html](explorer.html) | Standalone interactive explorer; both species, all views/actions/steps |

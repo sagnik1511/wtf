@@ -1165,6 +1165,12 @@ Value SocialState::knowledge_checkpoint() const {
 Value SocialState::knowledge_export() const {
     return impl_->knowledge ? impl_->knowledge->export_state() : Value{};
 }
+void SocialState::load_knowledge(const Value &state) {
+    if (!impl_->knowledge)
+        throw std::runtime_error("Consequence learning is not enabled");
+    impl_->knowledge = std::make_unique<ConsequenceModel>(impl_->config, state);
+    impl_->phase_world = nullptr;
+}
 void SocialState::publish() {
     if (impl_->knowledge)
         impl_->knowledge->publish();

@@ -167,7 +167,12 @@ does not convert saved artifacts; consult the [compatibility policy](docs/compat
 ## Optional native episode engine
 
 The [C++ CPU engine](docs/native-engine.md) is separate from the C numerical
-kernels. It needs a C++17 compiler and Python development headers when built.
+kernels. It needs a C++17 compiler, Python development headers, zlib and liblzma
+when built. On Ubuntu/Debian install `build-essential python3-dev zlib1g-dev
+liblzma-dev`; on macOS install Xcode Command Line Tools and `brew install xz`.
+Nonstandard library prefixes can be supplied through `WTF_ZLIB_ROOT` and
+`WTF_LZMA_ROOT`. Native wheels also need these runtime libraries resolved on their
+target platform; portable Python wheels do not add these build dependencies.
 From a checkout, run `.venv/bin/python -m work.build_native_engine`; select it
 with `wtf run ppo --engine cpp`. To build a native wheel, set
 `WTF_BUILD_ENGINE=1` when running `python -m build --wheel`. Set

@@ -77,6 +77,9 @@ class BrainChainingTests(unittest.TestCase):
             for chain in (True, False):
                 c = config()
                 c["experiment"]["chain_best_brains"] = chain
+                # This archive-provenance scenario explicitly chains health winners;
+                # fresh defaults and other pinned criteria have separate coverage.
+                c["species"]["prey"]["champion_selection"] = {"criterion": "health"}
                 c["species"]["prey"]["initial_brain"] = {
                     "path": str(archive / "prey/female/health.json")
                 }

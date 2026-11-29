@@ -108,13 +108,15 @@ struct ObservationPhase {
     std::vector<std::pair<Point, int>> scent_queue;
     unsigned observer_stamp = 0;
 
-    explicit ObservationPhase(World &w)
-        : world(w), decisions(w), width(w.width()), height(w.height()),
-          tick(w.tick()),
+    explicit ObservationPhase(World &w, bool mating_only = false)
+        : world(w), decisions(w, mating_only), width(w.width()),
+          height(w.height()), tick(w.tick()),
           channels(2 * int(w.config.at("species").fields().size())),
-          occupied(width * height, -1), first_occupant(width * height, -1),
-          visible_stamp(width * height), scent_stamp(width * height),
-          visible_value(width * height) {
+          occupied(mating_only ? 0 : width * height, -1),
+          first_occupant(mating_only ? 0 : width * height, -1),
+          visible_stamp(mating_only ? 0 : width * height),
+          scent_stamp(mating_only ? 0 : width * height),
+          visible_value(mating_only ? 0 : width * height) {
         const auto &configuration = w.config.at("species").fields();
         std::vector<std::string> names;
         for (const auto &[name, _] : configuration)
@@ -131,6 +133,20 @@ struct ObservationPhase {
             SpeciesView view{};
             view.rules = &settings.get("reproduction");
             view.body = &w.body_for_species(name);
+            if (mating_only) {
+                const auto &body = *view.body;
+                view.radius = body.integer("vision_radius");
+                view.bonus = has_water ? body.integer("water_vision_bonus") : 0;
+                view.limit = view.radius + view.bonus;
+                view.radius_squared = view.limit * view.limit;
+                view.field_degrees = body.integer("field_of_view_degrees", 360);
+                view.reproduce = view.rules->flag("enabled") &&
+                                 action(settings, "reproduce");
+                view.max_population = view.rules->integer("max_population");
+                species_index[name] = species.size();
+                species.push_back(std::move(view));
+                continue;
+            }
             view.brain = &w.config.at("brains").at(settings.text("brain"));
             const auto &body = *view.body, &brain = *view.brain;
             view.plan = w.observation_layout(settings.text("brain"));
@@ -212,6 +228,14 @@ struct ObservationPhase {
                               a.num("health"),
                               0,
                               {0, 0, 0}};
+            if (mating_only) {
+                animal.status[2] =
+                    spec.reproduce && decisions.eligible(a) ? 1.0 : 0.0;
+                spec.members.push_back(animals.size());
+                ++spec.population;
+                animals.push_back(std::move(animal));
+                continue;
+            }
             animal.intent = std::min(
                 1.0,
                 double(std::max(0, a.integer("mating_intent_until_tick", -1) -
@@ -243,6 +267,8 @@ struct ObservationPhase {
             ++spec.population;
             animals.push_back(std::move(animal));
         }
+        if (mating_only)
+            return;
         for (const auto &resource : static_cast<const World &>(w).resources()) {
             double quantity = resource.num("quantity");
             int x = resource.integer("x"), y = resource.integer("y");
@@ -276,7 +302,7 @@ struct ObservationPhase {
     bool sees(const AnimalView &observer, int x, int y) {
         const auto &spec = species[observer.species];
         int cell = y * width + x;
-        bool bounded = in_bounds({x, y});
+        bool bounded = !visible_stamp.empty() && in_bounds({x, y});
         if (bounded && visible_stamp[cell] == observer_stamp)
             return visible_value[cell];
         int dx = x - observer.x, dy = y - observer.y;
@@ -314,8 +340,10 @@ void mating(ObservationPhase &phase, const AnimalView &a,
         int dx = b.x - a.x, dy = b.y - a.y, distance = dx * dx + dy * dy;
         if (distance > spec.radius_squared || !phase.sees(a, b.x, b.y))
             continue;
-        if (!best || std::make_pair(distance, b.id) <
-                         std::make_pair(bestdist, best->id)) {
+        if ((spec.rules->text("mate_observation", "nearest") != "eligible" ||
+             b.status[2]) &&
+            (!best || std::make_pair(distance, b.id) <
+                          std::make_pair(bestdist, best->id))) {
             best = &b;
             bestdist = distance;
         }
@@ -680,6 +708,135 @@ void scent(ObservationPhase &phase, const AnimalView &a,
 }
 
 } // namespace
+namespace {
+bool walking(const std::string &a) {
+    return a == "move_forward" || a == "move_backward" || a == "strafe_left" ||
+           a == "strafe_right";
+}
+double approach_distance(int x0, int y0, int x1, int y1) {
+    int dx = x0 - x1, dy = y0 - y1;
+    return std::sqrt(double(dx * dx + dy * dy));
+}
+void clean_progress(World &w, const std::string &field,
+                    const std::set<int> &living) {
+    if (!w.state.contains(field))
+        return;
+    auto &rows = w.state[field].fields();
+    rows.erase(std::remove_if(rows.begin(), rows.end(),
+                              [&](const auto &e) {
+                                  return !living.count(std::stoi(e.first));
+                              }),
+               rows.end());
+    if (rows.empty())
+        w.state.erase(field);
+}
+void progress_event(WorldStep &result, const std::string &kind, int id,
+                    int target, double amount, const std::string &cause) {
+    result.rewards[id] += amount;
+    result.events.push(object({{"kind", kind},
+                               {"actor", id},
+                               {"target", target},
+                               {"amount", amount},
+                               {"cause", cause},
+                               {"mate", -1},
+                               {"position", Value()}}));
+}
+} // namespace
+Value begin_approach_progress(World &w,
+                              const std::map<int, std::string> &actions) {
+    Value result = Value::array();
+    bool active = false;
+    for (const auto &a : w.animals()) {
+        active |=
+            walking(actions.at(a.integer("id"))) &&
+            w.species(a).get("reproduction").num("mate_progress_reward") > 0;
+    }
+    if (!active)
+        return result;
+    ObservationPhase phase(w, true);
+    for (const auto &a : phase.animals) {
+        if (!walking(actions.at(a.id)))
+            continue;
+        ++phase.observer_stamp;
+        const auto &spec = phase.species[a.species];
+        if (spec.rules->num("mate_progress_reward") > 0 && a.status[2] &&
+            spec.population < spec.max_population) {
+            const AnimalView *best = nullptr;
+            int bestdist = 0;
+            for (auto index : spec.members) {
+                const auto &b = phase.animals[index];
+                if (*a.sex == *b.sex || !b.status[2])
+                    continue;
+                int dx = b.x - a.x, dy = b.y - a.y,
+                    distance = dx * dx + dy * dy;
+                if (distance > spec.radius_squared || !phase.sees(a, b.x, b.y))
+                    continue;
+                if (!best || std::make_pair(distance, b.id) <
+                                 std::make_pair(bestdist, best->id)) {
+                    best = &b;
+                    bestdist = distance;
+                }
+            }
+            if (best)
+                result.push(array(
+                    {a.id, best->id, a.x, a.y, std::sqrt(double(bestdist))}));
+        }
+    }
+    return result;
+}
+void finish_approach_progress(World &w, const Value &before,
+                              WorldStep &result) {
+    if (before.items().empty() && !w.state.contains("mate_progress"))
+        return;
+    std::set<int> living;
+    for (const auto &a : w.animals())
+        living.insert(a.integer("id"));
+    clean_progress(w, "mate_progress", living);
+    if (before.items().empty())
+        return;
+    ObservationPhase phase(w, true);
+    std::map<int, const AnimalView *> views;
+    for (const auto &a : phase.animals)
+        views[a.id] = &a;
+    for (const auto &entry : before.items()) {
+        const auto &v = entry.items();
+        int id = v[0].as_int(), target = v[1].as_int(), x = v[2].as_int(),
+            y = v[3].as_int();
+        if (!views.count(id) || !views.count(target))
+            continue;
+        const auto &a = *views.at(id), &mate = *views.at(target);
+        ++phase.observer_stamp;
+        if (!a.status[2] || !mate.status[2] || (a.x == x && a.y == y) ||
+            !phase.sees(a, mate.x, mate.y) ||
+            (w.has_terrain() && (w.depth(x, y) || w.depth(a.x, a.y))))
+            continue;
+        double current = approach_distance(a.x, a.y, mate.x, mate.y),
+               own_before = approach_distance(x, y, mate.x, mate.y),
+               initial = v[4].number();
+        std::string key = std::to_string(id);
+        if (!w.state.contains("mate_progress"))
+            w.state["mate_progress"] = Value::object();
+        auto &ledger = w.state["mate_progress"];
+        Value old = ledger.contains(key) ? ledger.at(key)
+                                         : array({target, initial, 0.0});
+        const auto &rules = *phase.species[a.species].rules;
+        const auto &row = old.items();
+        double best = row[0].as_int() == target
+                          ? std::min(row[1].number(), initial)
+                          : initial,
+               improvement = std::min(best - current, own_before - current),
+               credit =
+                   std::min(std::max(0.0, improvement) /
+                                std::max(1, phase.species[a.species].radius),
+                            1.0 - row[2].number());
+        ledger[key] =
+            array({target, std::min(best, current), row[2].number() + credit});
+        if (credit > 0)
+            progress_event(result, "mate_progress", id, target,
+                           credit * rules.num("mate_progress_reward"),
+                           "ready_approach");
+    }
+}
 void advance_scent(World &w, const Value &dead) {
     const auto &trails = w.config.get("scent_trails");
     if (trails.null() || !trails.flag("enabled"))

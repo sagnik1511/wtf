@@ -1,0 +1,4 @@
+interface:
+  display_name: "WTF Documentation Sync"
+  short_description: "Sync guides and visuals before commit review"
+  default_prompt: "Use $wtf-doc-sync in a separate agent to synchronize documentation and diagrams with the stable code changes before commit review, validate the site and report unresolved mismatches."

@@ -54,6 +54,30 @@ def num(value, path, low=0, high=float("inf"), integer=False):
         )
 
 
+def reject_retired_feedback(config, state=None):
+    """Reject retired reward rules instead of silently changing checkpoint physics."""
+    for name, spec in config.get("species", {}).items():
+        if not isinstance(spec, dict):
+            continue
+        reproduction = spec.get("reproduction", {})
+        if "pursuit" in spec or (
+            isinstance(reproduction, dict) and "mate_progress_scope" in reproduction
+        ):
+            raise ValueError(
+                f"species.{name}: pursuit and mate_progress_scope were removed; "
+                "use the earlier implementation for exact continuation, or remove "
+                "these settings to start a new experiment with lifetime mating credit"
+            )
+    if state is not None and (
+        "pursuit_progress" in state
+        or any(len(row) != 3 for row in state.get("mate_progress", {}).values())
+    ):
+        raise ValueError(
+            "Retired approach-feedback checkpoint state; use the earlier "
+            "implementation for exact continuation"
+        )
+
+
 def validate(c):
     """Validate environment fields and cross-component compatibility rules."""
 
@@ -730,6 +754,7 @@ def validate(c):
     if not isinstance(c["species"], dict) or not c["species"]:
         fail("species", "at least one species required")
     population = 0
+    reject_retired_feedback(c)
     for name, s in c["species"].items():
         p = f"species.{name}"
         if not isinstance(name, str) or not name.strip():
@@ -1135,6 +1160,8 @@ def validate(c):
                     "intent_steps",
                     "intent_persistence",
                     "youth_drive",
+                    "mate_observation",
+                    "mate_progress_reward",
                 ),
             )
             if type(r["enabled"]) is not bool:
@@ -1152,6 +1179,9 @@ def validate(c):
                 "safe_movement",
             ):
                 fail(rp + ".intent_persistence", "must be rest_only or safe_movement")
+            if r.get("mate_observation", "nearest") not in ("nearest", "eligible"):
+                fail(rp + ".mate_observation", "must be nearest or eligible")
+            num(r.get("mate_progress_reward", 0), rp + ".mate_progress_reward", 0, 10)
             if "youth_drive" in r:
                 youth = r["youth_drive"]
                 yp = rp + ".youth_drive"

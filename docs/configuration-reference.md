@@ -270,6 +270,8 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `max_population` | Living population cap for this exact species; includes founders and children. | integer; min: `0`; max: `10000` | Required; — |
 | `intent_persistence` | New experiments retain explicitly chosen consent through rest, safe successful dry walking and turning. Unsafe/blocked movement, swimming, acute harm during movement/turns and other actions cancel it. Legacy captured configs without this field retain rest_only. | string; choices: `["rest_only", "safe_movement"]` | Optional; `"safe_movement"` |
 | `youth_drive` | Core early-adult motivation in new experiments: smooth age- and health-scaled successful-birth rewards and consent durations. Does not change policy inputs or force reproduction. Missing legacy captured blocks preserve old rewards/windows. | object | Optional; — |
+| `mate_observation` | Fresh runs target the nearest visible personally ready opposite-sex conspecific in existing mate slots. Explicit nearest and legacy captured omission preserve nearest-of-any-readiness semantics. Does not expand vision or change mating radius/consent; brain dimensions stay identical. | string; choices: `["nearest", "eligible"]` | Optional; `"eligible"` |
+| `mate_progress_reward` | Maximum ready-mate approach reward per lifetime. Requires both animals ready before and after own dry walking and the target visible at both ends. Shared credit caps retargeting. Zero or legacy omission disables shaping; private ledger is absent from replay animal fields. | number; min: `0`; max: `10` | Optional; `0.5` |
 
 ## `config.species.<name>.reproduction.youth_drive`
 
@@ -1448,4 +1450,4 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `update_schedule` | When collected outcome evidence becomes visible as consequence estimates: continuous updates immediately after closed windows; episode freezes the published model and publishes staged evidence before the next episode starts. | string; choices: `["continuous", "episode"]` | Optional; `"continuous"` |
 | `persistent_action_totals` | Retain species/action outcome totals independently of bounded context eviction; publication follows update_schedule. Legacy imports bootstrap from available context counts. | boolean | Optional; `false` |
 
-Field entries documented: **805**.
+Field entries documented: **807**.

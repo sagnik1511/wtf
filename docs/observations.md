@@ -311,3 +311,11 @@ Earlier numeric/soft layouts and their visuals are kept in the
 [archived inspector views](archive/sensory-viewer.md). They remain valid for
 matching saved artifacts or explicit comparison settings. Do not relabel old
 weights or infer current preset defaults from those pages.
+
+### Ready-mate target selection
+
+Current fresh runs select the nearest visible, personally eligible opposite-sex
+conspecific for existing mate slots. Captured legacy omission or explicit
+`reproduction.mate_observation: "nearest"` retains nearest-any-readiness behavior.
+No dimensions change; local physical pair opportunity remains distinct from a
+prospective visible target. See [mate-seeking and feedback](lifecycle.md#learning-to-seek-a-ready-mate).

@@ -51,6 +51,7 @@ class SocialState {
     bool has_knowledge() const;
     Value knowledge_checkpoint() const;
     Value knowledge_export() const;
+    void load_knowledge(const Value &state);
     void publish();
 };
 } // namespace wtfcore

@@ -34,12 +34,11 @@ def lineage_policy(config, species):
 
 
 def selection_defaults(config):
-    """Choose strong hunter curation only for fresh, unspecified selection rules."""
+    """Choose offspring-success curation only for fresh, unspecified selection rules."""
     for spec in config["species"].values():
-        if spec["diet"] == "prey":
-            policy = spec.setdefault("champion_selection", {"criterion": "lineage"})
-            if policy["criterion"] == "lineage":
-                policy.setdefault("lineage_qualification", "self_sufficient")
+        policy = spec.setdefault("champion_selection", {"criterion": "lineage"})
+        if policy["criterion"] == "lineage":
+            policy.setdefault("lineage_qualification", "self_sufficient")
 
 
 class LineageBook:

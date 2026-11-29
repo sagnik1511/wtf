@@ -82,6 +82,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           architecture: x64
+      - name: Install native compression development libraries
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev liblzma-dev
       - name: Validate native and reference simulation paths
         run: |
           python -m venv .venv

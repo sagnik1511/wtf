@@ -42,5 +42,5 @@
 <text x="562" y="538">Existing input vectors in binary/compressed chunks</text>
 <text x="562" y="562" class="small">Movement dots + blended heatmap or legacy grids.</text>
 <text x="562" y="586" class="small">No per-frame scent maps; no extra trajectory archive.</text>
-<text x="28" y="647" class="small">Both off by default. Learning decisions, mating proximity and physical challenge gates remain separate.</text>
+<text x="28" y="647" class="small">Independent controls; maintained sensory presets enable both. Physical and learning gates stay separate.</text>
 </svg>

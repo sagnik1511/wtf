@@ -1,5 +1,7 @@
 # Performance and benchmarking
 
+[Project-wide experimentation decisions](experimentation.md) track adopted, optional, unproven and retired approaches.
+
 [Project overview](../README.md) · [Architecture](architecture.md) · [Development](development.md)
 
 Commands in this guide run from the project root.
@@ -19,7 +21,69 @@ Earlier benchmark tables retain their measured contracts, including legacy
 Reproducing older timings requires the documented baseline revision/configuration,
 while fresh comparisons must hold the full sensory settings equal.
 
+## Thin Python wrapper and native artifact IO
+
+The current `--engine cpp` CLI keeps execution **and persistence** in C++.
+Python validates arguments/configuration, schedules batches and displays small
+reports. Native startup reads warm-start/checkpoint files directly; native writers
+stream replay chunks, metrics, model pools and recovery records. This removes
+full Python world/learner reconstruction, ordinary-list parameter projections,
+JSONL frame spools and Python recompression between native batches. Explicit
+Python queries still create detached copies when requested.
+
+A direct before/after comparison uses the same already-native world/learner core,
+not Python stepping versus C++. Three alternating fresh-process pairs per case
+ran on macOS 26.7.3 ARM64 / CPython 3.12.9, using ordinary PPO, a 32×24 board,
+64 prey + 6 predators, V7/history/blended scent, prey width 16 and predator widths
+64/32. Each invocation runs two 120-step episodes with seeds 100/101. Recovery saves
+are scheduled every 60 steps, keeping two; improvement-only brain saves every 60
+keep one recent improvement. All selected playbacks remain. Recording uses binary
++ XZ (level 6), 64-frame chunks, every-step frames and diagnostics/activations every 10.
+
+| Complete CLI workflow | Before | Native IO | Speedup | Median peak RSS before / after |
+| --- | ---: | ---: | ---: | ---: |
+| Train, no playback | 4.812 s | 2.845 s | 1.69× | 177.4 / 70.2 MiB |
+| Train + playback | 6.003 s | 3.504 s | 1.71× | 183.5 / 84.4 MiB |
+| Evaluate + playback | 3.207 s | 1.252 s | 2.56× | 122.6 / 74.0 MiB |
+| Train + playback + champion exports | 6.191 s | 3.608 s | 1.72× | 199.3 / 101.3 MiB |
+
+Times are medians of complete subprocess wall time, including imports, startup,
+execution and file writes; post-run verification is outside timing. RAM is the
+median worker process peak, excluding the parent verification process. This is
+40.9–61.0% less elapsed time and 39.6–60.4% less peak RSS for these workloads,
+not a guarantee for every map/model. Training cases each completed 240 steps and
+4,220 updates; evaluation completed 240 steps with no learning. Every pair matched
+complete decoded checkpoints, 26 numeric CSV rows, seeds/configuration/summaries
+and, where recorded, all 242 replay frames. Champion-enabled pairs additionally
+matched decoded weights/configurations/ranks and parent chains after a bijective
+mapping of nondeterministic timestamps, generation/artifact IDs and output roots.
+No weights, observations, actions, optimizer state, RNG state or replay values
+are approximated. Compressed/JSON byte identity is not required by the format.
+
+Disk usage changed only modestly: training+playback 3.991→3.977 MB and the
+champion-enabled case 5.065→4.942 MB (decimal MB, median). This optimization primarily
+removes computation/copies and simultaneous Python/native state, rather than
+introducing a new storage layout or dropping data. Binary checkpoint restore is
+record-streamed; its required live controller/shared-state memory remains.
+
+Raw isolated commands, the exact input configuration, per-process measurements
+and verification reports are local under `.cache/thin-wrapper-benchmark/`;
+the frozen pre-change package is `.cache/thin-wrapper-baseline/`. The measured CLI
+shape is `python -m wtf run CONFIG --engine cpp --device cpu --runs 2 --steps 120
+--seed 100 --mode train --no-progress --output OUTPUT`; add `--no-record` and/or
+`--no-library` for the corresponding case, and `--mode evaluate` for evaluation.
+Run baseline/current packages in separate subprocesses from an isolated working
+directory with their respective absolute `PYTHONPATH`, alternating their order.
+Do not run other CPU-heavy checks during timings. The maintained
+`work.benchmark_native_engine` harness now exercises native-owned IO for current
+C++ builds and the compatibility path only for older source snapshots.
+See [native ownership and the flow diagram](native-engine.md#execution-and-ownership).
+
 ## Native PPO episode engine
+
+The tables in this section measure the earlier native core with Python artifact
+projections. The newer [thin-wrapper measurements](#thin-python-wrapper-and-native-artifact-io)
+below compare that path directly with native artifact ownership.
 
 The optional [C++ core](native-engine.md) owns the complete CPU world/learning
 loop, initialization and episode chaining for all 14 built-in learners. The
@@ -63,7 +127,7 @@ Private typed model/optimizer buffers, reusable learner workspaces and shared
 observation-phase views keep computation inside C++. See the
 [ownership/data-flow diagram](native-engine.md#execution-and-ownership).
 
-**This is a speed/RAM tradeoff.** Native state and detached Python artifact/query
+**The earlier path is a speed/RAM tradeoff.** Native state and detached Python artifact/query
 projections coexist at boundaries; exporting complete ordinary-list checkpoints
 also expands parameter representations temporarily. Packed internal FP32 buffers
 reduce repeated model trees, but do not remove that peak. Recorded workflows
@@ -72,7 +136,11 @@ The measured improvement does not establish lower memory use or a speedup for
 every configuration. Linux and other interpreter results require their own
 execution; their CI configuration is not local benchmark evidence.
 
-Reproduce with:
+Benchmark the current implementations with the commands below. Reproducing the
+preceding historical table requires its pre-thin-wrapper source snapshot. The
+current harness checks exact decoded checkpoints/frames/metrics; compression
+bytes and file sizes are reported separately because equivalent writers can
+produce different byte streams.
 
 ```sh
 .venv/bin/python -m work.build_native_engine
@@ -1667,3 +1735,55 @@ consequence targets become available. Peak RSS does not show a consistent large
 reduction; Python allocator variation and extra bounded target staging matter.
 These short measurements are not a promise of the same speedup on larger worlds,
 other machines, other learners or GPU execution. Storage size remains unchanged.
+
+## Mating-only approach-reward preparation
+
+Ready-mate approach feedback now constructs only mating eligibility/populations/
+spatial buckets and the shared static ray context. It no longer prepares food,
+visual history, scent or social data at the beginning and end of a progress step.
+A ready moving pair therefore needs **one full observation-context build instead
+of three**; ordinary post-step observations remain unchanged. Once a target ID
+is known, unrelated mates are filtered before ray checks.
+
+The C++ progress phases use the same observation-phase type in a restricted mode:
+no brain-layout preparation, resource/food scan, scent setup, occupancy indexes or
+per-cell visibility scratch. Their eligibility-only decision context supports
+only the pure personal readiness query. Normal observation/mask/birth contexts
+retain all their indexes. The skipped native grid buffers total **17 × width ×
+height bytes per phase** (two int occupancy grids, two unsigned stamp grids and
+one byte visibility grid); this is removed temporary allocation, not a measured
+process-RAM reduction. The two phases run sequentially.
+
+A local CPython 3.12.9/macOS ARM64 comparison used 70 initial animals on the
+40×28 rolling-hills map, V7/history/scent, ready founder ages 350, seed 100,
+200 deterministic random-action steps, and three alternating fresh-process
+samples per implementation. Python compares previous full progress preparation
+against mating-only preparation with the same world implementation. C++ compares
+the saved pre-optimization extension against the rebuilt extension. Timing
+includes world physics, post-step observations and native checkpoint/boundary
+conversion; Python's final checkpoint encoding/hash is outside timing. There is
+**no learner optimization, replay I/O or whole-training speedup claim**.
+
+| World-step path | Before, median | After, median | Time reduction |
+| --- | ---: | ---: | ---: |
+| Python | 1.6173 s | 1.5754 s | 2.6% |
+| C++ with Python checkpoint boundary | 0.5332 s | 0.5036 s | 5.6% |
+
+All 12 final complete world checkpoint hashes matched, including 258 approach
+rewards, 11 births and 25 deaths. An additional ordinary-PPO native comparison
+with ready founders ran 80 steps and 1,616 optimizer updates per implementation.
+Its complete training checkpoint hashes also matched, including model/optimizer,
+champion and RNG state; this is a correctness check, not a training-speed result. Median peak process RSS was effectively unchanged:
+27.70→27.73 MiB for Python and 28.91→29.05 MiB for C++. These small RSS differences
+do not establish a memory improvement. Raw probes remain under ignored caches;
+no experiment playback or result artifacts were removed.
+
+No dynamic mating result is reused across steps. Mating scratch is rebuilt for
+each decision phase, so movement, deaths, births and readiness changes remain
+visible. Existing ray caches belong to one world, are bounded by the 2,048-entry
+limit and use ordered endpoint pairs under the world's static geography.
+Obstacle-set or visibility-callback changes invalidate sight; a pending dirty
+flag also invalidates the perception indexes when the normal observation pass
+next synchronizes them. Mate-only preparation cannot consume that invalidation.
+Scratch and dirty flags never enter checkpoints/replays and are discarded during
+trial reset; the existing private progress-credit recovery ledger is unchanged.

@@ -12,7 +12,8 @@ class DecisionContext {
     std::map<CellPosition, double> food_;
 
   public:
-    explicit DecisionContext(World &world);
+    // eligibility_only skips all indexes; only eligible() may be queried.
+    explicit DecisionContext(World &world, bool eligibility_only = false);
     bool eligible(const Value &animal) const;
     bool reproduction_available(const Value &animal) const;
     bool birth_space(const Value &first, const Value &second) const;

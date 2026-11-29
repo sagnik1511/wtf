@@ -35,6 +35,16 @@ The [world/action extension guide](extending-worlds-and-actions.md) separates
 new map symbols and action subsets from genuinely new physics/actions, including
 masks, native fallbacks, reward events, replay and viewer integration.
 
+## Native CLI ownership
+
+With `--engine cpp`, Python validates configuration, schedules bounded calls and
+prints compact progress reports. C++ owns fresh/warm initialization, episode
+execution/chaining, checkpoint restore/write, replay encoding/compression,
+metrics, champion/model pools and retention. Normal CLI batches never restore a
+Python world/learner or spool frames through JSONL. Explicit Python query copies
+remain available for analysis. The artifact formats and read-only viewer remain
+unchanged; see [native execution and ownership](native-engine.md#execution-and-ownership).
+
 ## Training capture and inference
 
 Optional [recording profiles](recording.md#training-recording-profiles) change
@@ -83,6 +93,14 @@ mating radius/consent. Top-k cache keys must include heading and angle for a dir
 Existing native selectors receive filtered candidates without a new kernel ABI.
 Current board overlays and sampled inspector sectors use their own correct
 heading/time. See [forward visual fields](observations.md#forward-visual-field).
+
+## Mate seeking and productive offspring
+
+Fresh reproduction uses eligible visible mates in existing V3–V7 slots and a
+bounded private approach-feedback budget; see [lifecycle](lifecycle.md#learning-to-seek-a-ready-mate).
+Preserve explicit nearest/zero and captured legacy omission, network dimensions,
+proximal radius and mutual consent. Offspring-success lineage is the fresh
+unspecified selection for both diets; keep explicit older criteria.
 
 ## Purpose and decisions
 
@@ -147,7 +165,7 @@ Read the static-analysis limitations before inferring runtime dependencies.
 | Learning | `brains.py`, `brain.py`, `ppo.py`, `policy_gradients.py`, `grouped_rollouts.py`, `recurrent_ppo.py`, `qrdqn.py`, `contextual_ppo.py`, `discrete_sac.py`, `trpo.py`, `lstm_ppo.py` | [Algorithms](algorithms.md), [advanced variants](advanced-algorithms.md), [additional policies](additional-policies.md) |
 | Optional native compute | `wtf/native/_kernels.c`, `_kernels_*.h`, `kernels.py`, `work/build_native.py` | [CPU kernels](native-kernels.md) |
 | Brain inheritance/archive | `wtf/storage/library.py`, `runner.py` | [Saved brains](brain-library.md) |
-| Replay/checkpoint formats | `recording.py`, `replay_codec.py`, `replay_io.py`, `binary_io.py`, `checkpoint_io.py` in `wtf/` | [Binary storage](binary-storage.md), [recordings](recording.md) |
+| Replay/checkpoint formats | `recording.py`, `replay_codec.py`, `replay_io.py`, `binary_io.py`, `checkpoint_io.py` in `wtf/storage/` | [Binary storage](binary-storage.md), [recordings](recording.md) |
 | Read-only playback | `wtf/server.py`, `viewer/api.mjs`, `playback.mjs`, `binary-codec.mjs`, `app.js` | [Recordings](recording.md) |
 | Actual sampled animal activity | `activation_diagnostics.py`, per-brain diagnostics, `viewer/brain-activations.mjs` | [Recorded animal activations](explainability.md#recorded-animal-activations) |
 | Archived-model explanation | `wtf/inspection/explanations.py`, `explainability.py`, `viewer/explainability.mjs` | [Brain explanations](explainability.md) |
@@ -251,7 +269,8 @@ source. Intentional screenshots/GIFs belong in `docs/assets/`, with provenance.
 ## Reusable workflows and upkeep
 
 [AGENTS.md](../AGENTS.md#repo-local-skills) links the repository skills. Invoke
-`$wtf-analyze-run`, `$wtf-optimize` or `$wtf-release-docs` in a session that exposes
+`$wtf-analyze-run`, `$wtf-optimize`, `$wtf-release-docs`, `$wtf-reviewer`
+or `$wtf-doc-sync` in a session that exposes
 these skills, or ask the agent to read the corresponding `SKILL.md` directly.
 They are stored in the repo, not installed into a personal global skill folder.
 Each skill keeps its own instructions and UI metadata together:
@@ -264,6 +283,9 @@ AGENTS.md                         Shared agent instructions
     agents/openai.yaml            Skill display name and invocation prompt
   wtf-optimize/
     SKILL.md                      Compute, cache and storage workflow
+    agents/openai.yaml
+  wtf-doc-sync/
+    SKILL.md                      Code-to-doc synchronization before review
     agents/openai.yaml
   wtf-reviewer/
     SKILL.md                      Independent review and coordinated fixes
@@ -312,13 +334,15 @@ the setup; [Ubuntu coverage](linux.md) must distinguish configured CI from passe
 
 ## Optional tracking senses
 
-[Visual memory and ground scent](tracking.md) are independent opt-ins. Per-brain
+[Visual memory and ground scent](tracking.md) are independent controls. Maintained
+run presets select three-step history and blended scent, while minimal and explicit
+legacy controls retain their documented layouts. Per-brain
 `movement_history_steps` retains only personally selected sightings, with
 identity matching, missing-step masks and fading last-seen estimates. Root
 `scent_trails` owns sparse merged cell/species/sex deposits; per-brain
 `scent_observation` chooses a blended all-animal field or legacy ordered channels,
 plus a dry-path smell radius. Omitted mode preserves separated saved-brain
-signatures; the tracking preset explicitly selects blended inputs. Neither
+signatures; maintained sensory presets explicitly select blended inputs. Neither
 sense provides individual scent targets or hidden world trajectories. Append
 layouts participate in model signatures and inspector/XAI labels. Preserve
 versioned `world.sensory_state` for exact resume and independent GRPO trials;
@@ -482,3 +506,12 @@ lineage via explicit `lineage_qualification: "legacy"`, or select other criteria
 in configuration. Version-2 rank metadata and compact feeding/offspring ledgers
 are separate from neural inputs, rewards and physical mating. Exact old restores
 must not inject fresh selection defaults.
+
+## Retired approach feedback
+
+Bounded prey-pursuit and per-cycle mating-progress rewards are removed from both
+engines. Keep lifetime mate-progress credit, private three-value ledgers, ready-mate
+observations, radius and mutual consent. Retired config keys and pursuit/cycle
+checkpoint ledgers reject with archived-runtime guidance, never silent reward
+changes. Historical playback events remain readable. Auxiliary consequence heads
+and late adapters remain supported. See [compatibility](compatibility.md#retired-approach-feedback).

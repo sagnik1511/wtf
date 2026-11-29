@@ -7,6 +7,11 @@ from changes caused by placement, starting reserves, population or opponent
 behavior. This guide describes the method; experiment observations and run
 histories do not belong in package documentation or release notes.
 
+The [experimentation register](experimentation.md) is the designated exception for
+concise outcomes and adoption decisions across all project work. Its
+[biological detail register](biological-feature-decisions.md) records retirement
+boundaries. Raw trial histories remain local.
+
 For an executable walkthrough, follow [Tutorial 5: compare saved policy banks](tutorials/05-compare-saved-policies.md).
 
 ## Match the starting conditions

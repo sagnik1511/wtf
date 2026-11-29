@@ -12,7 +12,7 @@ import os
 import random
 import secrets
 
-from wtf.config import fresh_config
+from wtf.config import fresh_config, validate
 from wtf.experiment.runner import Experiment
 from wtf.learning.ppo import MLP, PPOBrain
 from wtf.simulation.world import World
@@ -42,7 +42,7 @@ def _engine_module():
     )
     if (
         any(not hasattr(engine, name) for name in required)
-        or getattr(engine, "lifecycle_version", 0) < 4
+        or getattr(engine, "lifecycle_version", 0) < 6
     ):
         raise RuntimeError(
             "The installed standalone C++ engine is outdated; rebuild it with "
@@ -294,6 +294,8 @@ def _pack_import_models(state):
     return state
 
 
+# Explicit detached query and native IO methods form one session API.
+# pylint: disable-next=too-many-public-methods
 class NativeExperiment:
     """Own a native session while retaining detached, Pythonic query access.
 
@@ -307,9 +309,9 @@ class NativeExperiment:
     def __init__(
         self, config, mode="train", library_root=None, *, freeze_evaluation_brains=False
     ):
-        # File lookup and config validation stay in the Python wrapper.
+        # Validate controls here; current binaries resolve model files natively.
         # pylint: disable=import-outside-toplevel
-        from wtf.storage.library import load_initial_models
+        from wtf.storage.library import DEFAULT_LIBRARY, load_initial_models
 
         validated = fresh_config(config)
         _validate_mode(mode)
@@ -323,16 +325,21 @@ class NativeExperiment:
         metadata = {
             "config": validated,
             "mode": mode,
-            "initial_models": load_initial_models(
-                validated,
-                **({"root": library_root} if library_root is not None else {}),
-            ),
             "freeze_evaluation_brains": freeze_evaluation_brains,
         }
         if validated["experiment"]["world_seed_policy"] == "random":
             metadata["randomization_seed"] = secrets.randbits(64)
         self._engine = engine
-        self._handle = engine.bootstrap(metadata)
+        if hasattr(engine, "bootstrap_files"):
+            self._handle = engine.bootstrap_files(
+                metadata, os.fspath(library_root or DEFAULT_LIBRARY)
+            )
+        else:
+            # Older optional binaries retain their supported explicit query API.
+            metadata["initial_models"] = load_initial_models(
+                validated, root=library_root or DEFAULT_LIBRARY
+            )
+            self._handle = engine.bootstrap(metadata)
         self._config = validated
         self._mode = mode
         self._run_index = 0
@@ -349,6 +356,123 @@ class NativeExperiment:
     def restore(cls, state, mode=None):
         """Restore a logical checkpoint through the ordinary compatibility path."""
         return cls.from_experiment(Experiment.restore(state, mode=mode))
+
+    @classmethod
+    def restore_file(cls, path, mode=None):
+        """Decode and restore a checkpoint in C++, without constructing Python learners."""
+        engine = _engine_module()
+        cls._require_artifact_api(engine)
+        if mode is not None:
+            _validate_mode(mode)
+        obj = cls.__new__(cls)
+        obj._engine = engine
+        obj._handle = engine.restore_file(os.fspath(path), mode or "")
+        obj._adopt_description()
+        return obj
+
+    @staticmethod
+    def _require_artifact_api(engine):
+        if getattr(engine, "artifact_api_version", 0) < 1:
+            raise RuntimeError(
+                "Rebuild the C++ engine to enable native artifact handling"
+            )
+
+    def _adopt_description(self):
+        metadata = self._engine.describe(self._handle)
+        validate(metadata["config"])
+        self._config = metadata["config"]
+        self._mode = metadata["mode"]
+        self._run_index = metadata["run_index"]
+        self._report = self._engine.run(self._handle, 0, "", {})
+        return metadata
+
+    def describe(self):
+        """Return setup metadata/provenance, without copying live weights or world state."""
+        self._require_artifact_api(self._engine)
+        return self._engine.describe(self._handle)
+
+    def configure_recording(self, recording=None, *, freeze_brains=False):
+        """Apply only permitted capture/frozen-evaluation startup controls."""
+        self._require_artifact_api(self._engine)
+        candidate = copy.deepcopy(self._config)
+        if recording is not None:
+            candidate["recording"] = copy.deepcopy(recording)
+            validate(candidate)
+        if not isinstance(freeze_brains, bool) or (
+            freeze_brains and self.mode != "evaluate"
+        ):
+            raise ValueError("--freeze-brains requires --mode evaluate")
+        self._engine.configure_recording(self._handle, recording, freeze_brains)
+        self._config = candidate
+
+    def load_consequences(self, path):
+        """Import compatible published knowledge before native execution/capture."""
+        self._require_artifact_api(self._engine)
+        self._engine.consequences_file(self._handle, os.fspath(path))
+
+    # Independent output controls mirror the existing CLI/storage contract.
+    # pylint: disable-next=too-many-arguments
+    def begin_artifacts(
+        self,
+        folder,
+        *,
+        storage_options=None,
+        recording=None,
+        checkpoint_format="binary",
+        save_brains=True,
+        library_root=None,
+        manifest=None,
+    ):
+        """Start native-owned recording, retention and exports; retain only a handle in Python."""
+        self._require_artifact_api(self._engine)
+        if recording is None:
+            # Resolving capture controls is configuration work, not artifact IO.
+            # pylint: disable=import-outside-toplevel
+            from wtf.storage.recording import settings
+
+            recording = settings(self._config, self.mode)
+        if checkpoint_format not in ("binary", "compact", "json"):
+            raise ValueError("Unknown checkpoint format")
+        options = {
+            "folder": os.fspath(folder),
+            "storage_options": dict(
+                self._config["experiment"]
+                if storage_options is None
+                else storage_options
+            ),
+            "recording": recording,
+            "checkpoint_format": checkpoint_format,
+            "save_brains": bool(save_brains),
+            "library_root": None if library_root is None else os.fspath(library_root),
+            "label": os.path.basename(os.fspath(folder)),
+            "manifest": manifest,
+        }
+        report = self._engine.artifact_begin(self._handle, options)
+        self._report = dict(report)
+        self._run_index = report["run_index"]
+        return report
+
+    def advance_artifacts(self, steps=250):
+        """Execute and save in C++; return a small progress report without model exports."""
+        if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1:
+            raise ValueError("steps must be a positive integer")
+        report = self._engine.artifact_advance(self._handle, steps)
+        self._report = dict(report)
+        self._run_index = report["run_index"]
+        return report
+
+    def close_artifacts(self, *, completed=False):
+        """Commit valid native recording chunks and mark completion/interruption."""
+        report = self._engine.artifact_close(self._handle, completed)
+        if report is not None:
+            self._report = dict(report)
+            self._run_index = report["run_index"]
+        return report
+
+    def write_checkpoint(self, path, *, shared_metadata=False):
+        """Write a compatible recovery artifact directly from native owners."""
+        self._require_artifact_api(self._engine)
+        self._engine.checkpoint_file(self._handle, os.fspath(path), shared_metadata)
 
     def _attach(self, experiment, engine):
         # This boundary validates transient controls that config cannot describe.
@@ -478,6 +602,8 @@ class NativeExperiment:
     @property
     def done(self):
         """Return whether all configured episodes have finished."""
+        if "done" in self._report:
+            return bool(self._report["done"])
         return self.finished_run and (
             self._run_index + 1 >= self._config["experiment"]["runs"]
             or self._report.get("early_stopped", False)

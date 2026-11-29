@@ -44,8 +44,6 @@ inline Value lineage_policy(const Value &config, const std::string &name) {
 inline void selection_defaults(Value &config) {
     for (auto &entry : config["species"].fields()) {
         auto &spec = entry.second;
-        if (spec.text("diet") != "prey")
-            continue;
         if (!spec.contains("champion_selection"))
             spec["champion_selection"] = object({{"criterion", "lineage"}});
         auto &policy = spec["champion_selection"];

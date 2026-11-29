@@ -15,6 +15,11 @@ in the [release notes](releases/0.1.0.0.md) and [performance guide](performance.
 All built-in learners have differential correctness coverage; timing/RAM figures
 apply to the listed workloads.
 
+The current checkout also includes the pending [0.1.0.1 lifecycle changes](releases/0.1.0.1.md).
+It requires native lifecycle capability version 6: rebuild an older extension to
+avoid retired pursuit/cycle reward implementations. Compatible historical
+playbacks remain readable; [retired settings and ledgers reject explicitly](compatibility.md#retired-approach-feedback).
+
 ## Build and select
 
 From a source checkout, using CPython 3.12 or 3.13 and a C++17 compiler:
@@ -32,8 +37,10 @@ the Python engine. `--engine python` explicitly selects it; explicit `cpp`
 selection fails before starting when the requested configuration is unsupported.
 
 The engine is a CPU backend. Existing CUDA execution remains a separate path.
-C++17 support and Python development headers are needed when compiling, not for
-reading recordings. See [installation](../INSTALL.md).
+C++17 support, Python development headers, zlib and liblzma development
+libraries are needed when compiling. Native wheels must ship or resolve their
+platform compression libraries. Portable Python installs and replay readers do
+not require these additional build tools. See [installation](../INSTALL.md).
 
 ## Supported execution contracts
 
@@ -44,12 +51,13 @@ reading recordings. See [installation](../INSTALL.md).
 | World | Closed maps, resources, obstacles, terrain/elevation, swimming/current drift, day/night, hunting, contests, effort, starvation and deaths |
 | Reproduction | Proximal mutual consent, configured intent and age/cooldown windows, parental inheritance and rare child mutation |
 | Inputs | V1–V7; configured top-k/FOV, personal movement history, scent, local witnesses and consequence scopes |
+| Approach feedback | Lifetime ready-mate approach credit with private recovery budgets; retired pursuit/cycle checkpoints reject explicitly |
 | Shared evidence | Species outcome tables, bounded contexts, optional persistent action totals and continuous/episode publication; private neural weights remain independent |
 | Optional heads | Auxiliary outcome prediction and late consequence adjustment for ordinary/masked PPO, matching their Python support |
 | Species | Arbitrary configured names; independent species/sex champions and private animal controllers |
 | Modes | Training, evaluation, random baseline, frozen-brain evaluation and configured early stopping |
 | Inspection | Recorded observations, predictions and sampled activations from native controllers; existing archived-weight explanation remains read-only |
-| Artifacts | Existing checkpoint, champion, metrics and replay contracts through the Python artifact layer |
+| Artifacts | Existing checkpoint, champion, metrics and replay contracts through native streaming writers and compatible existing formats |
 
 CUDA requires `--engine python`; the C++ episode engine is a CPU backend.
 Custom Python subclasses, monkeypatches and callbacks also require Python
@@ -66,16 +74,17 @@ run remains a warm start, distinct from exact legacy checkpoint continuation.
 
 ![Python validates and reads artifacts around a native-owned experiment core, including initialization, all private CPU learners and episode chaining](assets/diagrams/native-ppo-episode.svg)
 
-Python validates configuration, resolves saved-model files and supplies a fresh
-randomization seed when required. C++ constructs worlds and private founders,
+Python validates arguments/configuration and supplies a fresh randomization seed
+when required. C++ resolves and loads saved model files and checkpoint state. C++ constructs worlds and private founders,
 applies compatible warm starts, schedules world seeds, publishes episode-level
 knowledge and initializes the next run's champions/controllers. Normal fresh
 construction and `next_run()` do not create Python worlds or learners.
 
 The CLI executes bounded native batches
 of at most 250 steps, ending sooner at configured checkpoint/brain-save boundaries.
-Progress updates and artifact work occur between batches. It does not rebuild
-observations or execute learning through Python inside those batches.
+Python receives a small progress report between batches. Artifact scheduling,
+encoding, compression and file writes stay in C++; there is no full state export
+or Python learner construction at these boundaries.
 
 The native world keeps an owned obstacle byte grid, immutable terrain, ordered
 entity state, bounded sensory histories and species consequence knowledge.
@@ -88,11 +97,21 @@ Python lists. Champion encodings can be reused while a private learner's
 update counter is unchanged: live model arrays cannot be modified by Python.
 That ownership rule differs from the reference engine's externally mutable arrays.
 
-When recording is selected, C++ prepares sampled world/inspector frames into a
-bounded temporary JSONL spool. Python streams those frames through the unchanged
-binary/delta/XZ writer after each batch, then removes the spool. The whole replay
-is never retained in RAM. This temporary transport is not a new saved replay
-format. Capture, retention and last-episode selection remain independent controls.
+When recording is selected, native frames flow directly into the native delta or
+binary encoder and gzip/XZ writer. There is no temporary JSONL spool on the CLI
+path. Capture, retention, independent chunk decoding, inspector samples and
+last-episode selection retain their existing contracts. Native checkpoint saves
+visit one private controller at a time instead of exporting all controllers to
+Python. Binary restore streams individual records and resolves the shared table
+at the footer. The restored authoritative state still requires memory for all
+live controllers; streaming removes the extra whole-file buffer.
+
+C++ also writes metrics, manifests, episode summaries, seeds, consequence tables,
+champion metadata and content-addressed model/configuration pools. The configured
+retention rules remove only their designated recovery/champion files; all selected
+playbacks remain. Existing Python readers and the JavaScript viewer consume these
+artifacts without a migration or new format. Older Python projection/spool helpers
+remain available for explicit compatibility calls, outside the thin CLI path.
 
 ### Native hotpath data and caches
 
@@ -162,12 +181,14 @@ query copies. Queries of the same session while `run()` is executing are rejecte
 its native loop releases the GIL, but live mutable state is not exposed to races.
 
 `NativeExperiment.restore(checkpoint)` imports a supported logical checkpoint.
-`session.checkpoint()` exports one for native or Python continuation. Explicit
+`session.checkpoint()` exports one for native or Python continuation.
+`NativeExperiment.restore_file(path)` restores directly in C++, and
+`session.write_checkpoint(path)` writes without a Python state projection. Explicit
 `restore()`/`from_experiment()` use the Python compatibility and validation path
 before importing detached state; they are not calls made inside a native step.
 `next_run()` performs world/controller initialization, champion chaining and
-shared-knowledge publication in C++. Ordinary CLI progress and artifact
-projections remain Python work at batch boundaries.
+shared-knowledge publication in C++. Ordinary CLI progress
+reports remain Python work at batch boundaries; artifact state and IO stay native.
 
 ## Verify complete workflows
 
@@ -175,7 +196,8 @@ projections remain Python work at batch boundaries.
 .venv/bin/python -m unittest \
   tests.test_cpp_value_policies tests.test_cpp_actor_policies \
   tests.test_cpp_world_features tests.test_cpp_sensing_features \
-  tests.test_cpp_run_genesis tests.test_cpp_feature_integration tests.test_cpp_session
+  tests.test_cpp_run_genesis tests.test_cpp_feature_integration tests.test_cpp_session \
+  tests.test_native_artifacts
 .venv/bin/python -m work.benchmark_native_engine \
   --presets ppo --steps 256 --runs 1 --repeats 3 --seeds 100 \
   --profiles headless replay --modes train evaluate
@@ -218,7 +240,7 @@ lifecycle, metrics and native capture. It adds clock measurements, so use it to
 locate costs rather than as the throughput benchmark. Timings are transient return
 data; they do not enter checkpoints, metrics, recordings or viewer state. The
 [paired workflow benchmark](#verify-complete-workflows) measures the uninstrumented
-CLI path, including setup, projections and artifact writing.
+CLI path, including setup and artifact writing.
 
 ### Core species lifecycle
 
@@ -231,3 +253,29 @@ the seed/ID/age/health needed for exact continuation.
 Fresh lifecycle defaults require a rebuilt extension advertising the lifecycle
 capability. The wrapper rejects stale native binaries with the rebuild command
 instead of silently ignoring youth rewards or safe consent persistence.
+
+## Native artifact jobs from Python
+
+For applications that need native execution and saved artifacts together:
+
+```python
+from wtf import NativeExperiment, load_config
+
+session = NativeExperiment(load_config("ppo"))
+report = session.begin_artifacts("results/my-native-job")  # Must be a new folder.
+completed = False
+try:
+    while not report["done"]:
+        report = session.advance_artifacts(250)
+        print(report["run_index"], report["tick"])
+    completed = True
+finally:
+    session.close_artifacts(completed=completed)
+```
+
+The job owns episode transitions and its output directory. Do not call
+`next_run()` while it is active. Closing an interrupted job flushes the partial
+recording and marks it interrupted. Use explicit queries only when their detached
+Python copies are needed; progress reports do not contain model weights or replay
+chunks. File-based native continuation supports FP32-stored checkpoints; exact
+legacy FP64-stored continuation still uses the reference engine.

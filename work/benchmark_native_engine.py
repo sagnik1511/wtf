@@ -1,7 +1,7 @@
 """Benchmark complete Python/C++ CLI workflows with exact saved-artifact checks.
 
 Each sample runs in a fresh subprocess. Timings include backend initialization,
-bounded native batch transfers, recording and binary/XZ checkpoints.
+bounded native execution, recording and binary/XZ checkpoints.
 Verification and subprocess startup are reported outside the timed workflow.
 Artifacts live in temporary folders; raw reports default to .cache/native-engine.
 """
@@ -132,7 +132,6 @@ def worker(args):
     with tempfile.TemporaryDirectory(prefix="wtf-native-engine-") as temporary:
         # Identical basename keeps ordinary artifact provenance comparable.
         folder = Path(temporary) / "run"
-        folder.mkdir()
 
         def save(name, data):
             (folder / name).write_text(
@@ -144,31 +143,46 @@ def worker(args):
             native = None
             if args.backend == "cpp":
                 native = NativeExperiment(config, mode=args.mode)
-                experiment = native.to_python()
+            if native is not None and hasattr(native, "begin_artifacts"):
+                status = native.begin_artifacts(folder, save_brains=False)
+                initialized = time.perf_counter()
+                completed = False
+                try:
+                    while not status["done"]:
+                        status = native.advance_artifacts()
+                    completed = True
+                finally:
+                    native.close_artifacts(completed=completed)
             else:
-                experiment = Experiment(config, mode=args.mode)
-            recorder = (
-                Recorder(folder, experiment.config, args.mode)
-                if args.profile == "replay"
-                else None
-            )
-            initialized = time.perf_counter()
-            completed = False
-            try:
-                run_experiment(
-                    experiment,
-                    folder,
-                    save,
-                    recorder,
-                    save_brains=False,
-                    checkpoint_format="binary",
-                    engine=args.backend,
-                    native_session=native,
+                # Older source snapshots retain their original projection path.
+                folder.mkdir()
+                experiment = (
+                    native.to_python()
+                    if native is not None
+                    else Experiment(config, mode=args.mode)
                 )
-                completed = True
-            finally:
-                if recorder is not None:
-                    recorder.close(completed=completed)
+                recorder = (
+                    Recorder(folder, experiment.config, args.mode)
+                    if args.profile == "replay"
+                    else None
+                )
+                initialized = time.perf_counter()
+                completed = False
+                try:
+                    run_experiment(
+                        experiment,
+                        folder,
+                        save,
+                        recorder,
+                        save_brains=False,
+                        checkpoint_format="binary",
+                        engine=args.backend,
+                        native_session=native,
+                    )
+                    completed = True
+                finally:
+                    if recorder is not None:
+                        recorder.close(completed=completed)
             finished = time.perf_counter()
         workflow_rss = peak_rss_bytes()
         state = read_checkpoint(folder / "checkpoints" / "final.bin.xz")
@@ -221,18 +235,14 @@ def atomic_report(path, report):
 
 
 def compare_pair(pair):
-    """Require exact logical state, counters, CSV and physical replay artifacts."""
+    """Require exact decoded state and playback; report encoding bytes separately."""
     left, right = pair["samples"]["python"], pair["samples"]["cpp"]
-    fields = (
-        "checkpoint_sha256",
-        "checkpoint_file_sha256",
-        "metrics_csv_sha256",
-        "counts",
-        "replay",
-        "artifact_total_bytes",
-        "artifact_file_count",
-    )
-    return [field for field in fields if left[field] != right[field]]
+    fields = ("checkpoint_sha256", "metrics_csv_sha256", "counts")
+    differences = [field for field in fields if left[field] != right[field]]
+    for field in ("decoded_frames_sha256", "frame_count", "chunk_count"):
+        if left["replay"][field] != right["replay"][field]:
+            differences.append("replay." + field)
+    return differences
 
 
 def summarize(report):

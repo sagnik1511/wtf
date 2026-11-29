@@ -61,7 +61,7 @@ def main():
         "--engine",
         choices=("python", "cpp"),
         default="python",
-        help="Experimental C++ PPO episode loop; Python remains the portable default",
+        help="C++ owns execution and artifact IO; Python remains the portable default",
     )
     parser.add_argument("--steps", type=int)
     parser.add_argument(
@@ -290,6 +290,17 @@ def main():
             or args.champion
         ):
             parser.error("Configuration overrides cannot be used with --resume")
+        if args.engine == "cpp":
+            from wtf.experiment.native import NativeExperiment
+            from wtf.experiment.native_cli import run_cli
+
+            try:
+                native_session = NativeExperiment.restore_file(
+                    args.resume, mode=args.mode
+                )
+                return run_cli(native_session, args)
+            except (ValueError, RuntimeError, OSError) as error:
+                parser.error(str(error))
         experiment = Experiment.restore(read_checkpoint(args.resume), mode=args.mode)
     else:
         config = load(args.environment)
@@ -352,15 +363,14 @@ def main():
                     library_root=args.library_dir or DEFAULT_LIBRARY,
                     freeze_evaluation_brains=args.freeze_brains,
                 )
-                # Artifact writers consume a detached projection; initialization
-                # and all subsequent training remain owned by the native core.
-                experiment = native_session.to_python()
-            else:
-                experiment = Experiment(
-                    config,
-                    args.mode or "train",
-                    library_root=args.library_dir or DEFAULT_LIBRARY,
-                )
+                from wtf.experiment.native_cli import run_cli
+
+                return run_cli(native_session, args)
+            experiment = Experiment(
+                config,
+                args.mode or "train",
+                library_root=args.library_dir or DEFAULT_LIBRARY,
+            )
         except (ValueError, RuntimeError, OSError) as error:
             parser.error(str(error))
     if args.resume and args.consequence_update_schedule is not None:
@@ -523,6 +533,7 @@ def main():
         if recorder is not None:
             recorder.close(completed=completed)
     print(f"Results: {folder.resolve()}")
+    return folder
 
 
 def run_experiment(

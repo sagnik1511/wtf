@@ -74,7 +74,9 @@
           "birth_reward_multiplier": 2.0,
           "intent_steps": 15
         },
-        "intent_steps": 5
+        "intent_steps": 5,
+        "mate_observation": "eligible",
+        "mate_progress_reward": 0.5
       },
       "initial_brain": {
         "selection": "best",
@@ -100,6 +102,10 @@
         "food": true,
         "blocked_path": true,
         "aggression": true
+      },
+      "champion_selection": {
+        "criterion": "lineage",
+        "lineage_qualification": "self_sufficient"
       }
     },
     "predator": {
@@ -156,7 +162,9 @@
           "birth_reward_multiplier": 2.0,
           "intent_steps": 15
         },
-        "intent_steps": 5
+        "intent_steps": 5,
+        "mate_observation": "eligible",
+        "mate_progress_reward": 0.5
       },
       "initial_brain": {
         "selection": "best",

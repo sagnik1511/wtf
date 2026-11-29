@@ -46,7 +46,9 @@ exhausting actions costly even when reserves cannot cover them. Reward accountin
 does not debit the body twice: physical energy spending and scalar learning
 feedback are separate. A failed swim can incur its normal attempt cost, but no
 successful-stroke or climb cost. Rest and turns have no failure penalty, while
-living demand still applies. There is no extra proximity or survival bonus.
+living demand still applies. There is no survival bonus or passive proximity
+bonus; eligible dry mate approaches can earn the bounded lifetime credit
+[described below](#ready-mate-approach-feedback).
 
 A move must actually occur; forced current drift does not rescue a blocked move.
 An attack succeeds when it deals positive damage, even without a kill. Feeding
@@ -94,3 +96,23 @@ configs retain their own coefficients.
 
 All [escape walking actions](escape-and-consent.md) use the same movement
 effort, terrain costs and failed-action reward as forward walking.
+
+## Ready-mate approach feedback
+
+Fresh reproduction settings give each animal a lifetime approach-reward budget
+(`mate_progress_reward`, default 0.5). New closest dry approaches to a visible,
+personally ready conspecific mate earn bounded progress credit only while both
+animals are ready. Repeated return to the same distance does not earn again.
+No consent is invented and no mating radius is widened. Nonzero `mate_progress`
+events carry the actual reward; zero or captured legacy omission disables it.
+See the [exact gates, formula and recovery ledger](lifecycle.md#learning-to-seek-a-ready-mate).
+This is additional shaping, not a new action, biological health cost or delayed
+offspring reward. Self-sufficient offspring affect champion ranking separately.
+
+## Retired experimental feedback
+
+Bounded prey-pursuit rewards and per-cycle mating-progress renewal have been
+removed. Lifetime ready-mate credit remains. Historical `pursuit_progress` events
+remain readable and counted by the analyzer; current simulations no longer emit
+them. See [compatibility](compatibility.md#retired-approach-feedback) and the
+[decision register](biological-feature-decisions.md).

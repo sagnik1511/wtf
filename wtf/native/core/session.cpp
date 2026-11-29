@@ -118,6 +118,16 @@ Session::Session(const Value &payload)
         signatures_[std::stoi(id)] = signature;
     for (const auto &[id, obs] : payload.at("observations").fields())
         observations_[std::stoi(id)] = numbers(obs);
+    if (payload.flag("reconsider_champions")) {
+        auto source = object({{"experiment", state_.at("config").at("name")},
+                              {"mode", state_.at("mode")},
+                              {"run", state_.integer("run_index") + 1},
+                              {"seed", world_.state.at("seed")},
+                              {"tick", world_.tick()}});
+        champions_.consider(
+            world_.animals(), [&](int id) { return model_state(id); }, source,
+            {}, signatures_);
+    }
     if (world_.social())
         world_.social()->set_training(mode == "train");
     refresh_context();
@@ -435,17 +445,56 @@ void Session::finish_early_stopping() {
     if (patience)
         state_["summaries"].items().back()["early_stopping"] = early;
 }
-Value Session::checkpoint() {
+void Session::configure_recording(const Value &recording, bool freeze) {
+    if (!recording.null())
+        state_["config"]["recording"] = recording;
+    if (freeze) {
+        if (state_.text("mode") != "evaluate")
+            throw std::runtime_error(
+                "--freeze-brains requires --mode evaluate");
+        state_["freeze_evaluation_brains"] = true;
+    }
+}
+void Session::load_consequences(const Value &state) {
+    if (!world_.social() || !world_.social()->has_knowledge())
+        throw std::runtime_error("--consequences-from requires enabled "
+                                 "consequence learning and inputs");
+    world_.social()->load_knowledge(state);
+    observations_ = observe(world_);
+    refresh_context();
+}
+Value Session::metadata() const {
+    Value out = state_;
+    out["finished_run"] = finished_;
+    out["last_record"] = last_record_;
+    out["retired_updates"] = retired_;
+    out["inherited_updates"] = inherited_;
+    return out;
+}
+Value Session::checkpoint_metadata() {
     Value out = state_;
     out["world"] = world_.checkpoint();
-    out["brains"] = Value::object();
-    for (auto &[id, brain] : brains_)
-        out["brains"][std::to_string(id)] = brain->checkpoint();
+    out["brains"] = Value();
     out["champions"] = champions_.entries();
     out["lineage"] = champions_.lineage();
     out["retired_updates"] = retired_;
     out["inherited_updates"] = inherited_;
     out["finished_run"] = finished_;
+    return out;
+}
+void Session::visit_brains(
+    const std::function<void(const std::string &, const Value &)> &sink) {
+    for (auto &[id, brain] : brains_) {
+        Value state = brain->checkpoint();
+        sink(std::to_string(id), state);
+    }
+}
+Value Session::checkpoint() {
+    Value out = checkpoint_metadata();
+    out["brains"] = Value::object();
+    visit_brains([&](const std::string &id, const Value &state) {
+        out["brains"][id] = state;
+    });
     return out;
 }
 
@@ -477,6 +526,15 @@ Value Session::snapshot(bool diagnostics, bool activations) {
     return out;
 }
 Value Session::run(int steps, const std::string &path, const Value &options) {
+    return run_owned(steps, path, options, {});
+}
+Value Session::run_capture(int steps, const Value &options,
+                           const std::function<void(const Value &)> &sink) {
+    return run_owned(steps, "", options, sink);
+}
+Value Session::run_owned(int steps, const std::string &path,
+                         const Value &options,
+                         const std::function<void(const Value &)> &sink) {
     if (steps < -1)
         throw std::runtime_error("Steps must be -1 or nonnegative");
     profile_ = options.flag("profile_native");
@@ -497,7 +555,8 @@ Value Session::run(int steps, const std::string &path, const Value &options) {
         step();
         auto capture_start = profile_ ? std::chrono::steady_clock::now()
                                       : std::chrono::steady_clock::time_point{};
-        if (!path.empty() && (finished_ || world_.tick() % stride == 0) &&
+        if ((sink || !path.empty()) &&
+            (finished_ || world_.tick() % stride == 0) &&
             world_.tick() != last_capture_) {
             bool sample =
                 diagnostic && (capture_index_ % per_chunk == 0 || finished_ ||
@@ -515,10 +574,14 @@ Value Session::run(int steps, const std::string &path, const Value &options) {
                 }
                 last_diagnostic_ = world_.tick();
             }
-            write_json(stream, frame);
-            stream << '\n';
-            if (!stream)
-                throw std::runtime_error("Native capture write failed");
+            if (sink) {
+                sink(frame);
+            } else {
+                write_json(stream, frame);
+                stream << '\n';
+                if (!stream)
+                    throw std::runtime_error("Native capture write failed");
+            }
             last_capture_ = world_.tick();
             ++capture_index_;
         }

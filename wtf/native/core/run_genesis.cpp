@@ -148,6 +148,62 @@ Value early_state(const Value &c, const std::string &mode, const Value &models,
                    {"stopped", false},
                    {"reason", Value{}}});
 }
+
+Value normalize_saved_metadata(Value s, const Value &config,
+                               const std::string &mode) {
+    const auto &settings = config.at("experiment");
+    auto default_field = [&](const std::string &key, const Value &fallback) {
+        if (!s.contains(key))
+            s[key] = fallback;
+    };
+    default_field("initial_models", Value::object());
+    default_field("initial_weights", Value::object());
+    default_field("run_initial_models", s.at("initial_models"));
+    for (auto key : {"initial_models", "run_initial_models"})
+        for (auto &[name, groups] : s[key].fields()) {
+            (void)name;
+            if (groups.contains("model")) {
+                auto shared = groups;
+                groups = object({{"female", shared}, {"male", shared}});
+            }
+        }
+    for (auto &[name, groups] : s["initial_weights"].fields()) {
+        (void)name;
+        if (groups.contains("signature")) {
+            auto shared = groups;
+            groups = object({{"female", shared}, {"male", shared}});
+        }
+    }
+    default_field("champion_artifacts", Value::object());
+    for (auto &[name, groups] : s["champion_artifacts"].fields()) {
+        (void)name;
+        for (auto metric :
+             {"health", "kills", "lifespan", "food", "balanced", "lineage"})
+            if (groups.contains(metric)) {
+                groups = Value::object();
+                break;
+            }
+    }
+    default_field("legacy_brain_retention",
+                  !settings.contains("chain_best_brains"));
+    default_field("guard_lineage_chaining",
+                  settings.flag("guard_lineage_chaining", false));
+    default_field("improvement_only",
+                  settings.flag("promote_only_improved", false));
+    default_field("freeze_evaluation_brains", false);
+    default_field("retired_updates", 0);
+    default_field("inherited_updates", Value::object());
+    default_field("randomization_seed", Value{});
+    default_field("seed_rng_state", Value{});
+    if (settings.text("world_seed_policy") == "random" &&
+        s.get("seed_rng_state").null())
+        throw std::runtime_error(
+            "Randomized checkpoint is missing the seed generator state");
+    default_field(
+        "early_stopping",
+        early_state(config, mode, s.at("initial_models"), Value::object()));
+    return s;
+}
 } // namespace
 Value native_model_signature(const Value &c,
                              const std::vector<std::string> &actions) {
@@ -325,59 +381,8 @@ Value start_native_run(Value s) {
         !std::holds_alternative<bool>(s.at("freeze_evaluation_brains").data))
         throw std::runtime_error("Frozen brains require a boolean setting");
     const auto &settings = config.at("experiment");
-    if (!initial) {
-        auto default_field = [&](const std::string &key,
-                                 const Value &fallback) {
-            if (!s.contains(key))
-                s[key] = fallback;
-        };
-        default_field("initial_models", Value::object());
-        default_field("initial_weights", Value::object());
-        default_field("run_initial_models", s.at("initial_models"));
-        for (auto key : {"initial_models", "run_initial_models"})
-            for (auto &[name, groups] : s[key].fields()) {
-                (void)name;
-                if (groups.contains("model")) {
-                    auto shared = groups;
-                    groups = object({{"female", shared}, {"male", shared}});
-                }
-            }
-        for (auto &[name, groups] : s["initial_weights"].fields()) {
-            (void)name;
-            if (groups.contains("signature")) {
-                auto shared = groups;
-                groups = object({{"female", shared}, {"male", shared}});
-            }
-        }
-        default_field("champion_artifacts", Value::object());
-        for (auto &[name, groups] : s["champion_artifacts"].fields()) {
-            (void)name;
-            for (auto metric :
-                 {"health", "kills", "lifespan", "food", "balanced", "lineage"})
-                if (groups.contains(metric)) {
-                    groups = Value::object();
-                    break;
-                }
-        }
-        default_field("legacy_brain_retention",
-                      !settings.contains("chain_best_brains"));
-        default_field("guard_lineage_chaining",
-                      settings.flag("guard_lineage_chaining", false));
-        default_field("improvement_only",
-                      settings.flag("promote_only_improved", false));
-        default_field("freeze_evaluation_brains", false);
-        default_field("retired_updates", 0);
-        default_field("inherited_updates", Value::object());
-        default_field("randomization_seed", Value{});
-        default_field("seed_rng_state", Value{});
-        if (settings.text("world_seed_policy") == "random" &&
-            s.get("seed_rng_state").null())
-            throw std::runtime_error(
-                "Randomized checkpoint is missing the seed generator state");
-        default_field(
-            "early_stopping",
-            early_state(config, mode, s.at("initial_models"), Value::object()));
-    }
+    if (!initial)
+        s = normalize_saved_metadata(std::move(s), config, mode);
     if (initial) {
         Value models = s.get("initial_models");
         if (models.null())
@@ -701,5 +706,109 @@ Value start_native_run(Value s) {
     return object({{"checkpoint", s},
                    {"observations", observations},
                    {"signatures", signatures}});
+}
+
+Value restore_native_run(Value s, const std::string &override_mode) {
+    if (s.integer("checkpoint_version") != 1)
+        throw std::runtime_error("Unsupported checkpoint version");
+    if (s.text("brain_precision", "float64") != "float32")
+        throw std::runtime_error(
+            "Native exact resume requires FP32-stored brains; use --engine "
+            "python for legacy FP64 checkpoints");
+    std::string mode = override_mode.empty() ? s.text("mode") : override_mode;
+    if (mode != "train" && mode != "evaluate" && mode != "random")
+        throw std::runtime_error("Invalid checkpoint mode");
+    s["mode"] = mode;
+    auto config = s.at("config");
+    s = normalize_saved_metadata(std::move(s), config, mode);
+    // Restore old curation contracts without promoting fresh-run defaults.
+    bool reconsider_champions = !s.contains("champions");
+    if (!reconsider_champions)
+        for (const auto &group : s.at("champions").fields())
+            for (auto metric :
+                 {"health", "kills", "lifespan", "food", "balanced", "lineage"})
+                reconsider_champions |= group.second.contains(metric);
+    if (!s.contains("champions"))
+        s["champions"] = Value::object();
+    if (!s.contains("lineage"))
+        s["lineage"] = object({{"partial", true}});
+    auto &world = s["world"];
+    auto &snapshot = world["snapshot"];
+    int next_id = 0;
+    for (auto &animal : snapshot["animals"].items()) {
+        int id = animal.integer("id");
+        next_id = std::max(next_id, id + 1);
+        bool old_statistics = !animal.contains("kills");
+        Value defaults = object({{"age", 0},
+                                 {"last_action", "rest"},
+                                 {"last_reward", 0.0},
+                                 {"parent_id", -1},
+                                 {"generation", 0},
+                                 {"last_reproduced_age", -1},
+                                 {"kills", 0},
+                                 {"energy_gained", 0.0},
+                                 {"statistics_since_age",
+                                  old_statistics ? animal.integer("age") : 0},
+                                 {"reproduction_due_age", -1},
+                                 {"mutated", false},
+                                 {"mutation_count", 0},
+                                 {"mutation_weights", 0},
+                                 {"sex", id % 2 == 0 ? "female" : "male"},
+                                 {"second_parent_id", -1},
+                                 {"drift_x", 0.0},
+                                 {"drift_y", 0.0},
+                                 {"mating_intent_until_tick", -1},
+                                 {"last_mating_failure", ""}});
+        for (const auto &[key, value] : defaults.fields())
+            if (!animal.contains(key))
+                animal[key] = value;
+    }
+    if (!world.contains("lifespans"))
+        world["lifespans"] = Value::array();
+    for (const auto &record : world.at("lifespans").items())
+        next_id = std::max(next_id, record.integer("id") + 1);
+    if (!world.contains("next_animal_id"))
+        world["next_animal_id"] = next_id;
+    for (const auto *key : {"births", "mutations"})
+        if (!snapshot["metrics"].contains(key))
+            snapshot["metrics"][key] = Value::object();
+    Value brains = s.at("brains");
+    if (!s.flag("legacy_brain_retention")) {
+        std::set<int> living;
+        for (const auto &a : snapshot.at("animals").items())
+            living.insert(a.integer("id"));
+        std::vector<std::string> retired;
+        for (const auto &[id, brain] : brains.fields())
+            if (!living.count(std::stoi(id))) {
+                auto inherited = s["inherited_updates"].get(id);
+                s["retired_updates"] = s.at("retired_updates").i64() +
+                                       brain.at("updates").i64() -
+                                       (inherited.null() ? 0 : inherited.i64());
+                s["inherited_updates"].erase(id);
+                retired.push_back(id);
+            }
+        for (const auto &id : retired)
+            brains.erase(id);
+        s["brains"] = brains;
+    }
+    World restored(world);
+    if (restored.social())
+        restored.social()->set_training(mode == "train");
+    auto observed = observe(restored);
+    Value observations = Value::object(), signatures = Value::object();
+    for (const auto &[id, brain] : brains.fields()) {
+        std::vector<std::string> actions;
+        for (const auto &a : brain.at("actions").items())
+            actions.push_back(a.str());
+        signatures[id] = native_model_signature(brain.at("config"), actions);
+    }
+    for (const auto &[id, row] : observed)
+        observations[std::to_string(id)] = values(row);
+    s["world"] = restored.checkpoint();
+    return object(
+        {{"checkpoint", s},
+         {"observations", observations},
+         {"signatures", signatures},
+         {"reconsider_champions", reconsider_champions && mode == "train"}});
 }
 } // namespace wtfcore

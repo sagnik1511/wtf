@@ -23,6 +23,8 @@ def lifecycle_defaults(config):
         )
         rules = spec.get("reproduction")
         if rules is not None:
+            rules.setdefault("mate_observation", "eligible")
+            rules.setdefault("mate_progress_reward", 0.5)
             rules.setdefault("intent_steps", 5)
             rules.setdefault("mate_radius", 2 if spec["diet"] == "resource" else 3)
             rules.setdefault("intent_persistence", "safe_movement")

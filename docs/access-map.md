@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **349 public documentation pages**, **131 visual files**
+Coverage: **352 public documentation pages**, **132 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -38,6 +38,7 @@ and **8 identical viewer branding copies**.
 | [Animated terrain demonstrations](assets/terrains/README.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Terrain playback exports](assets/terrains/README.md) |
 | [Viewer appearance assets](assets/viewer/README.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Viewer specimens](assets/viewer/README.md) |
 | [Binary replay and checkpoint storage](binary-storage.md) | [Home](index.md) → [binary storage](binary-storage.md) |
+| [Biological additions: evidence and retirement decisions](biological-feature-decisions.md) | [Home](index.md) → [Biological feature decisions](biological-feature-decisions.md) |
 | [Saved champions and model generations](brain-library.md) | [Home](index.md) → [Champions and inheritance](brain-library.md) |
 | [Project identity and logo assets](branding.md) | [Home](index.md) → [Logo assets and usage](branding.md) |
 | [Current calibration and tuning decisions](calibration.md) | [Home](index.md) → [Calibration](calibration.md) |
@@ -58,6 +59,7 @@ and **8 identical viewer branding copies**.
 | [Escape actions and visible consent](escape-and-consent.md) | [Home](index.md) → [escape and visible consent](escape-and-consent.md) |
 | [Evaluating behavior and policy changes](evaluation.md) | [Home](index.md) → [controlled evaluation](evaluation.md) |
 | [Small complete examples](examples.md) | [Home](index.md) → [example script](examples.md) |
+| [Experimentation and feature decisions](experimentation.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) |
 | [Animal brain activity and archived-model explanations](explainability.md) | [Home](index.md) → [brain explainability](explainability.md) |
 | [Adding or changing policy models](extending-policies.md) | [Home](index.md) → [new policies](extending-policies.md) |
 | [Custom geography, physics and animal actions](extending-worlds-and-actions.md) | [Home](index.md) → [new geography/actions](extending-worlds-and-actions.md) |
@@ -190,6 +192,7 @@ and **8 identical viewer branding copies**.
 | [Elevation (SVG)](visual-previews/physics/elevation-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Elevation (SVG)](visual-previews/physics/elevation-svg.md) |
 | [Explorer editable source fragment (HTML)](visual-previews/physics/explorer-fragment-html.md) | [Home](index.md) → [All visuals](visuals.md) → [Explorer editable source fragment (HTML)](visual-previews/physics/explorer-fragment-html.md) |
 | [Explorer (HTML)](visual-previews/physics/explorer-html.md) | [Home](index.md) → [All visuals](visuals.md) → [Explorer (HTML)](visual-previews/physics/explorer-html.md) |
+| [Mate seeking (SVG)](visual-previews/physics/mate-seeking-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Mate seeking (SVG)](visual-previews/physics/mate-seeking-svg.md) |
 | [Reproduction (SVG)](visual-previews/physics/reproduction-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Reproduction (SVG)](visual-previews/physics/reproduction-svg.md) |
 | [Swimming (SVG)](visual-previews/physics/swimming-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Swimming (SVG)](visual-previews/physics/swimming-svg.md) |
 | [Valley layout (SVG)](visual-previews/physics/valley-layout-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Valley layout (SVG)](visual-previews/physics/valley-layout-svg.md) |
@@ -243,125 +246,125 @@ and **8 identical viewer branding copies**.
 | [Workspace map (SVG)](visual-previews/viewer/workspace-map-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Workspace map (SVG)](visual-previews/viewer/workspace-map-svg.md) |
 | [All visuals](visuals.md) | [Home](index.md) → [All visuals](visuals.md) |
 | [Worlds and species](worlds/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Configuration, maps and animals](worlds/index.md) |
-| [0.0.0.0 Initial simulation and recorded playback](releases/0.0.0.0.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.0](releases/0.0.0.0.md) |
-| [0.0.0.1 Randomized experiments and playback outcomes](releases/0.0.0.1.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.1](releases/0.0.0.1.md) |
-| [0.0.0.10 Behavior and learning analysis](releases/0.0.0.10.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.10](releases/0.0.0.10.md) |
-| [0.0.0.11 Saved champions and documentation guides](releases/0.0.0.11.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.11](releases/0.0.0.11.md) |
-| [0.0.0.12 Run-local archives and CLI model selectors](releases/0.0.0.12.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.12](releases/0.0.0.12.md) |
-| [0.0.0.13 Champion chaining and multiple-run playback](releases/0.0.0.13.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.13](releases/0.0.0.13.md) |
-| [0.0.0.14 Compact replay storage](releases/0.0.0.14.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.14](releases/0.0.0.14.md) |
-| [0.0.0.15 Species learning-rate controls](releases/0.0.0.15.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.15](releases/0.0.0.15.md) |
-| [0.0.0.16 Per-step dashboard and compact checkpoints](releases/0.0.0.16.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.16](releases/0.0.0.16.md) |
-| [0.0.0.17 Balanced champions and DQN lifecycle efficiency](releases/0.0.0.17.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.17](releases/0.0.0.17.md) |
-| [0.0.0.18 Shared policy training efficiency](releases/0.0.0.18.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.18](releases/0.0.0.18.md) |
-| [0.0.0.19 Release history and maintenance workflow](releases/0.0.0.19.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.19](releases/0.0.0.19.md) |
-| [0.0.0.2 Streamed saves and simulation efficiency](releases/0.0.0.2.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.2](releases/0.0.0.2.md) |
-| [0.0.0.20 Larger predator PPO and lifespan champion selection](releases/0.0.0.20.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.20](releases/0.0.0.20.md) |
-| [0.0.0.21 Recurrent, distributional and multi-agent PPO variants](releases/0.0.0.21.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.21](releases/0.0.0.21.md) |
-| [0.0.0.22 Per-animal reproduction timing windows](releases/0.0.0.22.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.22](releases/0.0.0.22.md) |
-| [0.0.0.23 Reduce repeated RL training work](releases/0.0.0.23.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.23](releases/0.0.0.23.md) |
-| [0.0.0.24 Lossless binary storage and bounded telemetry caching](releases/0.0.0.24.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.24](releases/0.0.0.24.md) |
-| [0.0.0.25 Bounded simulation caches and final-winner snapshots](releases/0.0.0.25.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.25](releases/0.0.0.25.md) |
-| [0.0.0.26 Rare sparse newborn weight mutation](releases/0.0.0.26.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.26](releases/0.0.0.26.md) |
-| [0.0.0.27 Playback server compatibility diagnostics](releases/0.0.0.27.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.27](releases/0.0.0.27.md) |
-| [0.0.0.28 Documentation playback clips](releases/0.0.0.28.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.28](releases/0.0.0.28.md) |
-| [0.0.0.29 Repository context and reusable workflows](releases/0.0.0.29.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.29](releases/0.0.0.29.md) |
-| [0.0.0.3 Ignore generated performance artifacts](releases/0.0.0.3.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.3](releases/0.0.0.3.md) |
-| [0.0.0.30 Paired reproduction and mixed child brains](releases/0.0.0.30.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.30](releases/0.0.0.30.md) |
-| [0.0.0.31 Species/sex champions and distinct viewer colors](releases/0.0.0.31.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.31](releases/0.0.0.31.md) |
-| [0.0.0.32 Configurable named species](releases/0.0.0.32.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.32](releases/0.0.0.32.md) |
-| [0.0.0.33 Terrain maps, rivers and elevation](releases/0.0.0.33.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.33](releases/0.0.0.33.md) |
-| [0.0.0.34 Reproduction decisions and action feedback](releases/0.0.0.34.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.34](releases/0.0.0.34.md) |
-| [0.0.0.35 Terrain energy and reproduction configuration](releases/0.0.0.35.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.35](releases/0.0.0.35.md) |
-| [0.0.0.36 Enclosed founder zones and boundary food](releases/0.0.0.36.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.36](releases/0.0.0.36.md) |
-| [0.0.0.37 Directional water sight](releases/0.0.0.37.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.37](releases/0.0.0.37.md) |
-| [0.0.0.38 Portable physics illustrations and explorer](releases/0.0.0.38.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.38](releases/0.0.0.38.md) |
-| [0.0.0.39 Full-viewer terrain recording GIFs](releases/0.0.0.39.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.39](releases/0.0.0.39.md) |
-| [0.0.0.4 Remove generated benchmark files from Git](releases/0.0.0.4.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.4](releases/0.0.0.4.md) |
-| [0.0.0.40 Visual explanations throughout the guides](releases/0.0.0.40.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.40](releases/0.0.0.40.md) |
-| [0.0.0.41 Native-kernel and runtime-dtype assessment](releases/0.0.0.41.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.41](releases/0.0.0.41.md) |
-| [0.0.0.42 Float32 model storage and narrow binary arrays](releases/0.0.0.42.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.42](releases/0.0.0.42.md) |
-| [0.0.0.43 Optional compiled CPU learning kernels](releases/0.0.0.43.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.43](releases/0.0.0.43.md) |
-| [0.0.0.5 Wildlife Trial Framework naming](releases/0.0.0.5.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.5](releases/0.0.0.5.md) |
-| [0.0.0.6 Policy algorithms and training progress](releases/0.0.0.6.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.6](releases/0.0.0.6.md) |
-| [0.0.0.7 Reproduction and inherited brains](releases/0.0.0.7.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.7](releases/0.0.0.7.md) |
-| [0.0.0.8 Source formatting](releases/0.0.0.8.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.8](releases/0.0.0.8.md) |
-| [0.0.0.9 Incremental spatial perception](releases/0.0.0.9.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.0.9](releases/0.0.0.9.md) |
-| [0.0.1.0 Second native-kernel rollout](releases/0.0.1.0.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.0](releases/0.0.1.0.md) |
-| [0.0.1.1 Landscape geography presets](releases/0.0.1.1.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.1](releases/0.0.1.1.md) |
-| [0.0.1.10 Visual observations and agent prediction graphs](releases/0.0.1.10.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.10](releases/0.0.1.10.md) |
-| [0.0.1.11 Recent-feature visual documentation](releases/0.0.1.11.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.11](releases/0.0.1.11.md) |
-| [0.0.1.12 Export and inspector work reuse](releases/0.0.1.12.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.12](releases/0.0.1.12.md) |
-| [0.0.1.13 Mandatory developer formatting](releases/0.0.1.13.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.13](releases/0.0.1.13.md) |
-| [0.0.1.14 Repository-wide source formatting](releases/0.0.1.14.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.14](releases/0.0.1.14.md) |
-| [0.0.1.15 Playback data-structure block diagrams](releases/0.0.1.15.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.15](releases/0.0.1.15.md) |
-| [0.0.1.16 Selective structural documentation](releases/0.0.1.16.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.16](releases/0.0.1.16.md) |
-| [0.0.1.17 Nature Machine Intelligence paper and explanatory figures](releases/0.0.1.17.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.17](releases/0.0.1.17.md) |
-| [0.0.1.19 Proximal mating intent and failure diagnostics](releases/0.0.1.19.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.19](releases/0.0.1.19.md) |
-| [0.0.1.2 Biological lineage champion selection](releases/0.0.1.2.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.2](releases/0.0.1.2.md) |
-| [0.0.1.20 Learned escape and observable mating consent](releases/0.0.1.20.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.20](releases/0.0.1.20.md) |
-| [0.0.1.21 Generated-file tracking hygiene](releases/0.0.1.21.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.21](releases/0.0.1.21.md) |
-| [0.0.1.22 Consolidated masked-PPO calibration](releases/0.0.1.22.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.22](releases/0.0.1.22.md) |
-| [0.0.1.23 Shared mating phase data and short-circuit birth checks](releases/0.0.1.23.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.23](releases/0.0.1.23.md) |
-| [0.0.1.24 Founder templates and shared step reporting](releases/0.0.1.24.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.24](releases/0.0.1.24.md) |
-| [0.0.1.25 Animal brain activity and archived explanations](releases/0.0.1.25.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.25](releases/0.0.1.25.md) |
-| [0.0.1.26 Day–night physics and replay lighting](releases/0.0.1.26.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.26](releases/0.0.1.26.md) |
-| [0.0.1.27 Viewer themes and brighter daylight](releases/0.0.1.27.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.27](releases/0.0.1.27.md) |
-| [0.0.1.28 Shared lighting work and native cycle metabolism](releases/0.0.1.28.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.28](releases/0.0.1.28.md) |
-| [0.0.1.29 Docker workflows, compatibility policy and tutorial](releases/0.0.1.29.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.29](releases/0.0.1.29.md) |
-| [0.0.1.3 Generic feedback contract review](releases/0.0.1.3.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.3](releases/0.0.1.3.md) |
-| [0.0.1.30 Installable Python distributions and Ubuntu checks](releases/0.0.1.30.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.30](releases/0.0.1.30.md) |
+| [0.0.0.0 Initial simulation and recorded playback](releases/0.0.0.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.0](releases/0.0.0.0.md) |
+| [0.0.0.1 Randomized experiments and playback outcomes](releases/0.0.0.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.1](releases/0.0.0.1.md) |
+| [0.0.0.10 Behavior and learning analysis](releases/0.0.0.10.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.10](releases/0.0.0.10.md) |
+| [0.0.0.11 Saved champions and documentation guides](releases/0.0.0.11.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.11](releases/0.0.0.11.md) |
+| [0.0.0.12 Run-local archives and CLI model selectors](releases/0.0.0.12.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.12](releases/0.0.0.12.md) |
+| [0.0.0.13 Champion chaining and multiple-run playback](releases/0.0.0.13.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.13](releases/0.0.0.13.md) |
+| [0.0.0.14 Compact replay storage](releases/0.0.0.14.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.14](releases/0.0.0.14.md) |
+| [0.0.0.15 Species learning-rate controls](releases/0.0.0.15.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.15](releases/0.0.0.15.md) |
+| [0.0.0.16 Per-step dashboard and compact checkpoints](releases/0.0.0.16.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.16](releases/0.0.0.16.md) |
+| [0.0.0.17 Balanced champions and DQN lifecycle efficiency](releases/0.0.0.17.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.17](releases/0.0.0.17.md) |
+| [0.0.0.18 Shared policy training efficiency](releases/0.0.0.18.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.18](releases/0.0.0.18.md) |
+| [0.0.0.19 Release history and maintenance workflow](releases/0.0.0.19.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.19](releases/0.0.0.19.md) |
+| [0.0.0.2 Streamed saves and simulation efficiency](releases/0.0.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.2](releases/0.0.0.2.md) |
+| [0.0.0.20 Larger predator PPO and lifespan champion selection](releases/0.0.0.20.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.20](releases/0.0.0.20.md) |
+| [0.0.0.21 Recurrent, distributional and multi-agent PPO variants](releases/0.0.0.21.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.21](releases/0.0.0.21.md) |
+| [0.0.0.22 Per-animal reproduction timing windows](releases/0.0.0.22.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.22](releases/0.0.0.22.md) |
+| [0.0.0.23 Reduce repeated RL training work](releases/0.0.0.23.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.23](releases/0.0.0.23.md) |
+| [0.0.0.24 Lossless binary storage and bounded telemetry caching](releases/0.0.0.24.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.24](releases/0.0.0.24.md) |
+| [0.0.0.25 Bounded simulation caches and final-winner snapshots](releases/0.0.0.25.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.25](releases/0.0.0.25.md) |
+| [0.0.0.26 Rare sparse newborn weight mutation](releases/0.0.0.26.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.26](releases/0.0.0.26.md) |
+| [0.0.0.27 Playback server compatibility diagnostics](releases/0.0.0.27.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.27](releases/0.0.0.27.md) |
+| [0.0.0.28 Documentation playback clips](releases/0.0.0.28.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.28](releases/0.0.0.28.md) |
+| [0.0.0.29 Repository context and reusable workflows](releases/0.0.0.29.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.29](releases/0.0.0.29.md) |
+| [0.0.0.3 Ignore generated performance artifacts](releases/0.0.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.3](releases/0.0.0.3.md) |
+| [0.0.0.30 Paired reproduction and mixed child brains](releases/0.0.0.30.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.30](releases/0.0.0.30.md) |
+| [0.0.0.31 Species/sex champions and distinct viewer colors](releases/0.0.0.31.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.31](releases/0.0.0.31.md) |
+| [0.0.0.32 Configurable named species](releases/0.0.0.32.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.32](releases/0.0.0.32.md) |
+| [0.0.0.33 Terrain maps, rivers and elevation](releases/0.0.0.33.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.33](releases/0.0.0.33.md) |
+| [0.0.0.34 Reproduction decisions and action feedback](releases/0.0.0.34.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.34](releases/0.0.0.34.md) |
+| [0.0.0.35 Terrain energy and reproduction configuration](releases/0.0.0.35.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.35](releases/0.0.0.35.md) |
+| [0.0.0.36 Enclosed founder zones and boundary food](releases/0.0.0.36.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.36](releases/0.0.0.36.md) |
+| [0.0.0.37 Directional water sight](releases/0.0.0.37.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.37](releases/0.0.0.37.md) |
+| [0.0.0.38 Portable physics illustrations and explorer](releases/0.0.0.38.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.38](releases/0.0.0.38.md) |
+| [0.0.0.39 Full-viewer terrain recording GIFs](releases/0.0.0.39.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.39](releases/0.0.0.39.md) |
+| [0.0.0.4 Remove generated benchmark files from Git](releases/0.0.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.4](releases/0.0.0.4.md) |
+| [0.0.0.40 Visual explanations throughout the guides](releases/0.0.0.40.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.40](releases/0.0.0.40.md) |
+| [0.0.0.41 Native-kernel and runtime-dtype assessment](releases/0.0.0.41.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.41](releases/0.0.0.41.md) |
+| [0.0.0.42 Float32 model storage and narrow binary arrays](releases/0.0.0.42.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.42](releases/0.0.0.42.md) |
+| [0.0.0.43 Optional compiled CPU learning kernels](releases/0.0.0.43.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.43](releases/0.0.0.43.md) |
+| [0.0.0.5 Wildlife Trial Framework naming](releases/0.0.0.5.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.5](releases/0.0.0.5.md) |
+| [0.0.0.6 Policy algorithms and training progress](releases/0.0.0.6.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.6](releases/0.0.0.6.md) |
+| [0.0.0.7 Reproduction and inherited brains](releases/0.0.0.7.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.7](releases/0.0.0.7.md) |
+| [0.0.0.8 Source formatting](releases/0.0.0.8.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.8](releases/0.0.0.8.md) |
+| [0.0.0.9 Incremental spatial perception](releases/0.0.0.9.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.0.9](releases/0.0.0.9.md) |
+| [0.0.1.0 Second native-kernel rollout](releases/0.0.1.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.0](releases/0.0.1.0.md) |
+| [0.0.1.1 Landscape geography presets](releases/0.0.1.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.1](releases/0.0.1.1.md) |
+| [0.0.1.10 Visual observations and agent prediction graphs](releases/0.0.1.10.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.10](releases/0.0.1.10.md) |
+| [0.0.1.11 Recent-feature visual documentation](releases/0.0.1.11.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.11](releases/0.0.1.11.md) |
+| [0.0.1.12 Export and inspector work reuse](releases/0.0.1.12.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.12](releases/0.0.1.12.md) |
+| [0.0.1.13 Mandatory developer formatting](releases/0.0.1.13.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.13](releases/0.0.1.13.md) |
+| [0.0.1.14 Repository-wide source formatting](releases/0.0.1.14.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.14](releases/0.0.1.14.md) |
+| [0.0.1.15 Playback data-structure block diagrams](releases/0.0.1.15.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.15](releases/0.0.1.15.md) |
+| [0.0.1.16 Selective structural documentation](releases/0.0.1.16.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.16](releases/0.0.1.16.md) |
+| [0.0.1.17 Nature Machine Intelligence paper and explanatory figures](releases/0.0.1.17.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.17](releases/0.0.1.17.md) |
+| [0.0.1.19 Proximal mating intent and failure diagnostics](releases/0.0.1.19.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.19](releases/0.0.1.19.md) |
+| [0.0.1.2 Biological lineage champion selection](releases/0.0.1.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.2](releases/0.0.1.2.md) |
+| [0.0.1.20 Learned escape and observable mating consent](releases/0.0.1.20.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.20](releases/0.0.1.20.md) |
+| [0.0.1.21 Generated-file tracking hygiene](releases/0.0.1.21.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.21](releases/0.0.1.21.md) |
+| [0.0.1.22 Consolidated masked-PPO calibration](releases/0.0.1.22.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.22](releases/0.0.1.22.md) |
+| [0.0.1.23 Shared mating phase data and short-circuit birth checks](releases/0.0.1.23.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.23](releases/0.0.1.23.md) |
+| [0.0.1.24 Founder templates and shared step reporting](releases/0.0.1.24.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.24](releases/0.0.1.24.md) |
+| [0.0.1.25 Animal brain activity and archived explanations](releases/0.0.1.25.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.25](releases/0.0.1.25.md) |
+| [0.0.1.26 Day–night physics and replay lighting](releases/0.0.1.26.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.26](releases/0.0.1.26.md) |
+| [0.0.1.27 Viewer themes and brighter daylight](releases/0.0.1.27.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.27](releases/0.0.1.27.md) |
+| [0.0.1.28 Shared lighting work and native cycle metabolism](releases/0.0.1.28.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.28](releases/0.0.1.28.md) |
+| [0.0.1.29 Docker workflows, compatibility policy and tutorial](releases/0.0.1.29.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.29](releases/0.0.1.29.md) |
+| [0.0.1.3 Generic feedback contract review](releases/0.0.1.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.3](releases/0.0.1.3.md) |
+| [0.0.1.30 Installable Python distributions and Ubuntu checks](releases/0.0.1.30.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.30](releases/0.0.1.30.md) |
 | [0.0.1.31 Python 3.12 minimum and native reduction port](releases/0.0.1.31.md) | [Home](index.md) → [Installation](installation.md) → [Python 3.12 rollout](releases/0.0.1.31.md) |
-| [0.0.1.32 Theme-aware inspector and replay previews; TestPyPI preparation](releases/0.0.1.32.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.32](releases/0.0.1.32.md) |
-| [0.0.1.4 Guarded promotion and mating observations](releases/0.0.1.4.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.4](releases/0.0.1.4.md) |
-| [0.0.1.5 Fewer lineage ranking allocations](releases/0.0.1.5.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.5](releases/0.0.1.5.md) |
-| [0.0.1.6 River crossing with deeper brains and predator sight](releases/0.0.1.6.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.6](releases/0.0.1.6.md) |
-| [0.0.1.7 Configurable top-k visible target inputs](releases/0.0.1.7.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.7](releases/0.0.1.7.md) |
-| [0.0.1.8 Best-so-far promotion and compact champion weights](releases/0.0.1.8.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.8](releases/0.0.1.8.md) |
-| [0.0.1.9 Stop training on selected champion plateaus](releases/0.0.1.9.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.1.9](releases/0.0.1.9.md) |
-| [0.0.2.0 WTF namespace and responsibility-based package layout](releases/0.0.2.0.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.0](releases/0.0.2.0.md) |
-| [0.0.2.1 Opt-in same-species challenge contests](releases/0.0.2.1.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.1](releases/0.0.2.1.md) |
-| [0.0.2.10 Record only the final scheduled episodes](releases/0.0.2.10.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.10](releases/0.0.2.10.md) |
-| [0.0.2.11 Modern ordinary-PPO preset](releases/0.0.2.11.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.11](releases/0.0.2.11.md) |
-| [0.0.2.12 Checkpoint and PPO preparation reuse](releases/0.0.2.12.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.12](releases/0.0.2.12.md) |
-| [0.0.2.13 Discrete SAC, TRPO and LSTM PPO](releases/0.0.2.13.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.13](releases/0.0.2.13.md) |
-| [0.0.2.14 Native LSTM forward and backward](releases/0.0.2.14.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.14](releases/0.0.2.14.md) |
-| [0.0.2.15 Bundled LSTM PPO preset](releases/0.0.2.15.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.15](releases/0.0.2.15.md) |
-| [0.0.2.16 Environment-object and feeding visuals](releases/0.0.2.16.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.16](releases/0.0.2.16.md) |
-| [0.0.2.17 Additional geography presets](releases/0.0.2.17.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.17](releases/0.0.2.17.md) |
-| [0.0.2.18 Collective sensing and persistent consequence learning](releases/0.0.2.18.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.18](releases/0.0.2.18.md) |
-| [0.0.2.19 Episode publication and independent review workflow](releases/0.0.2.19.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.19](releases/0.0.2.19.md) |
-| [0.0.2.2 Champion and competition reuse](releases/0.0.2.2.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.2](releases/0.0.2.2.md) |
-| [0.0.2.20 Clean-environment Python quality checks](releases/0.0.2.20.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.20](releases/0.0.2.20.md) |
-| [0.0.2.21 Configurable adjacent founder pairs](releases/0.0.2.21.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.21](releases/0.0.2.21.md) |
-| [0.0.2.22 Multilayer scalar DQN and DDQN](releases/0.0.2.22.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.22](releases/0.0.2.22.md) |
-| [0.0.2.23 Native scalar updates and shared sensory work](releases/0.0.2.23.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.23](releases/0.0.2.23.md) |
-| [0.0.2.24 Cumulative collective outcome views](releases/0.0.2.24.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.24](releases/0.0.2.24.md) |
-| [0.0.2.25 General consequence knowledge with learned relevance](releases/0.0.2.25.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.25](releases/0.0.2.25.md) |
-| [0.0.2.26 Combined general and context consequence inputs](releases/0.0.2.26.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.26](releases/0.0.2.26.md) |
-| [0.0.2.27 Species heatmaps and aligned consequence charts](releases/0.0.2.27.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.27](releases/0.0.2.27.md) |
-| [0.0.2.28 Experimental CUDA dense training backend](releases/0.0.2.28.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.28](releases/0.0.2.28.md) |
-| [0.0.2.29 CUDA training batches, compact gradients and optional FP32](releases/0.0.2.29.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.29](releases/0.0.2.29.md) |
-| [0.0.2.3 Native top-k perception](releases/0.0.2.3.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.3](releases/0.0.2.3.md) |
-| [0.0.2.30 Bulk gradient conversion and resident DQN optimizers](releases/0.0.2.30.md) | [Home](index.md) → [Calibration](calibration.md) → [V3 benchmark evidence](releases/0.0.2.30.md) |
-| [0.0.2.31 Land-bridge environment](releases/0.0.2.31.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.31](releases/0.0.2.31.md) |
-| [0.0.2.32 Durable collective evidence and private PPO outcome prediction](releases/0.0.2.32.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.32](releases/0.0.2.32.md) |
-| [0.0.2.33 Heading-relative forward vision](releases/0.0.2.33.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.33](releases/0.0.2.33.md) |
-| [0.0.2.34 Body-relative observation V5](releases/0.0.2.34.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.34](releases/0.0.2.34.md) |
-| [0.0.2.35 Soft semantic observation V6](releases/0.0.2.35.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.35](releases/0.0.2.35.md) |
-| [0.0.2.4 GRPO trial reuse and independent actor batches](releases/0.0.2.4.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.4](releases/0.0.2.4.md) |
-| [0.0.2.5 Shared wheel and source-archive asset collection](releases/0.0.2.5.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.5](releases/0.0.2.5.md) |
-| [0.0.2.6 Stable board event overlays](releases/0.0.2.6.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.6](releases/0.0.2.6.md) |
-| [0.0.2.7 Optional visual movement memory and anonymous scent](releases/0.0.2.7.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.7](releases/0.0.2.7.md) |
-| [0.0.2.8 Bounded best-brain saves and native masked-PPO batches](releases/0.0.2.8.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.8](releases/0.0.2.8.md) |
-| [0.0.2.9 Training capture profiles and frozen inference](releases/0.0.2.9.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.2.9](releases/0.0.2.9.md) |
-| [0.0.3.0 Exact V6 allocation and training optimization](releases/0.0.3.0.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.0](releases/0.0.3.0.md) |
-| [0.0.3.1 Compact V7 and late consequence decisions](releases/0.0.3.1.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.1](releases/0.0.3.1.md) |
-| [0.0.3.2 Native late-adapter PPO batching](releases/0.0.3.2.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.2](releases/0.0.3.2.md) |
-| [0.0.3.3 Compact data flow and native auxiliary batching](releases/0.0.3.3.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.3](releases/0.0.3.3.md) |
-| [0.0.3.4 V7 sensory defaults across maintained presets](releases/0.0.3.4.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.4](releases/0.0.3.4.md) |
-| [0.1.0.0 Native C++ core and Python queries](releases/0.1.0.0.md) | [Home](index.md) → [Native episode engine](native-engine.md) → [release notes](releases/0.1.0.0.md) |
-| [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.1](releases/0.1.0.1.md) |
+| [0.0.1.32 Theme-aware inspector and replay previews; TestPyPI preparation](releases/0.0.1.32.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.32](releases/0.0.1.32.md) |
+| [0.0.1.4 Guarded promotion and mating observations](releases/0.0.1.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.4](releases/0.0.1.4.md) |
+| [0.0.1.5 Fewer lineage ranking allocations](releases/0.0.1.5.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.5](releases/0.0.1.5.md) |
+| [0.0.1.6 River crossing with deeper brains and predator sight](releases/0.0.1.6.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.6](releases/0.0.1.6.md) |
+| [0.0.1.7 Configurable top-k visible target inputs](releases/0.0.1.7.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.7](releases/0.0.1.7.md) |
+| [0.0.1.8 Best-so-far promotion and compact champion weights](releases/0.0.1.8.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.8](releases/0.0.1.8.md) |
+| [0.0.1.9 Stop training on selected champion plateaus](releases/0.0.1.9.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.9](releases/0.0.1.9.md) |
+| [0.0.2.0 WTF namespace and responsibility-based package layout](releases/0.0.2.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.0](releases/0.0.2.0.md) |
+| [0.0.2.1 Opt-in same-species challenge contests](releases/0.0.2.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.1](releases/0.0.2.1.md) |
+| [0.0.2.10 Record only the final scheduled episodes](releases/0.0.2.10.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.10](releases/0.0.2.10.md) |
+| [0.0.2.11 Modern ordinary-PPO preset](releases/0.0.2.11.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.11](releases/0.0.2.11.md) |
+| [0.0.2.12 Checkpoint and PPO preparation reuse](releases/0.0.2.12.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.12](releases/0.0.2.12.md) |
+| [0.0.2.13 Discrete SAC, TRPO and LSTM PPO](releases/0.0.2.13.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.13](releases/0.0.2.13.md) |
+| [0.0.2.14 Native LSTM forward and backward](releases/0.0.2.14.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.14](releases/0.0.2.14.md) |
+| [0.0.2.15 Bundled LSTM PPO preset](releases/0.0.2.15.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.15](releases/0.0.2.15.md) |
+| [0.0.2.16 Environment-object and feeding visuals](releases/0.0.2.16.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.16](releases/0.0.2.16.md) |
+| [0.0.2.17 Additional geography presets](releases/0.0.2.17.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.17](releases/0.0.2.17.md) |
+| [0.0.2.18 Collective sensing and persistent consequence learning](releases/0.0.2.18.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.18](releases/0.0.2.18.md) |
+| [0.0.2.19 Episode publication and independent review workflow](releases/0.0.2.19.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.19](releases/0.0.2.19.md) |
+| [0.0.2.2 Champion and competition reuse](releases/0.0.2.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.2](releases/0.0.2.2.md) |
+| [0.0.2.20 Clean-environment Python quality checks](releases/0.0.2.20.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.20](releases/0.0.2.20.md) |
+| [0.0.2.21 Configurable adjacent founder pairs](releases/0.0.2.21.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.21](releases/0.0.2.21.md) |
+| [0.0.2.22 Multilayer scalar DQN and DDQN](releases/0.0.2.22.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.22](releases/0.0.2.22.md) |
+| [0.0.2.23 Native scalar updates and shared sensory work](releases/0.0.2.23.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.23](releases/0.0.2.23.md) |
+| [0.0.2.24 Cumulative collective outcome views](releases/0.0.2.24.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.24](releases/0.0.2.24.md) |
+| [0.0.2.25 General consequence knowledge with learned relevance](releases/0.0.2.25.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.25](releases/0.0.2.25.md) |
+| [0.0.2.26 Combined general and context consequence inputs](releases/0.0.2.26.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.26](releases/0.0.2.26.md) |
+| [0.0.2.27 Species heatmaps and aligned consequence charts](releases/0.0.2.27.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.27](releases/0.0.2.27.md) |
+| [0.0.2.28 Experimental CUDA dense training backend](releases/0.0.2.28.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.28](releases/0.0.2.28.md) |
+| [0.0.2.29 CUDA training batches, compact gradients and optional FP32](releases/0.0.2.29.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [V2 rollout](releases/0.0.2.29.md) |
+| [0.0.2.3 Native top-k perception](releases/0.0.2.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.3](releases/0.0.2.3.md) |
+| [0.0.2.30 Bulk gradient conversion and resident DQN optimizers](releases/0.0.2.30.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [V3 evidence and settings](releases/0.0.2.30.md) |
+| [0.0.2.31 Land-bridge environment](releases/0.0.2.31.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.31](releases/0.0.2.31.md) |
+| [0.0.2.32 Durable collective evidence and private PPO outcome prediction](releases/0.0.2.32.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.32](releases/0.0.2.32.md) |
+| [0.0.2.33 Heading-relative forward vision](releases/0.0.2.33.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.33](releases/0.0.2.33.md) |
+| [0.0.2.34 Body-relative observation V5](releases/0.0.2.34.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.34](releases/0.0.2.34.md) |
+| [0.0.2.35 Soft semantic observation V6](releases/0.0.2.35.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.35](releases/0.0.2.35.md) |
+| [0.0.2.4 GRPO trial reuse and independent actor batches](releases/0.0.2.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.4](releases/0.0.2.4.md) |
+| [0.0.2.5 Shared wheel and source-archive asset collection](releases/0.0.2.5.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.5](releases/0.0.2.5.md) |
+| [0.0.2.6 Stable board event overlays](releases/0.0.2.6.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.6](releases/0.0.2.6.md) |
+| [0.0.2.7 Optional visual movement memory and anonymous scent](releases/0.0.2.7.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.7](releases/0.0.2.7.md) |
+| [0.0.2.8 Bounded best-brain saves and native masked-PPO batches](releases/0.0.2.8.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.8](releases/0.0.2.8.md) |
+| [0.0.2.9 Training capture profiles and frozen inference](releases/0.0.2.9.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.2.9](releases/0.0.2.9.md) |
+| [0.0.3.0 Exact V6 allocation and training optimization](releases/0.0.3.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.0](releases/0.0.3.0.md) |
+| [0.0.3.1 Compact V7 and late consequence decisions](releases/0.0.3.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.1](releases/0.0.3.1.md) |
+| [0.0.3.2 Native late-adapter PPO batching](releases/0.0.3.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.2](releases/0.0.3.2.md) |
+| [0.0.3.3 Compact data flow and native auxiliary batching](releases/0.0.3.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.3](releases/0.0.3.3.md) |
+| [0.0.3.4 V7 sensory defaults across maintained presets](releases/0.0.3.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.4](releases/0.0.3.4.md) |
+| [0.1.0.0 Native C++ core and Python queries](releases/0.1.0.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.0](releases/0.1.0.0.md) |
+| [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.1](releases/0.1.0.1.md) |
 | [Release and commit rollout hub](releases/README.md) | [Home](index.md) → [release records](releases/README.md) |
 | [X.X.X.X Descriptive rollout title](releases/TEMPLATE.md) | [Home](index.md) → [Development](development.md) → [release template](releases/TEMPLATE.md) |
 
@@ -468,6 +471,7 @@ and **8 identical viewer branding copies**.
 | `assets/physics/elevation.svg` | [Home](index.md) → [All visuals](visuals.md) → [elevation.svg](assets/physics/elevation.svg) |
 | `assets/physics/explorer.fragment.html` | [Home](index.md) → [All visuals](visuals.md) → [explorer.fragment.html](assets/physics/explorer.fragment.html) |
 | `assets/physics/explorer.html` | [Home](index.md) → [All visuals](visuals.md) → [explorer.html](assets/physics/explorer.html) |
+| `assets/physics/mate-seeking.svg` | [Home](index.md) → [All visuals](visuals.md) → [mate-seeking.svg](assets/physics/mate-seeking.svg) |
 | `assets/physics/reproduction.svg` | [Home](index.md) → [All visuals](visuals.md) → [reproduction.svg](assets/physics/reproduction.svg) |
 | `assets/physics/swimming.svg` | [Home](index.md) → [All visuals](visuals.md) → [swimming.svg](assets/physics/swimming.svg) |
 | `assets/physics/valley-layout.svg` | [Home](index.md) → [All visuals](visuals.md) → [valley-layout.svg](assets/physics/valley-layout.svg) |

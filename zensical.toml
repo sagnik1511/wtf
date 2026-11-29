@@ -130,6 +130,8 @@ Home = "index.md"
     { "Self-sufficient lineage" = "strong-lineage.md" },
     { "Behavior analysis" = "analysis.md" },
     { Evaluation = "evaluation.md" },
+    { "Experimentation decisions" = "experimentation.md" },
+    { "Biological feature decisions" = "biological-feature-decisions.md" },
 ]
 
 [[project.nav]]

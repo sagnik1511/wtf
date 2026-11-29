@@ -138,3 +138,12 @@ for species, settings in config["species"].items():
 
 For viewer behavior, use the [V7 inspector specimen](../viewer-visual-reference.md#compact-v7-and-late-consequence-adjustment).
 For a runnable configuration, continue to the [tutorial](../tutorials/06-sensing-and-learning.md).
+
+## Ready-mate semantics without more inputs
+
+Current mate position/readiness/intent slots target the nearest visible,
+personally ready opposite-sex conspecific. Explicit `mate_observation: "nearest"`
+or old captured omission preserves previous target selection. The 12-scalar
+mating block, all offsets and model signatures stay unchanged. Physical pair
+opportunity still requires local radius, route and free birth space; a ready
+visible target alone cannot reproduce. See [mate-seeking flow](../lifecycle.md#learning-to-seek-a-ready-mate).

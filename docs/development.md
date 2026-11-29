@@ -77,6 +77,28 @@ format/check cycle. Summarize formatter results in the final handoff, including
 any unavailable tools. Documentation-only updates require link/asset checks;
 they do not trigger an unrelated source-wide reformat or training run.
 
+## Documentation sync before commit review
+
+After code stabilizes, the developer delegates one scoped pass to a separate
+[wtf-doc-sync agent](../.agents/skills/wtf-doc-sync/SKILL.md), then sends its handoff
+to the reviewer. The agent checks affected guides, configuration/API examples,
+compatibility, diagrams and navigation against actual code. It fixes documentation
+and runs site checks without modifying simulation behavior or committing work.
+A repository-wide audit is used when explicitly requested; routine changes follow
+their affected documentation paths.
+
+```text
+Use $wtf-doc-sync in a separate agent to synchronize documentation with this
+stable working-tree diff before commit review. Validate affected guides,
+examples, diagrams and navigation; report unresolved code/document conflicts.
+```
+
+The handoff records scope, corrected mismatches, checks and remaining blockers.
+If review changes a public contract, request a focused follow-up sync for that
+delta. This is an agent workflow, not an installed Git hook or background watcher.
+A missing/blocked pass is reported explicitly, and a self-sync is identified when
+separate execution is unavailable. See [site validation](documentation-site.md).
+
 ## Independent review handoff
 
 Keep the reusable [wtf-reviewer skill](../.agents/skills/wtf-reviewer/SKILL.md) in

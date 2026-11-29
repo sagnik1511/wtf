@@ -92,7 +92,9 @@ narrow screens. The top tabs open the same section pages.
 | [Mutation](mutation.md) | Rare newborn-only weight perturbations and inheritance. |
 | [Champions and inheritance](brain-library.md) | Champion criteria, species/sex archives, lineage and warm starts. |
 | [Behavior analysis](analysis.md) | Behavior metrics, outcomes and limits of learning claims. |
+| [Experimentation decisions](experimentation.md) | Outcomes and adoption decisions across biology, learning, performance, storage, viewer and restructuring; complete rollout inventory. |
 | [Evaluation](evaluation.md) | Matched-seed comparisons and evaluation methodology. |
+| [Biological feature decisions](biological-feature-decisions.md) | Unsuccessful, limited and unproven additions; disable/retirement decisions and evidence requirements. |
 
 ## Viewer and storage
 

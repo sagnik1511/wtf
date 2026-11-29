@@ -28,6 +28,13 @@ from wtf.simulation.social import SocialState, enabled as social_enabled
 from wtf.simulation.geography import Geography, resolve_map
 from wtf.simulation.placement import place_adjacent_pairs
 from wtf.simulation.day_night import sunlight, effective_body
+from wtf.config import reject_retired_feedback
+from wtf.simulation.mate_seeking import (
+    visible_mates,
+    begin_progress,
+    finish_progress,
+    restore_progress,
+)
 from wtf.simulation.reproductive_drive import (
     birth_reward,
     intent_duration,
@@ -149,11 +156,13 @@ class World:
         # this path.
         # pylint: disable=import-outside-toplevel
 
+        reject_retired_feedback(config)
         self.config = copy.deepcopy(config)
         if "terrain" in self.config:
             self.config["terrain"] = resolve_map(self.config["terrain"])
         config = self.config
         self.seed = seed
+        self._mate_progress = {}
         self._aging = create_aging(config, seed)
         self.tick = 0
         self.rng = random.Random(seed ^ 0x12345678)
@@ -559,29 +568,11 @@ class World:
             cache.popitem(last=False)
         return count
 
-    def _observation_context(self):
-
-        # Keep this ordered phase and its shared state together; splitting it only to
-        # meet a count obscures the contract.
-        # pylint: disable=too-many-branches
-        # pylint: disable=too-many-locals
-        # This cache or restored state is rebuilt at its owning lifecycle boundary,
-        # not eagerly.
+    def _prepare_sight_context(self):
+        """Reconcile only static ray caches; no food, animal or social observations."""
+        # These caches are owned by the world and never serialized.
         # pylint: disable=attribute-defined-outside-init
-
-        occupied, food, prey, predators = {}, [], [], []
-        species = self.config["species"]
-        for i, animal in self.animals.items():
-            position = animal.position
-            occupied[position] = animal
-            (
-                prey if species[animal.species]["diet"] == "resource" else predators
-            ).append((i, position))
-        for position, patch in self.resources.items():
-            if patch.quantity > 0.001:
-                food.append(position)
-        if not hasattr(self, "_perception"):
-            self._perception = SpatialIndex(), SpatialIndex(), SpatialIndex()
+        if not hasattr(self, "_visibility_cache"):
             self._observed_obstacles = None
             self._visibility_cache = OrderedDict()
             self._water_sight_cache = OrderedDict()
@@ -618,12 +609,43 @@ class World:
                     for x, y in self.geography.water:
                         water[y * self.width + x] = 1
                 self._native_sight = bytes(blocked), bytes(water)
+        if obstacles_changed or visibility_changed:
+            self._perception_dirty = True
+        return obstacles_changed, visibility_changed
+
+    def _observation_context(self):
+
+        # Keep this ordered phase and its shared state together; splitting it only to
+        # meet a count obscures the contract.
+        # pylint: disable=too-many-branches
+        # pylint: disable=too-many-locals
+        # This cache or restored state is rebuilt at its owning lifecycle boundary,
+        # not eagerly.
+        # pylint: disable=attribute-defined-outside-init
+
+        occupied, food, prey, predators = {}, [], [], []
+        species = self.config["species"]
+        for i, animal in self.animals.items():
+            position = animal.position
+            occupied[position] = animal
+            (
+                prey if species[animal.species]["diet"] == "resource" else predators
+            ).append((i, position))
+        for position, patch in self.resources.items():
+            if patch.quantity > 0.001:
+                food.append(position)
+        if not hasattr(self, "_perception"):
+            self._perception = SpatialIndex(), SpatialIndex(), SpatialIndex()
+        obstacles_changed, visibility_changed = self._prepare_sight_context()
         for index, points in zip(
             self._perception, ([(None, p) for p in food], prey, predators)
         ):
             index.sync(
-                points, self.animals.keys(), obstacles_changed or visibility_changed
+                points,
+                self.animals.keys(),
+                obstacles_changed or visibility_changed or self._perception_dirty,
             )
+        self._perception_dirty = False
         if any(
             b.get("observation_version", 1) >= 3 or b["type"] == "maskable_ppo"
             for b in self.config["brains"].values()
@@ -695,7 +717,7 @@ class World:
         # pylint: disable=too-many-boolean-expressions
         # pylint: disable=too-many-locals
 
-        occupied, populations, buckets, status = self._mate_context
+        occupied, populations, _, status = self._mate_context
         spec = self.config["species"][a.species]
         rules = spec.get("reproduction", {})
         body = self.body(a)
@@ -707,52 +729,28 @@ class World:
         )
         limit = radius + bonus
         scale = max(1, limit)
-        opposite = "male" if a.sex == "female" else "female"
         best, pair, consenting_pair = None, False, False
-        for by in range((a.y - limit) // 8, (a.y + limit) // 8 + 1):
-            for bx in range((a.x - limit) // 8, (a.x + limit) // 8 + 1):
-                for mate in buckets.get((a.species, opposite, bx, by), ()):
-                    dx, dy = mate.x - a.x, mate.y - a.y
-                    squared = dx * dx + dy * dy
-                    if squared > limit * limit or not in_field(
-                        a.position,
-                        mate.position,
-                        a.heading,
-                        body.get("field_of_view_degrees", 360),
-                    ):
-                        continue
-                    allowed = (
-                        radius
-                        + min(bonus, self._water_sight_cells(a.position, mate.position))
-                        if bonus
-                        else radius
-                    )
-                    if squared > allowed * allowed or not self._perception_visible(
-                        a.position, mate.position
-                    ):
-                        continue
-                    key = squared, mate.id
-                    # Short-circuiting excludes None before indexing the candidate.
-                    if (
-                        best is None
-                        or key < best[0]  # pylint: disable=unsubscriptable-object
-                    ):
-                        best = key, mate
-                    if (
-                        (not pair or (include_intent and not consenting_pair))
-                        and status[a.id][2]
-                        and status[mate.id][2]
-                        and populations[a.species] < rules["max_population"]
-                        and squared <= rules.get("mate_radius", 2) ** 2
-                        and self._mating_land_route(
-                            a, mate, rules.get("mate_radius", 2)
-                        )
-                        and self._has_birth_space(a, mate, occupied)
-                    ):
-                        pair = True
-                        consenting_pair = (
-                            consenting_pair or self._intent_fraction(mate) > 0
-                        )
+        for squared, mate in visible_mates(self, a):
+            key = squared, mate.id
+            # The short-circuit excludes None before tuple indexing.
+            if (
+                rules.get("mate_observation", "nearest") != "eligible"
+                or status[mate.id][2]
+            ) and (
+                best is None or key < best[0]  # pylint: disable=unsubscriptable-object
+            ):
+                best = key, mate
+            if (
+                (not pair or (include_intent and not consenting_pair))
+                and status[a.id][2]
+                and status[mate.id][2]
+                and populations[a.species] < rules["max_population"]
+                and squared <= rules.get("mate_radius", 2) ** 2
+                and self._mating_land_route(a, mate, rules.get("mate_radius", 2))
+                and self._has_birth_space(a, mate, occupied)
+            ):
+                pair = True
+                consenting_pair = consenting_pair or self._intent_fraction(mate) > 0
         features = [1.0 if a.sex == "male" else -1.0, *status[a.id]]
         if best is None:
             features += [0.0] * 5
@@ -946,6 +944,7 @@ class World:
                 ]
             ):
                 raise ValueError(f"Animal {i}: unsupported action {action}")
+        progress_before = begin_progress(self, actions)
         if self._social is not None:
             self._social.begin(self, actions)
         events = []
@@ -1249,6 +1248,7 @@ class World:
                 self.kills[a.species] += 1
                 a.kills += 1
         dead_animals = {i: self.animals.pop(i) for i in dead}
+        finish_progress(self, progress_before, rewards, events, Event)
         before_birth = len(events)
         self._reproduce(events)
         for birth in events[before_birth:]:
@@ -1764,6 +1764,8 @@ class World:
             "lifespans": self.lifespans,
             "next_animal_id": self.next_animal_id,
         }
+        if self._mate_progress:
+            result["mate_progress"] = copy.deepcopy(self._mate_progress)
         if self._social is not None:
             result["social_state"] = self._social.checkpoint()
         if self._tracking is not None:
@@ -1799,6 +1801,8 @@ class World:
         # pylint: disable=protected-access
 
         w = self
+        w._mate_progress = restore_progress(state)
+        reject_retired_feedback(w.config, state)
         w.seed = state["seed"]
         w._aging = create_aging(w.config, w.seed)
         s = state["snapshot"]
