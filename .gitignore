@@ -105,3 +105,8 @@ Thumbs.db
 /work/columnar_playback.py
 /tests/test_columnar_playback.py
 /docs/columnar-playback-prototype.md
+
+# Local experiment notebooks and Jupyter checkpoints.
+/notebooks/
+*.ipynb
+.ipynb_checkpoints/
