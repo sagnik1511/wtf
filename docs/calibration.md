@@ -24,8 +24,8 @@ minimal `baseline`, archived-brain `champion_lineage` example and explicit
 remain supported for custom configurations and exact saved-state restoration.
 
 The ecological recommendations below retain their existing health, food,
-reproduction and reward settings. Their earlier matched evidence predates this
-sensory promotion; promising V7 observations do not establish better survival
+reproduction and reward settings. Their earlier matched evidence predates the sensory and common-lifecycle
+promotions; promising V7 observations do not establish better survival
 or reproduction across every learner/map. Compare the richer sensory profile on
 matched seeds before retuning those physical budgets. In particular, predator
 mate-finding and energy balance remain separate calibration concerns; keep
@@ -67,7 +67,7 @@ no longer match the intended control.
 Retain the profile's other body, food, reproduction, reward and learning
 settings when applying this recommendation. In particular, predator health is
 55, initial energy 80, living cost 0.15, movement cost 0.2, attack damage 30 and
-attack cost 1. Prey health is 40. Mutual five-step resting consent, maturity,
+attack cost 1. Prey health is 40. Mutual age-scaled consent with a five-step base, maturity,
 cooldowns and species/sex brain ownership remain unchanged. The common preset
 retains its randomized-world lifecycle and lifespan-based champion defaults;
 lineage selection remains an explicit configuration/CLI choice.
@@ -91,18 +91,21 @@ episodes. Do not transfer the masked-PPO outcome claims or weights above to it.
 | World and founders | 32×24 cells; 64 prey, 6 predators | Increase encounters while retaining a prey buffer |
 | Predator hunting | Damage 40, attack cost 0.25, kill energy 80 (cap 120) | One aligned attack can kill a healthy prey; reduce wasted-attempt costs |
 | Predator breeding energy | Minimum 30; cost 10 per parent | Leave reserves after a successful birth |
-| Both species' rewards | Failed action −0.01; offspring +3 | Reduce repeated early mating penalties and strengthen successful-birth feedback |
+| Both species' rewards | Failed action −0.01; base offspring +3 | Reduce repeated early mating penalties and strengthen successful-birth feedback |
 | Both PPO templates | Entropy coefficient 0.03 | Retain more action exploration |
 
 Prey health stays 40, sight 10 and movement cost 0.1, with backward/sideways
 escape actions. Predator health stays 55. Preserve proximal prey/predator mating
 radii 2/3, health gates 32/44, maturity centers 300/100, cooldown centers 225/200,
-10% timing deviations and five-step resting consent. Neither proximity nor
+10% timing deviations and five-step base consent with youth-scaled windows and safe movement/turning persistence. Neither proximity nor
 sufficient energy guarantees a birth: both animals must choose consent and pass
 the physical gates. Reproduction deducts energy, not health directly.
 
 Separate version-7 templates use prey top-k 3 with `[16]` hidden layers and
-predator top-k 10 with `[64, 32]`. Both select lifespan champions; rare child-only
+predator top-k 10 with `[64, 32]`. Prey select lifespan; predators use the standard
+[self-sufficient lineage policy](strong-lineage.md). This predator curation default
+is separate from the food/reward calibration and is not a guarantee of population
+sustainability. Rare child-only
 mutation remains enabled. Other PPO optimizer settings remain unchanged.
 
 Matched-seed checks, including chained episodes from two independent founder
@@ -113,7 +116,7 @@ The smaller world, larger prey buffer and energy budgets change ecological
 support as well as learning incentives. Keep these factors explicit in comparisons;
 more births or survival alone are not evidence of learning.
 
-The templates now have 106 inputs/nine actions for prey and 267 inputs/six
+The templates now have 106 inputs/ten actions for prey and 267 inputs/seven
 actions for predators, including movement history and blended scent. Stock legacy 20-input PPO banks cannot initialize them. Start fresh or
 load compatible ordinary-PPO V7 weights. Body/reward settings alone do not
 change the sensory signature, but this V7/scent promotion does. Exact checkpoints and recordings keep
@@ -233,3 +236,39 @@ best-performing recommendation. Keep the observation-only preset as a baseline;
 limited matched checks do not establish a reliable held-out improvement. Do not
 combine changes to health, rewards, mating radius or populations when attributing
 an effect to this objective. See [semantics and comparison workflow](social-learning.md#auxiliary-outcome-prediction-for-private-ppo-brains).
+
+## Common lifecycle defaults and calibration scope
+
+Fresh experiments now resolve [species-owned aging and youth drive](lifecycle.md),
+with safe movement/turning preserving consent. Each species may set different
+onsets, decay increments, youth windows and intent durations. Reward coefficients
+above are base coefficients: successful-birth reward is youth/health-scaled.
+These common mechanics are not evidence of a newly optimal ecological calibration.
+Re-evaluate population replacement and offspring survival on matched seeds before
+extending earlier sustainability claims; exact legacy resumes retain old rules.
+
+## Champion qualification under aging
+
+Use the standard [self-sufficient lineage policy](strong-lineage.md) for hunter
+curation. For resource eaters already using lineage, the same explicit policy is
+a useful choice when population replacement and productive descendants matter
+more than generation-first records. Keep physical mating radii proximal; curation
+changes do not require widening radius or removing mutual consent.
+
+The current support is finite-horizon, ordinary-PPO training with V7 inputs,
+blended scent and gradual aging. Matched-seed checks support stronger prey
+replacement and more independently feeding descendants relative to original
+lineage. Predator persistence remains limited: selecting productive families does
+not by itself solve hunting-energy deficits. This is a selection recommendation
+for that objective and setting, not a claim of stable populations or improved
+frozen-policy performance on unseen worlds. Keep other criteria and original
+lineage explicit in comparative configurations.
+
+Judge offspring feeding/hunting evidence, births per animal-time, extinctions and
+energy coverage together. Maturity alone can be funded by newborn energy; highest
+generation alone is therefore insufficient evidence for a better champion.
+
+Fresh presets also enable [challenge](competition.md). This adds a learned
+action, damage and effort to the ecology; previous survival/reproduction support
+is not a calibration guarantee with contests enabled. Use explicit per-species
+`competition.enabled: false` controls when isolating the earlier physical setup.

@@ -26,11 +26,37 @@ def config():
     c["recording"].update(encoding="delta", compression="gzip")
     for spec in c["species"].values():
         spec.pop("mutation", None)
+        spec["body"]["field_of_view_degrees"] = 360
+        spec["competition"] = {"enabled": False}
+        spec["allowed_actions"] = [
+            action for action in spec["allowed_actions"] if action != "challenge"
+        ]
+        spec.pop("champion_selection", None)
+        if spec["diet"] == "prey":
+            spec["champion_selection"] = {"criterion": "kills"}
         for key in ("per_energy_cost", "failed_action", "per_offspring"):
             spec["rewards"].pop(key, None)
+        spec["aging"]["enabled"] = False
+        spec["reproduction"]["intent_steps"] = 1
+        spec["reproduction"]["intent_persistence"] = "rest_only"
+        spec["reproduction"]["mate_radius"] = 2
+        spec["reproduction"]["youth_drive"] = {
+            "rise_steps": 50,
+            "peak_steps": 200,
+            "fall_steps": 400,
+            "birth_reward_multiplier": 1,
+            "intent_steps": 1,
+        }
         spec["reproduction"].update(
             enabled=False, age_deviation_pct=0, cooldown_deviation_pct=0
         )
+    for brain in c["brains"].values():
+        if "observation_actions" in brain:
+            brain["observation_actions"] = [
+                action
+                for action in brain["observation_actions"]
+                if action != "challenge"
+            ]
     c["species"]["prey"]["initial_population"] = 3
     c["species"]["predator"]["initial_population"] = 1
     # Mechanics fixtures intentionally exercise multi-hit combat, independently
@@ -350,7 +376,8 @@ class ServerTests(unittest.TestCase):
     def test_behavior_analysis_is_read_only_and_matches_recorded_steps(self):
         with self.request("/api/recordings/recorded_test/runs/1/analysis") as response:
             report = json.load(response)
-        self.assertEqual(report["analysis_version"], 1)
+        self.assertEqual(report["analysis_version"], 2)
+        self.assertIn("feature_checks", report["runs"][0]["species"]["prey"])
         self.assertEqual(report["runs"][0]["frames"], 4)
         self.assertEqual(report["runs"][0]["coverage"]["step_fraction"], 1)
         self.assertEqual(set(report["runs"][0]["species"]), {"prey", "predator"})

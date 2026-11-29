@@ -31,7 +31,8 @@
         "rest",
         "eat",
         "swim",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ],
       "body": {
         "initial_energy": 60,
@@ -43,7 +44,8 @@
         "starvation_damage": 1,
         "bite_size": 4,
         "energy_per_food_unit": 2,
-        "water_vision_bonus": 3
+        "water_vision_bonus": 3,
+        "field_of_view_degrees": 150
       },
       "brain": "small_a2c",
       "rewards": {
@@ -65,7 +67,16 @@
         "max_population": 96,
         "age_deviation_pct": 10,
         "cooldown_deviation_pct": 10,
-        "mate_radius": 2
+        "mate_radius": 2,
+        "intent_persistence": "safe_movement",
+        "youth_drive": {
+          "rise_steps": 50,
+          "peak_steps": 200,
+          "fall_steps": 400,
+          "birth_reward_multiplier": 2.0,
+          "intent_steps": 15
+        },
+        "intent_steps": 5
       },
       "learning_rate_multiplier": 1.0,
       "mutation": {
@@ -81,6 +92,20 @@
         "drowning_damage": 2,
         "uphill_energy_cost": 1.0,
         "max_climb": 1
+      },
+      "aging": {
+        "enabled": true,
+        "onset_age_steps": 650,
+        "onset_deviation_pct": 20,
+        "health_decay_increment": 0.0002
+      },
+      "competition": {
+        "enabled": true,
+        "damage": 5.0,
+        "energy_cost": 1.0,
+        "food": true,
+        "blocked_path": true,
+        "aggression": true
       }
     },
     "predator": {
@@ -93,7 +118,8 @@
         "rest",
         "attack",
         "swim",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ],
       "body": {
         "initial_energy": 80,
@@ -106,7 +132,8 @@
         "attack_damage": 30,
         "attack_cost": 1,
         "energy_per_kill": 40,
-        "water_vision_bonus": 3
+        "water_vision_bonus": 3,
+        "field_of_view_degrees": 150
       },
       "brain": "small_grpo",
       "rewards": {
@@ -128,7 +155,16 @@
         "max_population": 24,
         "age_deviation_pct": 10,
         "cooldown_deviation_pct": 10,
-        "mate_radius": 2
+        "mate_radius": 3,
+        "intent_persistence": "safe_movement",
+        "youth_drive": {
+          "rise_steps": 50,
+          "peak_steps": 200,
+          "fall_steps": 400,
+          "birth_reward_multiplier": 2.0,
+          "intent_steps": 15
+        },
+        "intent_steps": 5
       },
       "learning_rate_multiplier": 1.25,
       "mutation": {
@@ -144,6 +180,24 @@
         "drowning_damage": 2,
         "uphill_energy_cost": 1.3,
         "max_climb": 1
+      },
+      "aging": {
+        "enabled": true,
+        "onset_age_steps": 900,
+        "onset_deviation_pct": 20,
+        "health_decay_increment": 0.0002
+      },
+      "champion_selection": {
+        "criterion": "lineage",
+        "lineage_qualification": "self_sufficient"
+      },
+      "competition": {
+        "enabled": true,
+        "damage": 5.0,
+        "energy_cost": 1.0,
+        "food": true,
+        "blocked_path": true,
+        "aggression": true
       }
     }
   },
@@ -176,7 +230,8 @@
         "rest",
         "eat",
         "swim",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ]
     },
     "small_grpo": {
@@ -211,7 +266,8 @@
         "rest",
         "attack",
         "swim",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ]
     }
   },

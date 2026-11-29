@@ -42,14 +42,15 @@ placement is enabled.
 
 ## Forward visual field
 
-Set this on each species body to use front-facing vision:
+Fresh runs default to a 150° forward field. Configure each species body explicitly
+to override it:
 
 ```json
-"field_of_view_degrees": 180
+"field_of_view_degrees": 150
 ```
 
-Supported values are **150**, **180** and **360**; omission preserves the original 360°
-view. The 150° option uses a ±75° forward cone. The 180° setting keeps targets in the front half-plane relative to the
+Supported values are **150**, **180** and **360**. Fresh omission resolves to
+150°; exact old checkpoint restores retain 360° when their body omitted the field. The 150° option uses a ±75° forward cone. The 180° setting keeps targets in the front half-plane relative to the
 animal's current heading, including both side boundaries and its own cell.
 Turning changes the field immediately, even without movement. Radius, wall
 occlusion, night-time range and the directional water bonus still constrain
@@ -75,9 +76,9 @@ radar shades the configured sector using the **recorded sample's heading**, whic
 lag the current board. Both follow the viewer theme. Old recordings without the
 setting retain their circular overlay. [Appearance examples](viewer-visual-reference.md#forward-vision).
 
-`land_bridge_collective` enables 180° for both species. The earlier bridge
-presets retain 360°; compare with matching vision settings when attributing a
-learning effect. Existing compatible policy weights can transfer between fields,
+`land_bridge_collective` explicitly keeps 180° for both species as a comparison
+profile; other standard bridge presets now use the fresh 150° default. Compare
+matching vision settings when attributing a learning effect. Existing compatible policy weights can transfer between fields,
 but they must be evaluated under the new perception. The shared consequence
 predictor's saved physical contract includes the species body, so 360° knowledge
 exports are not silently imported into a different 150°/180° body contract.
@@ -244,10 +245,10 @@ to record all scheduled episodes.
 | Current preset | Prey recorded / trunk | Predator recorded / trunk |
 | --- | ---: | ---: |
 | `ppo` | 106 / 106 | 267 / 267 |
-| `seaside_150` (input evidence + auxiliary) | 211 / 211 | 348 / 348 |
-| `seaside_150_v7` (late evidence + auxiliary) | 211 / 107 | 348 / 268 |
+| `seaside_150` (input evidence + auxiliary) | 219 / 219 | 356 / 356 |
+| `seaside_150_v7` (late evidence + auxiliary) | 219 / 107 | 356 / 268 |
 
-These are exact layout widths, not timing or ecological results. All 211/348
+These are exact layout widths, not timing or ecological results. All 219/356
 values remain available in sampled replay diagnostics; only 107/268 enter the
 base network when late adjustment is enabled. Saved brains include the private
 adapter weights; recovery additionally includes its optimizer state. Birth,

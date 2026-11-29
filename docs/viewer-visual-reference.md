@@ -49,7 +49,7 @@ contest and a competition death using the current viewer drawing functions.
 | Large white ring | Selected animal; selection drives the inspector |
 | Cyan ring, plus and BORN | Birth at the child's recorded position |
 | Red ring, cross and KILL | Killed animal's recorded position; hunter gets a gold ring |
-| Amber paired rings and connector, winner / damage label | Optional same-species challenge at the recorded fight locations; distinct from a hunting kill |
+| Amber paired rings and connector, winner / damage label | Configurable same-species challenge at the recorded fight locations; distinct from a hunting kill |
 | Green / amber ring, cross and DIED | Natural death of a resource-eater / prey-eater |
 
 ### Resource and obstacle motion
@@ -103,7 +103,7 @@ files work when they contain the corresponding food-gain events.
 
 ![Food, path and aggression contexts with viewer highlights](assets/diagrams/competition.svg)
 
-The [competition guide](competition.md) explains the opt-in learned action,
+The [competition guide](competition.md) explains the default learned action and per-species opt-out,
 physical eligibility, costs and outcomes. The contest banner names both animals,
 the context and actual damage; markers persist briefly without pausing playback.
 Contest and kill/death labels share a stacked overlay inside the board, leaving
@@ -260,7 +260,7 @@ values. See the linked guide for averaging, sparse-sample and seek semantics.
 
 ![Four current-sight half-fields and sampled inspector radars under 360, 180 and 150 degrees](assets/viewer/forward-vision.svg)
 
-With `species.<name>.body.field_of_view_degrees: 180`, the blue board overlay
+Fresh runs use `species.<name>.body.field_of_view_degrees: 150`. The blue board overlay
 follows the selected animal's **current heading**. The sampled radar shades the
 configured forward sector using its saved input heading. The 150° option
 uses a narrower ±75° cone, shown alongside 180° and 360° in the radars. The viewer overview still displays

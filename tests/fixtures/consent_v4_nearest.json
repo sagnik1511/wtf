@@ -44,7 +44,8 @@
         "movement_cost": 0.1,
         "starvation_damage": 1,
         "bite_size": 4,
-        "energy_per_food_unit": 2
+        "energy_per_food_unit": 2,
+        "field_of_view_degrees": 360
       },
       "brain": "prey_maskable_ppo",
       "rewards": {
@@ -79,6 +80,9 @@
         "probability_per_birth": 0.0001,
         "max_changed_weights": 3,
         "noise_std": 0.005
+      },
+      "competition": {
+        "enabled": false
       }
     },
     "predator": {
@@ -102,7 +106,8 @@
         "starvation_damage": 1,
         "attack_damage": 30,
         "attack_cost": 1,
-        "energy_per_kill": 40
+        "energy_per_kill": 40,
+        "field_of_view_degrees": 360
       },
       "brain": "predator_maskable_ppo",
       "rewards": {
@@ -137,6 +142,9 @@
         "probability_per_birth": 0.0001,
         "max_changed_weights": 3,
         "noise_std": 0.005
+      },
+      "competition": {
+        "enabled": false
       }
     }
   },

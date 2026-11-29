@@ -198,6 +198,11 @@ def summarize(config, frame, previous=None):
             predation_deaths=event["predation"] if consecutive else None,
             starvation_deaths=event["starvation"] if consecutive else None,
             drowning_deaths=event["drowning"] if consecutive else None,
+            **(
+                {"aging_deaths": event["aging"] if consecutive else None}
+                if spec.get("aging", {}).get("enabled", False)
+                else {}
+            ),
             swim_attempts=action["swim"] if consecutive else None,
             reproduction_attempts=action["reproduce"] if consecutive else None,
             mating_failures=(

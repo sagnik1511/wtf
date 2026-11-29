@@ -60,8 +60,9 @@ a useful foraging champion. These are observed records, not validated estimates
 of a model's quality on other worlds. Predators also track a `balanced` champion
 that combines kills with capped survival credit; see the scoring rule below.
 Both diets also archive a `lineage` champion, using successful biological
-generations and founder-family performance. Existing default selectors remain
-unchanged; enable lineage explicitly as described below.
+generations and founder-family performance. Fresh predators select the
+[self-sufficient lineage policy](strong-lineage.md) by default. Other criteria
+and original lineage remain explicit configuration choices.
 
 Champions capture the model at the step the record is set, after that step's
 learning. Dead animals are considered before their controllers are discarded.
@@ -130,6 +131,8 @@ together.
 
 ## Select successful biological lineages
 
+Fresh predators use [self-sufficient lineage](strong-lineage.md), requiring feeding/hunting evidence and productive children. The original generation-first rule below remains available with `lineage_qualification: "legacy"`; captured old checkpoints keep it. Both policies share the existing `lineage` criterion and independent species/sex pools.
+
 Use `--champion` to choose later-run winners without loading starting weights:
 
 ```sh
@@ -155,6 +158,8 @@ The JSON equivalent, inside each species object, is:
 ```
 
 ### Founder membership and family credit
+
+The remaining description in this subsection covers original (`legacy`) lineage.
 
 ![Repeated ancestry produces a set of founder memberships, two separate family ledgers and strongest-family selection](assets/structures/founder-family-membership.svg)
 

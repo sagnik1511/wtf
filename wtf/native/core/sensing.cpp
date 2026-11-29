@@ -7,6 +7,14 @@
 #include <set>
 #include <tuple>
 namespace wtfcore {
+void vision_defaults(Value &config) {
+    for (auto &entry : config["species"].fields()) {
+        auto &body = entry.second["body"];
+        if (!body.contains("field_of_view_degrees"))
+            body["field_of_view_degrees"] = 150;
+    }
+}
+
 namespace {
 constexpr int directions[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 using Point = std::pair<int, int>;

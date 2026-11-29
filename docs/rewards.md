@@ -38,8 +38,8 @@ Existing food, damage-dealt, damage-taken and death coefficients still apply.
 | --- | --- |
 | Energy demand | Living, walking/swim attempts, attack attempts, successful swim/uphill costs, water maintenance and successful reproduction cost × `per_energy_cost` |
 | Failed action | Once per unsuccessful walking (forward/backward/sideways), `swim`, `attack`, `eat` or `reproduce` choice × `failed_action` |
-| Successful birth | `per_offspring` for each parent, minus its energy-demand feedback |
-| Harm/death | Actual damage and death use existing configured penalties, including starvation and drowning |
+| Successful birth | Each parent's `per_offspring` scaled by its [youth drive](lifecycle.md), minus energy-demand feedback |
+| Harm/death | Actual damage and death use existing configured penalties, including starvation, drowning and [per-species aging](physics.md#optional-aging-and-life-cycle) |
 
 Demand is the configured cost before energy is floored at zero. This makes
 exhausting actions costly even when reserves cannot cover them. Reward accounting

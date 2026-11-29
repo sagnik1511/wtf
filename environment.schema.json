@@ -511,8 +511,8 @@
                   "field_of_view_degrees": {
                     "type": "integer",
                     "enum": [150, 180, 360],
-                    "default": 360,
-                    "description": "Visual angular field around heading: 150 is a narrower forward sector, 180 is the front half-plane including sides, and 360 retains circular sight. Applies to targets, mates and witnessed outcomes, not scent or physical action eligibility."
+                    "default": 150,
+                    "description": "Visual angular field around heading: fresh default 150 (\u00b175 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility."
                   }
                 },
                 "required": [
@@ -591,8 +591,8 @@
                   "field_of_view_degrees": {
                     "type": "integer",
                     "enum": [150, 180, 360],
-                    "default": 360,
-                    "description": "Visual angular field around heading: 150 is a narrower forward sector, 180 is the front half-plane including sides, and 360 retains circular sight. Applies to targets, mates and witnessed outcomes, not scent or physical action eligibility."
+                    "default": 150,
+                    "description": "Visual angular field around heading: fresh default 150 (\u00b175 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility."
                   }
                 },
                 "required": [
@@ -651,6 +651,50 @@
                 "minimum": 1,
                 "maximum": 10000000,
                 "description": "Lineage maturity gate; defaults to reproduction.min_age_steps (at least one step)."
+              },
+              "lineage_qualification": {
+                "enum": ["legacy", "self_sufficient"],
+                "description": "Lineage qualification policy: original generation-first ranking or feeding/hunting and productive-offspring evidence. Fresh hunters default to self_sufficient; captured legacy absence retains legacy rules."
+              },
+              "lineage_self_sufficiency": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Species-owned thresholds for self-sufficient lineage selection; changes selection only, not physical reproduction or brain inputs.",
+                "properties": {
+                  "min_energy_gained": {
+                    "type": "number",
+                    "maximum": 1000000000000.0,
+                    "description": "Minimum actual food/prey energy earned during the observed evidence window; defaults to species initial energy.",
+                    "minimum": 1e-6
+                  },
+                  "min_kills": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000,
+                    "description": "Minimum personal kills during the evidence window; defaults to two for hunters and zero for resource eaters."
+                  },
+                  "min_energy_coverage": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 100,
+                    "default": 1.0,
+                    "description": "Minimum earned food energy divided by realized energy debits; one requires full coverage. Does not include unpaid demand during starvation."
+                  },
+                  "min_offspring": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000,
+                    "default": 1,
+                    "description": "Minimum direct children independently meeting the same self-sufficiency standard for full parent qualification."
+                  },
+                  "generation_cap": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000,
+                    "default": 3,
+                    "description": "Maximum generation tie-breaker after productive offspring count; zero ignores generation depth."
+                  }
+                }
               }
             },
             "description": "Default criterion and scoring parameters used to curate this species' champions."
@@ -769,7 +813,8 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 128,
-                "description": "Consent duration including the reproduce step. Rest preserves intent; other actions cancel it. Default 1 retains same-step consent."
+                "description": "Base consent duration including the explicit reproduce step. New experiments use safe-movement persistence and age-scaled youth windows; captured legacy configs retain their original rules.",
+                "default": 5
               },
               "health_threshold": {
                 "type": "number",
@@ -829,6 +874,54 @@
                 "minimum": 0,
                 "maximum": 10000,
                 "description": "Living population cap for this exact species; includes founders and children."
+              },
+              "intent_persistence": {
+                "type": "string",
+                "enum": ["rest_only", "safe_movement"],
+                "default": "safe_movement",
+                "description": "New experiments retain explicitly chosen consent through rest, safe successful dry walking and turning. Unsafe/blocked movement, swimming, acute harm during movement/turns and other actions cancel it. Legacy captured configs without this field retain rest_only."
+              },
+              "youth_drive": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Core early-adult motivation in new experiments: smooth age- and health-scaled successful-birth rewards and consent durations. Does not change policy inputs or force reproduction. Missing legacy captured blocks preserve old rewards/windows.",
+                "properties": {
+                  "rise_steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000,
+                    "default": 50,
+                    "description": "Steps after the central minimum reproduction age over which drive rises linearly from zero to its peak."
+                  },
+                  "peak_steps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000,
+                    "default": 200,
+                    "description": "Steps spent at the age-envelope peak before the smooth decline."
+                  },
+                  "fall_steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000,
+                    "default": 400,
+                    "description": "Steps over which the age envelope declines linearly back to zero; current health further scales drive."
+                  },
+                  "birth_reward_multiplier": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 2,
+                    "description": "Maximum multiplier of each consenting successful parent's per_offspring reward at full youth drive. A value of 1 retains the base reward; no bonus is paid for failed attempts."
+                  },
+                  "intent_steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128,
+                    "default": 15,
+                    "description": "Peak youth consent duration, including the explicit reproduce step. Actual duration interpolates from reproduction.intent_steps; it is granted once, and safe movement does not renew it."
+                  }
+                }
               }
             },
             "required": [
@@ -870,12 +963,12 @@
           "competition": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Optional same-species challenge contests for shared food and occupied paths; disabled unless enabled explicitly.",
+            "description": "Same-species learned challenges; enabled in fresh runs by default. Explicit enabled:false disables contests; captured legacy absence remains disabled.",
             "properties": {
               "enabled": {
                 "type": "boolean",
-                "default": false,
-                "description": "Enable physical contests initiated through the challenge action."
+                "default": true,
+                "description": "Enable learned physical contests. Fresh loaders default to true and add challenge to the action menu; exact legacy restores retain captured behavior."
               },
               "damage": {
                 "type": "number",
@@ -919,6 +1012,42 @@
                 "enum": ["random", "adjacent_pairs"],
                 "default": "random",
                 "description": "Random retains the original seeded placement. Adjacent pairs place same-species opposite-sex founders on neighboring dry cells, respecting spawn zones and walkable slopes. Fails if insufficient disjoint adjacent cells exist."
+              }
+            }
+          },
+          "aging": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or juvenile growth. Legacy captured configs without this block retain their old physics.",
+            "required": [
+              "enabled",
+              "onset_age_steps",
+              "onset_deviation_pct",
+              "health_decay_increment"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "default": true,
+                "description": "Apply age-related health decay independently of feeding, with aging as its own damage/death cause."
+              },
+              "onset_age_steps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000000,
+                "description": "Central age M at which senescence begins. Individual onset is sampled inclusively from max(1, M - round(M*pct/100)) through M + round(M*pct/100)."
+              },
+              "onset_deviation_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Percentage variation around the central onset age, rounded half-up to whole steps. Seed and animal ID determine the private reproducible draw without advancing action, placement or learning RNGs."
+              },
+              "health_decay_increment": {
+                "type": "number",
+                "minimum": 1e-9,
+                "maximum": 1000000,
+                "description": "Positive increase in health damage per senescent step. At elapsed senescent step n (starting at 1), damage is min(current health, n * this increment). There is no configured maximum age or terminal age cutoff."
               }
             }
           }

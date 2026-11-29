@@ -250,6 +250,7 @@ class ActionFeedbackTests(unittest.TestCase):
                         if path.stem
                         in (
                             "ppo",
+                            "life_cycle",
                             "lstm_ppo",
                             "grasslands",
                             "seaside",

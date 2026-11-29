@@ -18,6 +18,7 @@
   "environments/land_bridge_behaviors.json",
   "environments/land_bridge_collective.json",
   "environments/land_bridge_collective_150.json",
+  "environments/life_cycle.json",
   "environments/lstm_ppo.json",
   "environments/mappo.json",
   "environments/maskable_ppo.json",
@@ -41,6 +42,7 @@
   "environments/seaside_150.json",
   "environments/seaside_150_v5.json",
   "environments/seaside_150_v6.json",
+  "environments/seaside_150_v7.json",
   "environments/seaside_social.json",
   "environments/tracking.json",
   "environments/wetlands.json",
@@ -74,6 +76,7 @@
   "viewer/branding/wtf-symbol-motion-light.svg",
   "viewer/collective-history.mjs",
   "viewer/collective-view.mjs",
+  "viewer/compact-observations.mjs",
   "viewer/competition.mjs",
   "viewer/dashboard-stats.mjs",
   "viewer/dashboard.mjs",
@@ -98,7 +101,5 @@
   "viewer/style.css",
   "viewer/terrain.mjs",
   "viewer/theme.mjs",
-  "viewer/tracking.mjs",
-  "viewer/compact-observations.mjs",
-  "environments/seaside_150_v7.json"
+  "viewer/tracking.mjs"
 ]

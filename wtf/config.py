@@ -9,6 +9,7 @@
 
 
 import json
+import copy
 import math
 import re
 from pathlib import Path
@@ -745,6 +746,7 @@ def validate(c):
                 "rewards",
             ),
             optional=(
+                "aging",
                 "reproduction",
                 "initial_brain",
                 "learning_rate_multiplier",
@@ -924,6 +926,8 @@ def validate(c):
                     "survival_steps_per_kill",
                     "max_survival_bonus",
                     "lineage_min_age_steps",
+                    "lineage_qualification",
+                    "lineage_self_sufficiency",
                 ),
             )
             if policy["criterion"] not in (
@@ -954,6 +958,35 @@ def validate(c):
                     10000000,
                     True,
                 )
+            if policy.get("lineage_qualification", "legacy") not in (
+                "legacy",
+                "self_sufficient",
+            ):
+                fail(cp + ".lineage_qualification", "must be legacy or self_sufficient")
+            if "lineage_self_sufficiency" in policy:
+                settings = policy["lineage_self_sufficiency"]
+                sp = cp + ".lineage_self_sufficiency"
+                obj(
+                    settings,
+                    sp,
+                    (),
+                    optional=(
+                        "min_energy_gained",
+                        "min_kills",
+                        "min_energy_coverage",
+                        "min_offspring",
+                        "generation_cap",
+                    ),
+                )
+                for key, lower, upper, integer in (
+                    ("min_energy_gained", 0.000001, 1e12, False),
+                    ("min_kills", 0, 10000000, True),
+                    ("min_energy_coverage", 0.01, 100, False),
+                    ("min_offspring", 1, 10000000, True),
+                    ("generation_cap", 0, 10000000, True),
+                ):
+                    if key in settings:
+                        num(settings[key], sp + "." + key, lower, upper, integer)
         if (
             s.get("initial_brain", {}).get("metric") == "balanced"
             and s["diet"] != "prey"
@@ -1038,6 +1071,29 @@ def validate(c):
             )
         if s["body"]["initial_energy"] > s["body"]["max_energy"]:
             fail(p + ".body.initial_energy", "exceeds maximum")
+        if "aging" in s:
+            aging = s["aging"]
+            ap = p + ".aging"
+            obj(
+                aging,
+                ap,
+                (
+                    "enabled",
+                    "onset_age_steps",
+                    "onset_deviation_pct",
+                    "health_decay_increment",
+                ),
+            )
+            if type(aging["enabled"]) is not bool:
+                fail(ap + ".enabled", "must be boolean")
+            num(aging["onset_age_steps"], ap + ".onset_age_steps", 1, 10000000, True)
+            num(
+                aging["health_decay_increment"],
+                ap + ".health_decay_increment",
+                1e-9,
+                1000000,
+            )
+            num(aging["onset_deviation_pct"], ap + ".onset_deviation_pct", 0, 100)
         if "locomotion" in s:
             fields_m = (
                 "swim_min_health",
@@ -1077,6 +1133,8 @@ def validate(c):
                     "cooldown_deviation_steps",
                     "mate_radius",
                     "intent_steps",
+                    "intent_persistence",
+                    "youth_drive",
                 ),
             )
             if type(r["enabled"]) is not bool:
@@ -1089,6 +1147,40 @@ def validate(c):
             )
             num(r.get("mate_radius", 2), rp + ".mate_radius", 1, 10, True)
             num(r.get("intent_steps", 1), rp + ".intent_steps", 1, 128, True)
+            if r.get("intent_persistence", "rest_only") not in (
+                "rest_only",
+                "safe_movement",
+            ):
+                fail(rp + ".intent_persistence", "must be rest_only or safe_movement")
+            if "youth_drive" in r:
+                youth = r["youth_drive"]
+                yp = rp + ".youth_drive"
+                obj(
+                    youth,
+                    yp,
+                    (),
+                    optional=(
+                        "rise_steps",
+                        "peak_steps",
+                        "fall_steps",
+                        "birth_reward_multiplier",
+                        "intent_steps",
+                    ),
+                )
+                for key, default, low in (
+                    ("rise_steps", 50, 1),
+                    ("peak_steps", 200, 0),
+                    ("fall_steps", 400, 1),
+                ):
+                    num(youth.get(key, default), yp + "." + key, low, 10000000, True)
+                num(
+                    youth.get("birth_reward_multiplier", 2.0),
+                    yp + ".birth_reward_multiplier",
+                    1,
+                    10,
+                )
+                num(youth.get("intent_steps", 15), yp + ".intent_steps", 1, 128, True)
+
             num(r["min_age_steps"], rp + ".min_age_steps", 1, 10000000, True)
             num(r["cooldown_steps"], rp + ".cooldown_steps", 1, 10000000, True)
             for key in ("age_deviation_steps", "cooldown_deviation_steps"):
@@ -1280,6 +1372,24 @@ def validate(c):
     return c
 
 
+def fresh_config(config):
+    """Resolve fresh-run defaults without rewriting captured checkpoint contracts."""
+    # Lifecycle defaults have no world/controller dependencies.
+    # pylint: disable=import-outside-toplevel
+    from wtf.simulation.reproductive_drive import lifecycle_defaults
+    from wtf.experiment.lineage import selection_defaults
+    from wtf.simulation.competition import competition_defaults
+    from wtf.simulation.vision import vision_defaults
+
+    result = copy.deepcopy(config)
+    competition_defaults(result)
+    validate(result)
+    vision_defaults(result)
+    lifecycle_defaults(result)
+    selection_defaults(result)
+    return validate(result)
+
+
 def load(path):
     """Read persisted data and validate its supported contract."""
 
@@ -1294,4 +1404,4 @@ def load(path):
         from wtf.resources import preset_text
 
         text = preset_text(path.as_posix())
-    return validate(json.loads(text))
+    return fresh_config(json.loads(text))

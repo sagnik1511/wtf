@@ -99,6 +99,7 @@ Home = "index.md"
     { "Customization handbook" = "customization.md" },
     { "Environment configuration" = "configuration.md" },
     { Species = "species.md" },
+    { "Life cycle and reproduction" = "lifecycle.md" },
     { "Same-species competition" = "competition.md" },
     { "Geography and maps" = "geography.md" },
     { "Physics and simulation rules" = "physics.md" },
@@ -126,6 +127,7 @@ Home = "index.md"
     { "Escape and consent" = "escape-and-consent.md" },
     { Mutation = "mutation.md" },
     { "Champions and inheritance" = "brain-library.md" },
+    { "Self-sufficient lineage" = "strong-lineage.md" },
     { "Behavior analysis" = "analysis.md" },
     { Evaluation = "evaluation.md" },
 ]

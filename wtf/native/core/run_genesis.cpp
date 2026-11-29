@@ -1,9 +1,13 @@
 #include "run_genesis.hpp"
 #include "champions.hpp"
+#include "competition_defaults.hpp"
 #include "context.hpp"
 #include "controller_genesis.hpp"
 #include "inheritance.hpp"
+#include "lineage_policy.hpp"
 #include "observation_layout.hpp"
+#include "reproductive_drive.hpp"
+#include "sensing.hpp"
 #include "social.hpp"
 #include "world_genesis.hpp"
 #include <set>
@@ -51,15 +55,7 @@ Value selection_policy(const Value &c, const std::string &name,
              {"max_survival_bonus", p.contains("max_survival_bonus")
                                         ? p.at("max_survival_bonus")
                                         : Value(2)}});
-    return object(
-        {{"version", 1},
-         {"family", "founder_descendants"},
-         {"diet", s.at("diet")},
-         {"min_age_steps",
-          p.contains("lineage_min_age_steps")
-              ? p.at("lineage_min_age_steps")
-              : Value(std::max(
-                    1, s.get("reproduction").integer("min_age_steps", 1)))}});
+    return lineage_policy(c, name);
 }
 Value initial_champions(const Value &c, const Value &models) {
     Value entries = Value::object();
@@ -308,11 +304,18 @@ void load_native_model_weights(Value &brain, const Value &model,
     }
 }
 Value start_native_run(Value s) {
-    const auto config = s.at("config");
+    auto config = s.at("config");
     auto mode = s.text("mode", "train");
     if (mode != "train" && mode != "evaluate" && mode != "random")
         throw std::runtime_error("mode must be train, evaluate, or random");
     bool initial = !s.contains("checkpoint_version");
+    if (initial) {
+        competition_defaults(config);
+        vision_defaults(config);
+        lifecycle_defaults(config);
+        selection_defaults(config);
+        s["config"] = config;
+    }
     if (!initial && s.at("checkpoint_version").as_int() != 1)
         throw std::runtime_error("Unsupported checkpoint version");
     if (!initial && s.text("brain_precision", "float64") != "float32")

@@ -108,6 +108,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 
 | Theme-aware preview | Original file / variant |
 | --- | --- |
+| [Aging (SVG)](visual-previews/physics/aging-svg.md) | [aging.svg](assets/physics/aging.svg) |
 | [Currents (SVG)](visual-previews/physics/currents-svg.md) | [currents.svg](assets/physics/currents.svg) |
 | [Drowning (SVG)](visual-previews/physics/drowning-svg.md) | [drowning.svg](assets/physics/drowning.svg) |
 | [Elevation (SVG)](visual-previews/physics/elevation-svg.md) | [elevation.svg](assets/physics/elevation.svg) |
@@ -120,6 +121,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Visibility species (SVG)](visual-previews/physics/visibility-species-svg.md) | [visibility-species.svg](assets/physics/visibility-species.svg) |
 | [Visibility valley (SVG)](visual-previews/physics/visibility-valley-svg.md) | [visibility-valley.svg](assets/physics/visibility-valley.svg) |
 | [Visibility water (SVG)](visual-previews/physics/visibility-water-svg.md) | [visibility-water.svg](assets/physics/visibility-water.svg) |
+| [Youth drive (SVG)](visual-previews/physics/youth-drive-svg.md) | [youth-drive.svg](assets/physics/youth-drive.svg) |
 
 ## Replay, model and checkpoint structures
 
@@ -145,6 +147,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Founder family membership (SVG)](visual-previews/structures/founder-family-membership-svg.md) | [founder-family-membership.svg](assets/structures/founder-family-membership.svg) |
 | [Observation vector layout (SVG)](visual-previews/structures/observation-vector-layout-svg.md) | [observation-vector-layout.svg](assets/structures/observation-vector-layout.svg) |
 | [Package layout (SVG)](visual-previews/structures/package-layout-svg.md) | [package-layout.svg](assets/structures/package-layout.svg) |
+| [Self sufficient lineage (SVG)](visual-previews/structures/self-sufficient-lineage-svg.md) | [self-sufficient-lineage.svg](assets/structures/self-sufficient-lineage.svg) |
 | [Spatial window cache (SVG)](visual-previews/structures/spatial-window-cache-svg.md) | [spatial-window-cache.svg](assets/structures/spatial-window-cache.svg) |
 | [Tracking data flow (SVG)](visual-previews/structures/tracking-data-flow-svg.md) | [tracking-data-flow.svg](assets/structures/tracking-data-flow.svg) |
 

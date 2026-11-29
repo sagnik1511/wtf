@@ -6,12 +6,16 @@
 
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import math
 from pathlib import Path
 from wtf.storage.replay_io import chunk_path, load_chunk
+from wtf.simulation.reproductive_drive import birth_reward
 from wtf.inspection.movement import MovementCounts
+from wtf.inspection.feature_checks import FeatureChecks
+from wtf.inspection.experiment_checks import experiment_checks
+from wtf.simulation.day_night import sunlight, effective_body
 from wtf.simulation.actions import (
     MOVE_ACTIONS,
     WALK_ACTIONS,
@@ -34,9 +38,16 @@ DEFINITIONS = {
     "births_per_1000_agent_steps": "Observed births * 1000 / observed animal-steps.",
     "grpo_zero_variance_fraction": "Sampled new GRPO groups with equal returns / classified new groups. Inherited counters are excluded.",
     "normalized_entropy": "Sampled policy entropy / log(number of actions); 1 is uniform.",
+    "feature_checks": "Configured features are distinct from sampled evidence. Nonzero inputs and conditional predictions do not prove causal use. Physical checks use adjacent frames; sensory checks use saved diagnostics only.",
+    "aging_checked_animal_steps": "Compare recorded aging damage with the captured onset/decay law after other recorded harm; requires the world seed and consecutive frames.",
+    "nominal_mature_fraction": "Animal-time at or above configured central maturity age, not actual eligibility under randomized maturity, cooldown, consent and proximity.",
+    "prediction_conditions": "Average saved action probabilities on sampled states (low energy <=30% capacity); not actions taken or counterfactual model explanations.",
     "observed_optimizer_updates": "Positive diagnostic counter changes within each animal; the first sample establishes an inheritance baseline. A lower bound when samples miss updates before death.",
 }
 LIMITATIONS = [
+    "Summary-only episodes support aggregate outcomes, not reconstructed actions, senses, generations or within-episode feature checks. Model generation is champion promotion ancestry, not body generation.",
+    "Randomized aging onset can dominate lifespan selection. Senescence checks verify recorded physics, not biological realism or learned reproductive fitness.",
+    "Recorded input activity, masks, auxiliary/adapter metrics and conditional probabilities do not prove that a feature caused an action or improved fitness.",
     "Behavior changes in one training run do not establish policy improvement. Compare frozen trained and fresh/random policies on matched held-out world seeds.",
     "Population, age, inheritance and survivor selection affect early/late comparisons.",
     "Per-step behavior uses adjacent recorded frames only. Sampled recordings omit events; missing steps are not interpolated.",
@@ -53,8 +64,16 @@ def ratio(a, b):
 class Statistics:
     """Aggregate observed behavior without loading or changing learning state."""
 
-    def __init__(self, config):
+    # Aggregate counters and the per-tick effective-body cache have independent ownership.
+    # pylint: disable=too-many-instance-attributes
+
+    def __init__(self, config, species=None, seed=None):
         self.config = config
+        self.features = (
+            FeatureChecks(config, species, seed) if species is not None else None
+        )
+        self.body_tick = None
+        self.bodies = {}
         self.counts = Counter()
         self.actions = Counter()
         self.deaths = Counter()
@@ -65,9 +84,20 @@ class Statistics:
         index = animal["y"] * self.config["world"]["width"] + animal["x"]
         self.visited |= 1 << index
 
-    def expose(self, animal):
+    def expose(self, animal, tick=0):
         """Accumulate the observed animal-time exposure."""
-        body = self.config["species"][animal["species"]]["body"]
+        if tick != self.body_tick:
+            self.body_tick = tick
+            self.bodies.clear()
+        name = animal["species"]
+        if name not in self.bodies:
+            self.bodies[name] = effective_body(
+                self.config["species"][name],
+                sunlight(self.config.get("day_night"), tick),
+            )
+        body = self.bodies[name]
+        if self.features is not None:
+            self.features.expose(animal, tick)
         c = self.counts
         c["agent_steps"] += 1
         c["energy_fraction_sum"] += animal["energy"] / body["max_energy"]
@@ -82,7 +112,9 @@ class Statistics:
         """Count an observed action in the appropriate species statistics."""
         self.actions[action] += 1
         spec = self.config["species"][animal["species"]]
-        body = spec["body"]
+        body = self.bodies.get(animal["species"], spec["body"])
+        if self.features is not None:
+            self.features.action(action)
         cost = (
             body["movement_cost"]
             if action in MOVE_ACTIONS
@@ -98,7 +130,7 @@ class Statistics:
             "rewards"
         ].get("failed_action", 0)
 
-    def event(self, event, animal):
+    def event(self, event, animal, parent_reward=None):
         """Accumulate a saved physical or lifecycle event."""
 
         # Keep this ordered phase and its shared state together; splitting it only to
@@ -106,6 +138,8 @@ class Statistics:
         # pylint: disable=too-many-branches
 
         c = self.counts
+        if self.features is not None:
+            self.features.event(event, animal)
         spec = self.config["species"][animal["species"]]
         rewards = spec["rewards"]
         kind, amount = event["kind"], event.get("amount", 0)
@@ -148,9 +182,13 @@ class Statistics:
             c["reproduction_energy"] += cost
             c["offspring_energy"] += spec["body"]["initial_energy"]
             c["reward"] += cost * rewards.get("per_energy_cost", 0)
-            c["reward"] += (2 if event.get("mate", -1) >= 0 else 1) * rewards.get(
-                "per_offspring", 0
+            c["reward"] += (
+                parent_reward
+                if parent_reward is not None
+                else (2 if event.get("mate", -1) >= 0 else 1)
+                * rewards.get("per_offspring", 0)
             )
+
         elif kind == "mutated":
             c["mutations"] += 1
             c["mutated_weights"] += amount
@@ -162,9 +200,11 @@ class Statistics:
             c["reward"] += rewards["death"]
             self.deaths[event.get("cause", "unknown")] += 1
 
-    def diagnostic(self, diagnostic, previous):
+    def diagnostic(self, diagnostic, previous, animal=None, tick=0):
         """Accumulate a saved brain prediction sample."""
         c = self.counts
+        if self.features is not None and animal is not None:
+            self.features.diagnostic(diagnostic, previous, animal, tick)
         c["diagnostic_samples"] += 1
         if (
             "entropy" in diagnostic
@@ -202,6 +242,11 @@ class Statistics:
         actions = sum(a.values())
         capacity = self.config["world"]["width"] * self.config["world"]["height"]
         return dict(
+            **(
+                {"feature_checks": self.features.report()}
+                if self.features is not None
+                else {}
+            ),
             **(
                 {
                     "challenge_attempts": a["challenge"],
@@ -287,7 +332,7 @@ class Statistics:
         )
 
 
-def analyze_run(config, frames, window_steps=250, *, include_movement=True):
+def analyze_run(config, frames, window_steps=250, *, include_movement=True, seed=None):
     """Consume ordered frames once, retaining only the prior frame and summaries."""
 
     # Keep independent numeric/compatibility or benchmark paths explicit to preserve
@@ -306,7 +351,7 @@ def analyze_run(config, frames, window_steps=250, *, include_movement=True):
 
     if type(window_steps) is not int or window_steps < 1:
         raise ValueError("window_steps must be a positive integer")
-    overall = {s: Statistics(config) for s in config["species"]}
+    overall = {s: Statistics(config, s, seed) for s in config["species"]}
     windows, diagnostics = {}, {}
     previous = None
     first_tick = last_tick = 0
@@ -336,7 +381,10 @@ def analyze_run(config, frames, window_steps=250, *, include_movement=True):
         # window_steps from the advertised duration before consuming chunks.
         window_id = max(0, (tick - first_tick - 1) // window_steps)
         if window_id not in windows:
-            windows[window_id] = {s: Statistics(config) for s in overall}
+            if windows:
+                for stat in windows[max(windows)].values():
+                    stat.features.onsets.clear()
+            windows[window_id] = {s: Statistics(config, s, seed) for s in overall}
         window = windows[window_id]
 
         def destinations(species):
@@ -357,9 +405,16 @@ def analyze_run(config, frames, window_steps=250, *, include_movement=True):
                 a["id"]: a
                 for a in previous["animals"]  # pylint: disable=unsubscriptable-object
             }
+            harm = defaultdict(Counter)
+            for event in frame.get("events", []):
+                if event["kind"] == "damage_taken":
+                    harm[event["actor"]][
+                        "aging" if event.get("cause") == "aging" else "other"
+                    ] += event.get("amount", 0)
             for animal in prior.values():
                 for stat in destinations(animal["species"]):
-                    stat.expose(animal)
+                    stat.expose(animal, tick - 1)
+                    stat.features.check_aging(animal, harm[animal["id"]])
             actions = {}
             for i, animal in animals.items():
                 if i in prior:
@@ -408,21 +463,41 @@ def analyze_run(config, frames, window_steps=250, *, include_movement=True):
             for event in frame.get("events", []):
                 animal = prior.get(event["actor"])
                 if animal is not None:
+                    parent_reward = None
+                    if event["kind"] == "born":
+                        ids = [event["actor"]] + (
+                            [event["mate"]] if event.get("mate", -1) >= 0 else []
+                        )
+                        if all(parent in animals for parent in ids):
+                            parent_reward = sum(
+                                birth_reward(
+                                    config["species"][animals[parent]["species"]],
+                                    animals[parent]["age"],
+                                    animals[parent]["health"],
+                                )
+                                for parent in ids
+                            )
                     for stat in destinations(animal["species"]):
-                        stat.event(event, animal)
+                        stat.event(event, animal, parent_reward)
+
         for animal in animals.values():
             for stat in destinations(animal["species"]):
                 stat.position(animal)
+                stat.features.observe(animal)
         for raw_id, diagnostic in frame.get("diagnostics", {}).items():
             animal_id = int(raw_id)
             if animal_id not in animals:
                 continue
             for stat in destinations(animals[animal_id]["species"]):
-                stat.diagnostic(diagnostic, diagnostics.get(animal_id))
+                stat.diagnostic(
+                    diagnostic, diagnostics.get(animal_id), animals[animal_id], tick
+                )
             # Store counters only, not duplicate feature vectors or group data.
             diagnostics[animal_id] = {
                 key: diagnostic.get(key, 0) for key in ("updates", "rollout_updates")
             }
+        for stat in (*overall.values(), *window.values()):
+            stat.features.prune(animals.keys())
         for animal_id in diagnostics.keys() - animals.keys():
             del diagnostics[animal_id]
         previous = frame
@@ -478,7 +553,14 @@ def analyze_run(config, frames, window_steps=250, *, include_movement=True):
     return result
 
 
-def analyze_recording(folder, run=None, window_steps=250, *, include_movement=True):
+def analyze_recording(
+    folder,
+    run=None,
+    window_steps=250,
+    *,
+    include_movement=True,
+    include_artifacts=False,
+):
     """Analyze a saved recording without running or updating its brains."""
 
     # Exact types intentionally reject bool/subclass substitutions in persisted
@@ -488,7 +570,20 @@ def analyze_recording(folder, run=None, window_steps=250, *, include_movement=Tr
     folder = Path(folder)
     playback = folder if (folder / "recording.json").is_file() else folder / "playback"
     playback = playback.resolve()
-    manifest = json.loads((playback / "recording.json").read_text())
+    root = playback.parent if playback.name == "playback" else playback
+    if (playback / "recording.json").is_file():
+        manifest = json.loads((playback / "recording.json").read_text())
+    elif (root / "environment.json").is_file() and (root / "summary.json").is_file():
+        manifest = {
+            "recording_version": 1,
+            "name": root.name,
+            "mode": "unknown",
+            "status": "not_recorded",
+            "config": json.loads((root / "environment.json").read_text()),
+            "runs": [],
+        }
+    else:
+        raise FileNotFoundError("Recording or completed episode summaries not found")
     if manifest.get("recording_version") != 1:
         raise ValueError("Unsupported recording version")
     if type(window_steps) is not int or window_steps < 1:
@@ -496,12 +591,19 @@ def analyze_recording(folder, run=None, window_steps=250, *, include_movement=Tr
     selected = [
         entry for entry in manifest["runs"] if run is None or entry["run"] == run
     ]
-    if not selected or not any(entry["chunk_count"] for entry in selected):
+    context = experiment_checks(
+        root, manifest["config"], manifest, run, include_artifacts=include_artifacts
+    )
+    if (
+        not any(entry["chunk_count"] for entry in selected)
+        and not context["completed_episodes"]
+    ):
         raise FileNotFoundError("Recorded run not found")
     report = {
-        "analysis_version": 1,
+        "analysis_version": 2,
         "recording": manifest["name"],
-        "mode": manifest["mode"],
+        "mode": context["mode"] or manifest["mode"],
+        "experiment": context,
         "definitions": DEFINITIONS,
         "limitations": LIMITATIONS,
         "runs": [],
@@ -526,7 +628,11 @@ def analyze_recording(folder, run=None, window_steps=250, *, include_movement=Tr
                 del chunk
 
         result = analyze_run(
-            manifest["config"], frames(), size, include_movement=include_movement
+            manifest["config"],
+            frames(),
+            size,
+            include_movement=include_movement,
+            seed=entry.get("seed"),
         )
         result.update(run=entry["run"], seed=entry["seed"], complete=entry["complete"])
         report["runs"].append(result)
@@ -544,16 +650,33 @@ def main():
     parser.add_argument(
         "--output", type=Path, help="Default: <recording>/analysis.json"
     )
+    parser.add_argument(
+        "--brief",
+        action="store_true",
+        help="Print episode and feature-check summaries; retain full detail in JSON",
+    )
     args = parser.parse_args()
-    report = analyze_recording(args.recording, args.run, args.window_steps)
+    report = analyze_recording(
+        args.recording, args.run, args.window_steps, include_artifacts=True
+    )
     output = args.output or args.recording / "analysis.json"
     output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    context = report["experiment"]
+    print(
+        f"Completed episode summaries: {context['completed_episodes'] if context['summary_available'] else 'unavailable'} · recorded episodes: {len(context['recorded_episodes'])}"
+    )
     for run in report["runs"]:
         print(
             f"Run {run['run']} · steps {run['first_tick']}–{run['last_tick']} · observed coverage {run['coverage']['step_fraction']}"
         )
         for species, stats in run["species"].items():
-            print(species, json.dumps(stats, allow_nan=False))
+            if args.brief:
+                checks = stats["feature_checks"]
+                print(
+                    f"  {species}: births={stats['births']}, deaths={stats['deaths']}, body generation={checks['lifecycle']['maximum_body_generation']}, aging mismatches={checks['aging']['mismatched_animal_steps']}/{checks['aging']['checked_animal_steps']}"
+                )
+            else:
+                print(species, json.dumps(stats, allow_nan=False))
     print(f"Analysis: {output.resolve()}")
 
 

@@ -414,7 +414,7 @@ export function compactPolicyVisual({
     };
   const layout = compactLayout(template),
     features = Array(layout.width).fill(0);
-  assert.equal(layout.width, 211);
+  assert.equal(layout.width, 219);
   assert.equal(layout.physical, 107);
   features[0] = 0.35;
   features[1] = 0.8;
@@ -461,7 +461,7 @@ export function compactPolicyVisual({
     'Controlled viewer specimen · authored values, not learned outcomes or benchmark results',
     940,
     box(28, 95, 545, 810) +
-      text(48, 132, 'One saved observation: 211 values', 23) +
+      text(48, 132, `One saved observation: ${layout.width} values`, 23) +
       lines(
         48,
         169,
@@ -469,8 +469,8 @@ export function compactPolicyVisual({
           'Physical input trunk: 107 values',
           '61 core + 42 movement summary + 4 blended scent',
           '',
-          'Side-channel evidence: 104 values',
-          '24 local + 40 general + 40 context',
+          `Side-channel evidence: ${layout.width - layout.physical} values`,
+          `24 local + ${4 * spec.allowed_actions.length} general + ${4 * spec.allowed_actions.length} context`,
           'Recorded with each sample; excluded from trunk weights.',
         ],
         16,

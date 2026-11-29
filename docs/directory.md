@@ -63,6 +63,7 @@ narrow screens. The top tabs open the same section pages.
 | [Customization handbook](customization.md) | Choose JSON, CLI, viewer preferences or source extensions for a change. |
 | [Environment configuration](configuration.md) | World/species settings, action sets and reproduction controls. |
 | [Same-species competition](competition.md) | Optional challenge action, food priority, displacement and rewards. |
+| [Life cycle and reproduction](lifecycle.md) | Per-species aging, youth drive, persistent consent and legacy compatibility. |
 | [Species](species.md) | Add named species and configure body, brain and sex colors. |
 | [Geography and maps](geography.md) | Map presets, editable geography, currents and terrain playback clips. |
 | [Movement and visibility](physics.md) | Interactive explorer and illustrated movement, swimming, sight and mating cases. |
@@ -176,3 +177,5 @@ for saved artifacts or deliberate historical comparisons.
 | [Earlier mating inputs](archive/mating-inputs-v3.md) | V3 blocks and earlier meandering setup. |
 | [Earlier feedback audit](archive/feedback-audit.md) | Original audit scope and checks. |
 | [Published installation snapshot](archive/published-installation.md) | Tested older package instructions, separate from current source. |
+
+- [Self-sufficient lineage](strong-lineage.md): predator-default champion qualification, productive offspring, fallback and legacy configuration.

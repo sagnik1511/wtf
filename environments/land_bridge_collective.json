@@ -71,7 +71,15 @@
         "age_deviation_pct": 10,
         "cooldown_deviation_pct": 10,
         "mate_radius": 2,
-        "intent_steps": 5
+        "intent_steps": 5,
+        "intent_persistence": "safe_movement",
+        "youth_drive": {
+          "rise_steps": 50,
+          "peak_steps": 200,
+          "fall_steps": 400,
+          "birth_reward_multiplier": 2.0,
+          "intent_steps": 15
+        }
       },
       "learning_rate_multiplier": 1.0,
       "champion_selection": {
@@ -103,6 +111,12 @@
         "food": true,
         "blocked_path": true,
         "aggression": true
+      },
+      "aging": {
+        "enabled": true,
+        "onset_age_steps": 650,
+        "onset_deviation_pct": 20,
+        "health_decay_increment": 0.0002
       }
     },
     "predator": {
@@ -153,11 +167,20 @@
         "age_deviation_pct": 10,
         "cooldown_deviation_pct": 10,
         "mate_radius": 3,
-        "intent_steps": 5
+        "intent_steps": 5,
+        "intent_persistence": "safe_movement",
+        "youth_drive": {
+          "rise_steps": 50,
+          "peak_steps": 200,
+          "fall_steps": 400,
+          "birth_reward_multiplier": 2.0,
+          "intent_steps": 15
+        }
       },
       "learning_rate_multiplier": 1.25,
       "champion_selection": {
-        "criterion": "lifespan"
+        "criterion": "lineage",
+        "lineage_qualification": "self_sufficient"
       },
       "mutation": {
         "enabled": true,
@@ -185,6 +208,12 @@
         "food": true,
         "blocked_path": true,
         "aggression": true
+      },
+      "aging": {
+        "enabled": true,
+        "onset_age_steps": 900,
+        "onset_deviation_pct": 20,
+        "health_decay_increment": 0.0002
       }
     }
   },

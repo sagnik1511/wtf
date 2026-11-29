@@ -12,7 +12,7 @@ import os
 import random
 import secrets
 
-from wtf.config import validate
+from wtf.config import fresh_config
 from wtf.experiment.runner import Experiment
 from wtf.learning.ppo import MLP, PPOBrain
 from wtf.simulation.world import World
@@ -40,7 +40,10 @@ def _engine_module():
         "observations",
         "snapshot",
     )
-    if any(not hasattr(engine, name) for name in required):
+    if (
+        any(not hasattr(engine, name) for name in required)
+        or getattr(engine, "lifecycle_version", 0) < 4
+    ):
         raise RuntimeError(
             "The installed standalone C++ engine is outdated; rebuild it with "
             "`.venv/bin/python -m work.build_native_engine`."
@@ -308,7 +311,7 @@ class NativeExperiment:
         # pylint: disable=import-outside-toplevel
         from wtf.storage.library import load_initial_models
 
-        validated = copy.deepcopy(validate(config))
+        validated = fresh_config(config)
         _validate_mode(mode)
         if not isinstance(freeze_evaluation_brains, bool) or (
             freeze_evaluation_brains and mode != "evaluate"

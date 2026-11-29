@@ -9,6 +9,8 @@ class Champions {
     void add_node(int id, const Value &node, const Value &previous,
                   bool is_new);
     void observe_lineage(const Value::Array &animals);
+    void observe_feeding(const Value &animal, Value &node,
+                         const Value &previous);
     std::pair<Value, Value> lineage_rank(const Value &animal,
                                          bool metadata) const;
 

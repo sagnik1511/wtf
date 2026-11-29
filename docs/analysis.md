@@ -14,7 +14,7 @@ when a run is opened in the viewer. Existing recordings work immediately.
 To save a reusable JSON report (all runs by default):
 
 ```sh
-.venv/bin/python -m wtf.inspection.analyze results/EXPERIMENT
+.venv/bin/python -m wtf.inspection.analyze results/EXPERIMENT --brief
 .venv/bin/python -m wtf.inspection.analyze results/EXPERIMENT --run 1 --window-steps 250
 ```
 
@@ -59,6 +59,71 @@ prove useful learning. To establish improvement, freeze policies and compare
 trained, fresh and random controls across matched held-out seeds, reporting
 results separately for each species.
 
+
+## Pipeline feature checks
+
+Report version 2 retains the previous behavior fields and adds experiment-wide
+context plus `species.NAME.feature_checks`, both overall and in time windows.
+The analyzer streams one replay chunk at a time. It never restores a checkpoint,
+loads neural weights, creates an environment or runs inference.
+
+```text
+Captured configuration + run summaries + champion indexes + file sizes
+  └─ experiment: coverage, episode trends, promotion provenance, artifact footprint
+Saved adjacent world frames + events
+  └─ species checks: age/health, generations, harm, mating, sunlight, movement
+Saved diagnostic samples
+  └─ input availability, conditional predictions, masks, auxiliary/adapter/XAI evidence
+```
+
+| Check | Recorded evidence | Interpretation boundary |
+| --- | --- | --- |
+| Configuration | Actual captured species, learner, V1–V7 layout, top-k, view angle and optional feature settings | Configured is different from observed or useful |
+| Aging | Damage by cause; senescent animal-time; aging loss compared with the configured private onset and increment after other harm | Requires seed and adjacent frames; no missing events are interpolated; verifies software physics, not biological realism |
+| Life cycle | Captured youth/persistence settings, mean youth drive, sex/generation animal-time, maximum body generation, founder/descendant death causes, nominal maturity and mating-health fractions | Newborns on the final frame count toward maximum generation but add no animal-time; survivors are censored |
+| Reproduction | Existing attempt/failure reasons, successful parent choices and birth rates | Central maturity age is not randomized readiness, cooldown, energy, proximity or mutual consent; intent windows prevent a simple attempts-to-birth conversion |
+| Sensory inputs | Expected versus recorded input width, finite values, sampled nonzero movement/scent/witness/general/context blocks and available confidence | Nonzero input activity is not causal reliance; absent diagnostics remain unavailable; V6 memberships are not decoded as raw numerical confidences |
+| Conditional predictions | Mean complete saved action-probability vectors for low energy, visible predators, mating/attack opportunities and senescence | Sampled predictions on post-step states, not the probabilities used for the preceding action; opportunity/threat flags require a supported recorded layout |
+| Policy masks | Probability mass on actions marked invalid in the saved mask; invalid/incomplete probability-vector counts | No mask is reconstructed from an omniscient world; ordinary PPO remains unmasked; Q-values are not treated as probabilities |
+| Auxiliary/late heads and XAI | Numeric latest-update metric samples, recorded logit adjustment activity and hidden-layer sample counts | Repeated unchanged update counters do not add training-metric samples; weights are never loaded; these measurements do not establish fitness improvement |
+| Environment | Day/night animal-time, choices and outcomes; actual movement-block reasons, swim/drift/terrain-energy and contest events | Sunlight bins describe saved-time exposure and changing populations; a missing legacy block reason stays unspecified |
+
+Low energy means at most 30% of the species energy capacity. Visible predators
+are labelled `visible_threat` for resource eaters and `visible_hunter` for
+hunters; another hunter is not automatically treated as a threat. Day/night uses
+`night` for zero sunlight, `low_light` for positive sunlight below 0.5, and
+`bright` otherwise. Physical-cost/reward reconstruction uses effective circadian
+living/movement costs at the action's starting tick. This corrects analysis for
+day/night environments without changing simulation or playback.
+
+The root `experiment` section reads all completed `summary.json` episodes,
+including those omitted by recording profiles or `record_last_episodes`. Its
+early/late comparison uses the first/last `min(10, max(1, completed // 3))`
+episodes. Birth rates pool available animal-time from summary lifespans and
+censored survivors; if an episode lacks these records, the pooled rate is
+unavailable. Recorded detailed behavior remains under `runs`; summary-only
+episodes have no invented replay results. `--run N` restricts both scopes.
+Artifact sizes remain experiment-wide even with `--run`, because checkpoint and
+model pools can be shared. A completed training-only experiment can therefore
+be analyzed without replay.
+`summary_available` distinguishes a missing legacy summary from an empty one;
+when missing, `completed_episodes` is null. Missing outcome dictionaries or
+missing species population keys remain null; a present empty cumulative births,
+kills or deaths dictionary records zero events.
+
+Champion indexes report strict promotion events and source body generation
+separately from model generation. A long-lived founder can win because its
+randomized decline started later; lifespan rank alone does not demonstrate
+reproductive fitness or stronger learned avoidance. Artifact footprints use
+compressed stored file sizes, not RAM or decoded size. The CLI includes these
+sizes; direct API calls opt in with `include_artifacts=True`. The default API
+report stays invariant under lossless replay recompression. Existing `analysis*`
+reports are excluded. Scanning indexes and file sizes does not decompress model
+or checkpoint blobs. Older missing metadata stays unavailable.
+
+`--brief` prints a compact terminal summary; `analysis.json` retains the detailed
+checks and denominators. Existing viewer/API behavior fields remain usable;
+extra audit detail is available in JSON without adding new viewer controls.
 
 ## From recorded behavior to an assessment
 

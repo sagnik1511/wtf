@@ -3,24 +3,28 @@
 [Configuration](configuration.md) · [Observations](observations.md) · [Rewards](rewards.md)
 
 Mating is a learned decision subject to physical eligibility and mutual consent.
-An optional intent window allows nearby animals to coordinate choices across
-steps while resting; it does not create automatic or asexual reproduction.
+Common per-species intent windows let animals coordinate choices across steps
+while resting, turning or moving safely. [Youth drive](lifecycle.md) scales the
+window and successful-parent reward. Reproduction remains explicitly chosen.
 
 ## Consent state
 
 ![Consent state and physical gates](assets/diagrams/mating-intent.svg)
 
-Set `species.NAME.reproduction.intent_steps` to an integer from 1 to 128.
-Omitting it is equivalent to 1: both parents must choose `reproduce` in the same
-step. Use the effective environment configuration to determine the duration.
+Fresh experiments default to base `intent_steps: 5`,
+`intent_persistence: "safe_movement"` and a youth peak of 15 steps. Each species
+can override these values; see the [complete lifecycle configuration](lifecycle.md).
+An eligible explicit `reproduce` choice grants a duration based on current age
+and health. Repeating that choice refreshes it. Rest, safe successful dry walking
+and turning preserve its deadline without renewing it. Blocked movement, water
+movement, eating, attacking and challenging cancel it. Acute harm/forced river
+movement interrupts turning/walking consent. Physical ineligibility clears intent.
 
-For `intent_steps: 5`, choosing `reproduce` while personally eligible grants
-consent for the current step and the next four steps. Repeating that choice refreshes the window.
-`rest` preserves it; turning, moving, swimming, eating or attacking cancels it,
-even if the attempted action fails. Expired intent cannot produce a birth.
-Self ineligibility clears intent, so recovery would require a new choice.
-Resting alone never grants consent. A parent that previously consented can mate
-when the other parent chooses reproduction later within the window.
+No action other than `reproduce` creates consent. Expired intent cannot produce a
+birth; another parent must independently consent within the window. Explicit
+`rest_only` and legacy captured configurations retain the historical cancellation
+rules. Legacy omitted duration means one-step consent; fresh omitted duration
+resolves to five. Existing weight signatures and observation widths are unchanged.
 
 Both parents must still be alive, same-species/opposite-sex, mature, off cooldown,
 healthy, sufficiently energized, on dry cells, within radius, and connected by
@@ -30,8 +34,9 @@ A birth consumes both intents, debits energy from both parents and starts both
 cooldowns. Children begin without consent and mix both parents' weights with
 the existing fresh training-state and rare mutation rules.
 
-Successful parents receive the ordinary birth reward and energy-cost feedback
-on the step of birth, including a parent currently resting. A failed explicit
+Successful parents receive their own youth-scaled birth reward and ordinary
+energy-cost feedback on the birth step, including a parent currently resting,
+turning or walking safely. A failed explicit
 `reproduce` choice retains the configured failed-action penalty, including while
 awaiting consent. Waiting with `rest` has its ordinary living cost. There is no
 new penalty, proximity bonus, free birth or distant-mating exception.
@@ -61,7 +66,7 @@ telemetry retain counts by cause. They do not change the reward formula.
 
 Personal gates take priority, followed by population capacity and candidate
 checks. This is one diagnostic reason per explicit attempt, not an exhaustive
-list of all failed predicates. Resting animals with pending intent do not emit
+list of all failed predicates. Animals carrying pending intent without a new reproduce choice do not emit
 additional attempt failures. Sampled recordings can omit events between saved
 frames; record every step for complete failure counts. Before/after-birth state
 can change which candidate reason is reported under contention.

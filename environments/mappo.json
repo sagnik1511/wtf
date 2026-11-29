@@ -30,7 +30,8 @@
         "turn_right",
         "rest",
         "eat",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ],
       "body": {
         "initial_energy": 60,
@@ -41,7 +42,8 @@
         "movement_cost": 0.15,
         "starvation_damage": 1,
         "bite_size": 4,
-        "energy_per_food_unit": 2
+        "energy_per_food_unit": 2,
+        "field_of_view_degrees": 150
       },
       "brain": "prey_mappo",
       "rewards": {
@@ -63,7 +65,16 @@
         "max_population": 96,
         "age_deviation_pct": 10,
         "cooldown_deviation_pct": 10,
-        "mate_radius": 2
+        "mate_radius": 2,
+        "intent_persistence": "safe_movement",
+        "youth_drive": {
+          "rise_steps": 50,
+          "peak_steps": 200,
+          "fall_steps": 400,
+          "birth_reward_multiplier": 2.0,
+          "intent_steps": 15
+        },
+        "intent_steps": 5
       },
       "learning_rate_multiplier": 1.0,
       "champion_selection": {
@@ -74,6 +85,20 @@
         "probability_per_birth": 0.0001,
         "max_changed_weights": 3,
         "noise_std": 0.005
+      },
+      "aging": {
+        "enabled": true,
+        "onset_age_steps": 650,
+        "onset_deviation_pct": 20,
+        "health_decay_increment": 0.0002
+      },
+      "competition": {
+        "enabled": true,
+        "damage": 5.0,
+        "energy_cost": 1.0,
+        "food": true,
+        "blocked_path": true,
+        "aggression": true
       }
     },
     "predator": {
@@ -85,7 +110,8 @@
         "turn_right",
         "rest",
         "attack",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ],
       "body": {
         "initial_energy": 80,
@@ -97,7 +123,8 @@
         "starvation_damage": 1,
         "attack_damage": 30,
         "attack_cost": 1,
-        "energy_per_kill": 40
+        "energy_per_kill": 40,
+        "field_of_view_degrees": 150
       },
       "brain": "predator_mappo",
       "rewards": {
@@ -119,17 +146,41 @@
         "max_population": 24,
         "age_deviation_pct": 10,
         "cooldown_deviation_pct": 10,
-        "mate_radius": 2
+        "mate_radius": 3,
+        "intent_persistence": "safe_movement",
+        "youth_drive": {
+          "rise_steps": 50,
+          "peak_steps": 200,
+          "fall_steps": 400,
+          "birth_reward_multiplier": 2.0,
+          "intent_steps": 15
+        },
+        "intent_steps": 5
       },
       "learning_rate_multiplier": 1.25,
       "champion_selection": {
-        "criterion": "lifespan"
+        "criterion": "lineage",
+        "lineage_qualification": "self_sufficient"
       },
       "mutation": {
         "enabled": true,
         "probability_per_birth": 0.0001,
         "max_changed_weights": 3,
         "noise_std": 0.005
+      },
+      "aging": {
+        "enabled": true,
+        "onset_age_steps": 900,
+        "onset_deviation_pct": 20,
+        "health_decay_increment": 0.0002
+      },
+      "competition": {
+        "enabled": true,
+        "damage": 5.0,
+        "energy_cost": 1.0,
+        "food": true,
+        "blocked_path": true,
+        "aggression": true
       }
     }
   },
@@ -166,7 +217,8 @@
         "turn_right",
         "rest",
         "eat",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ]
     },
     "predator_mappo": {
@@ -201,7 +253,8 @@
         "turn_right",
         "rest",
         "attack",
-        "reproduce"
+        "reproduce",
+        "challenge"
       ]
     }
   },

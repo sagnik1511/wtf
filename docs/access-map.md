@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **343 public documentation pages**, **128 visual files**
+Coverage: **349 public documentation pages**, **131 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -44,7 +44,7 @@ and **8 identical viewer branding copies**.
 | [Checkpoint storage, restoration and runtime access](checkpoint-data-structures.md) | [Home](index.md) → [checkpoint structures](checkpoint-data-structures.md) |
 | [Command and override reference](command-reference.md) | [Home](index.md) → [command reference](command-reference.md) |
 | [Package and saved-artifact compatibility](compatibility.md) | [Home](index.md) → [Artifact and runtime compatibility](compatibility.md) |
-| [Optional same-species competition](competition.md) | [Home](index.md) → [Same-species competition](competition.md) |
+| [Same-species competition](competition.md) | [Home](index.md) → [Same-species competition](competition.md) |
 | [Configuration field reference](configuration-reference.md) | [Home](index.md) → [All configuration fields](configuration-reference.md) |
 | [Environment configuration and reproduction](configuration.md) | [Home](index.md) → [environment configuration](configuration.md) |
 | [Development](contributing/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Architecture, extensions and checks](contributing/index.md) |
@@ -71,6 +71,7 @@ and **8 identical viewer branding copies**.
 | [Learning and behavior](learning/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Inputs, learners, feedback and inheritance](learning/index.md) |
 | [Personal movement memory and blended scent](learning/memory-and-scent.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Personal memory and scent](learning/memory-and-scent.md) |
 | [V7 observations: layout and examples](learning/v7-observations.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [V7 layout and examples](learning/v7-observations.md) |
+| [Life cycle, youth drive and mating intent](lifecycle.md) | [Home](index.md) → [Life cycle and reproduction](lifecycle.md) |
 | [Linux and Ubuntu setup](linux.md) | [Home](index.md) → [Linux/Ubuntu setup](linux.md) |
 | [Mating intent and proximal reproduction](mating-intent.md) | [Home](index.md) → [mating intent](mating-intent.md) |
 | [Mating readiness and guarded inheritance](mating-observations.md) | [Home](index.md) → [mating observations](mating-observations.md) |
@@ -94,6 +95,7 @@ and **8 identical viewer branding copies**.
 | [Collective observations and consequence learning](social-learning.md) | [Home](index.md) → [Collective learning](social-learning.md) |
 | [Source call and caller graphs](source-graphs.md) | [Home](index.md) → [Source graphs and browser](source-graphs.md) |
 | [Adding prey and predator species](species.md) | [Home](index.md) → [species](species.md) |
+| [Self-sufficient lineage selection](strong-lineage.md) | [Home](index.md) → [self-sufficient lineage selection](strong-lineage.md) |
 | [Visual movement memory and scent trails](tracking.md) | [Home](index.md) → [Tracking senses](tracking.md) |
 | [GRPO trials and independent actor batches](training-workflow-performance.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [GRPO trials and actor batches](training-workflow-performance.md) |
 | [Complete experiment tutorial](tutorial.md) | [Home](index.md) → [Complete tutorial](tutorial.md) |
@@ -182,6 +184,7 @@ and **8 identical viewer branding copies**.
 | [Wetlands (SVG)](visual-previews/geography/wetlands-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Wetlands (SVG)](visual-previews/geography/wetlands-svg.md) |
 | [Github banner (PNG)](visual-previews/github-banner-png.md) | [Home](index.md) → [All visuals](visuals.md) → [Github banner (PNG)](visual-previews/github-banner-png.md) |
 | [Inspector example (SVG)](visual-previews/inspector/inspector-example-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Inspector example (SVG)](visual-previews/inspector/inspector-example-svg.md) |
+| [Aging (SVG)](visual-previews/physics/aging-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Aging (SVG)](visual-previews/physics/aging-svg.md) |
 | [Currents (SVG)](visual-previews/physics/currents-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Currents (SVG)](visual-previews/physics/currents-svg.md) |
 | [Drowning (SVG)](visual-previews/physics/drowning-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Drowning (SVG)](visual-previews/physics/drowning-svg.md) |
 | [Elevation (SVG)](visual-previews/physics/elevation-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Elevation (SVG)](visual-previews/physics/elevation-svg.md) |
@@ -194,6 +197,7 @@ and **8 identical viewer branding copies**.
 | [Visibility species (SVG)](visual-previews/physics/visibility-species-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Visibility species (SVG)](visual-previews/physics/visibility-species-svg.md) |
 | [Visibility valley (SVG)](visual-previews/physics/visibility-valley-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Visibility valley (SVG)](visual-previews/physics/visibility-valley-svg.md) |
 | [Visibility water (SVG)](visual-previews/physics/visibility-water-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Visibility water (SVG)](visual-previews/physics/visibility-water-svg.md) |
+| [Youth drive (SVG)](visual-previews/physics/youth-drive-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Youth drive (SVG)](visual-previews/physics/youth-drive-svg.md) |
 | [Artifact retention (SVG)](visual-previews/storage/artifact-retention-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Artifact retention (SVG)](visual-previews/storage/artifact-retention-svg.md) |
 | [Binary chunk layout (SVG)](visual-previews/storage/binary-chunk-layout-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Binary chunk layout (SVG)](visual-previews/storage/binary-chunk-layout-svg.md) |
 | [Checkpoint controller state (SVG)](visual-previews/storage/checkpoint-controller-state-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Checkpoint controller state (SVG)](visual-previews/storage/checkpoint-controller-state-svg.md) |
@@ -209,6 +213,7 @@ and **8 identical viewer branding copies**.
 | [Founder family membership (SVG)](visual-previews/structures/founder-family-membership-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Founder family membership (SVG)](visual-previews/structures/founder-family-membership-svg.md) |
 | [Observation vector layout (SVG)](visual-previews/structures/observation-vector-layout-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation vector layout (SVG)](visual-previews/structures/observation-vector-layout-svg.md) |
 | [Package layout (SVG)](visual-previews/structures/package-layout-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Package layout (SVG)](visual-previews/structures/package-layout-svg.md) |
+| [Self sufficient lineage (SVG)](visual-previews/structures/self-sufficient-lineage-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Self sufficient lineage (SVG)](visual-previews/structures/self-sufficient-lineage-svg.md) |
 | [Spatial window cache (SVG)](visual-previews/structures/spatial-window-cache-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Spatial window cache (SVG)](visual-previews/structures/spatial-window-cache-svg.md) |
 | [Tracking data flow (SVG)](visual-previews/structures/tracking-data-flow-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Tracking data flow (SVG)](visual-previews/structures/tracking-data-flow-svg.md) |
 | [Animation animal brain (SVG)](visual-previews/viewer/animation-animal-brain-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Animation animal brain (SVG)](visual-previews/viewer/animation-animal-brain-svg.md) |
@@ -356,6 +361,7 @@ and **8 identical viewer branding copies**.
 | [0.0.3.3 Compact data flow and native auxiliary batching](releases/0.0.3.3.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.3](releases/0.0.3.3.md) |
 | [0.0.3.4 V7 sensory defaults across maintained presets](releases/0.0.3.4.md) | [Home](index.md) → [release records](releases/README.md) → [0.0.3.4](releases/0.0.3.4.md) |
 | [0.1.0.0 Native C++ core and Python queries](releases/0.1.0.0.md) | [Home](index.md) → [Native episode engine](native-engine.md) → [release notes](releases/0.1.0.0.md) |
+| [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.1](releases/0.1.0.1.md) |
 | [Release and commit rollout hub](releases/README.md) | [Home](index.md) → [release records](releases/README.md) |
 | [X.X.X.X Descriptive rollout title](releases/TEMPLATE.md) | [Home](index.md) → [Development](development.md) → [release template](releases/TEMPLATE.md) |
 
@@ -456,6 +462,7 @@ and **8 identical viewer branding copies**.
 
 | Visual file | Click sequence from Home |
 | --- | --- |
+| `assets/physics/aging.svg` | [Home](index.md) → [All visuals](visuals.md) → [aging.svg](assets/physics/aging.svg) |
 | `assets/physics/currents.svg` | [Home](index.md) → [All visuals](visuals.md) → [currents.svg](assets/physics/currents.svg) |
 | `assets/physics/drowning.svg` | [Home](index.md) → [All visuals](visuals.md) → [drowning.svg](assets/physics/drowning.svg) |
 | `assets/physics/elevation.svg` | [Home](index.md) → [All visuals](visuals.md) → [elevation.svg](assets/physics/elevation.svg) |
@@ -468,6 +475,7 @@ and **8 identical viewer branding copies**.
 | `assets/physics/visibility-species.svg` | [Home](index.md) → [All visuals](visuals.md) → [visibility-species.svg](assets/physics/visibility-species.svg) |
 | `assets/physics/visibility-valley.svg` | [Home](index.md) → [All visuals](visuals.md) → [visibility-valley.svg](assets/physics/visibility-valley.svg) |
 | `assets/physics/visibility-water.svg` | [Home](index.md) → [All visuals](visuals.md) → [visibility-water.svg](assets/physics/visibility-water.svg) |
+| `assets/physics/youth-drive.svg` | [Home](index.md) → [All visuals](visuals.md) → [youth-drive.svg](assets/physics/youth-drive.svg) |
 
 ## Replay, model and checkpoint structures
 
@@ -493,6 +501,7 @@ and **8 identical viewer branding copies**.
 | `assets/structures/founder-family-membership.svg` | [Home](index.md) → [All visuals](visuals.md) → [founder-family-membership.svg](assets/structures/founder-family-membership.svg) |
 | `assets/structures/observation-vector-layout.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-vector-layout.svg](assets/structures/observation-vector-layout.svg) |
 | `assets/structures/package-layout.svg` | [Home](index.md) → [All visuals](visuals.md) → [package-layout.svg](assets/structures/package-layout.svg) |
+| `assets/structures/self-sufficient-lineage.svg` | [Home](index.md) → [All visuals](visuals.md) → [self-sufficient-lineage.svg](assets/structures/self-sufficient-lineage.svg) |
 | `assets/structures/spatial-window-cache.svg` | [Home](index.md) → [All visuals](visuals.md) → [spatial-window-cache.svg](assets/structures/spatial-window-cache.svg) |
 | `assets/structures/tracking-data-flow.svg` | [Home](index.md) → [All visuals](visuals.md) → [tracking-data-flow.svg](assets/structures/tracking-data-flow.svg) |
 

@@ -28,6 +28,11 @@ from wtf.simulation.social import SocialState, enabled as social_enabled
 from wtf.simulation.geography import Geography, resolve_map
 from wtf.simulation.placement import place_adjacent_pairs
 from wtf.simulation.day_night import sunlight, effective_body
+from wtf.simulation.reproductive_drive import (
+    birth_reward,
+    intent_duration,
+)
+from wtf.simulation.aging import create_aging
 
 
 VISIBILITY_CACHE_LIMIT = 2048
@@ -139,7 +144,7 @@ class World:
 
         # Keep this ordered phase and its shared state together; splitting it only to
         # meet a count obscures the contract.
-        # pylint: disable=too-many-locals
+        # pylint: disable=too-many-locals,too-many-statements
         # Keep imports lazy so optional tools and training dependencies load only on
         # this path.
         # pylint: disable=import-outside-toplevel
@@ -149,6 +154,7 @@ class World:
             self.config["terrain"] = resolve_map(self.config["terrain"])
         config = self.config
         self.seed = seed
+        self._aging = create_aging(config, seed)
         self.tick = 0
         self.rng = random.Random(seed ^ 0x12345678)
         layout = random.Random(seed)
@@ -1176,8 +1182,13 @@ class World:
                     events.append(
                         Event("damage_taken", i, amount=damage, cause="starvation")
                     )
+        aged = (
+            self._aging.apply(self, events, Event) if self._aging is not None else set()
+        )
         dead = {i for i, a in self.animals.items() if a.health <= 0}
         for i in sorted(dead):
+            if self._aging is not None:
+                self._aging.discard(i)
             a = self.animals[i]
             cause = (
                 "predation"
@@ -1185,7 +1196,11 @@ class World:
                 else (
                     "competition"
                     if i in competition_deaths
-                    else "drowning" if i in drowned else "starvation"
+                    else (
+                        "drowning"
+                        if i in drowned
+                        else "aging" if i in aged else "starvation"
+                    )
                 )
             )
             events.append(
@@ -1194,7 +1209,9 @@ class World:
                     i,
                     cause=cause,
                     position=(
-                        list(a.position) if self.geography or has_challenges else None
+                        list(a.position)
+                        if self.geography or has_challenges or i in aged
+                        else None
                     ),
                 )
             )
@@ -1241,7 +1258,7 @@ class World:
                 parent = self.animals[parent_id]
                 spec = self.config["species"][parent.species]
                 successful.add(parent_id)
-                rewards[parent_id] += spec["rewards"].get("per_offspring", 0)
+                rewards[parent_id] += birth_reward(spec, parent.age, parent.health)
                 rewards[parent_id] += spec["reproduction"]["energy_cost"] * spec[
                     "rewards"
                 ].get("per_energy_cost", 0)
@@ -1553,6 +1570,22 @@ class World:
             name: self._has_reproduction_window(r) if r and r["enabled"] else False
             for name, r in rules.items()
         }
+        safe_moved, unsafe = set(), set()
+        if any(
+            r and r.get("intent_persistence") == "safe_movement" for r in rules.values()
+        ):
+            for event in events:
+                if event.kind == "moved" and event.cause in ("", *WALK_ACTIONS):
+                    safe_moved.add(event.actor)
+                if (
+                    event.kind in ("drifted", "drift_blocked")
+                    or event.kind == "moved"
+                    and event.cause.startswith("competition")
+                    or event.kind == "damage_taken"
+                    and event.amount > 0
+                    and event.cause != "aging"
+                ):
+                    unsafe.add(event.actor)
         eligible = []
         counts = defaultdict(int)
         for a in parents:
@@ -1566,11 +1599,22 @@ class World:
             if a.last_action == "reproduce":
                 a.last_mating_failure = ""
                 a.mating_intent_until_tick = (
-                    self.tick + r.get("intent_steps", 1) - 1
+                    self.tick
+                    + intent_duration(r, a.age, a.health, self.body(a)["max_health"])
+                    - 1
                     if ready and not self._personal_mating_failure(a, r, a.age)
                     else -1
                 )
-            elif a.last_action != "rest":
+            elif a.last_action != "rest" and not (
+                r
+                and r.get("intent_persistence", "rest_only") == "safe_movement"
+                and a.id not in unsafe
+                and (
+                    a.last_action in ("turn_left", "turn_right")
+                    or a.last_action in WALK_ACTIONS
+                    and a.id in safe_moved
+                )
+            ):
                 a.mating_intent_until_tick = -1
             if not ready or (r and self._personal_mating_failure(a, r, a.age)):
                 a.mating_intent_until_tick = -1
@@ -1756,6 +1800,7 @@ class World:
 
         w = self
         w.seed = state["seed"]
+        w._aging = create_aging(w.config, w.seed)
         s = state["snapshot"]
         w.width, w.height, w.tick = s["width"], s["height"], s["tick"]
         w.obstacles = set(map(tuple, s["obstacles"]))

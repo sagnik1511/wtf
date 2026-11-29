@@ -202,3 +202,18 @@ the [customization handbook](customization.md#developer-extension-boundaries).
 
 For package-versus-format support and cross-machine limits, see the
 [artifact compatibility policy](compatibility.md).
+
+## Common per-species lifecycle
+
+Each species has its own `aging` block in new runs, plus configurable youth
+reproductive drive and safe-movement intent persistence. See the complete
+[lifecycle guide](lifecycle.md). A private randomized onset is
+followed by increasing health damage; there is no maximum-age cutoff or juvenile
+growth stage. Offspring keep the existing full-health, age-zero birth behavior.
+See [aging physics and the life-cycle preset](physics.md#optional-aging-and-life-cycle)
+for configuration, update order, rewards, replay and checkpoint semantics.
+
+Fresh species bodies use a 150° forward field unless `body.field_of_view_degrees`
+explicitly selects 180° or 360°. This affects visual targets and witnesses, not
+scent or physical mating radius. Exact old resumes retain captured fields. See
+[visual-field configuration](observations.md#forward-visual-field).

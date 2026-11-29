@@ -219,3 +219,15 @@ locate costs rather than as the throughput benchmark. Timings are transient retu
 data; they do not enter checkpoints, metrics, recordings or viewer state. The
 [paired workflow benchmark](#verify-complete-workflows) measures the uninstrumented
 CLI path, including setup, projections and artifact writing.
+
+### Core species lifecycle
+
+Species-level [aging](physics.md#optional-aging-and-life-cycle) and [youth drive/consent](lifecycle.md) run wholly in the
+native world phase, with the same integer-derived individual onsets, increasing
+health losses and death attribution as Python. It adds no Python calls, juvenile
+state, observation fields or per-frame aging metadata. Existing snapshots carry
+the seed/ID/age/health needed for exact continuation.
+
+Fresh lifecycle defaults require a rebuilt extension advertising the lifecycle
+capability. The wrapper rejects stale native binaries with the rebuild command
+instead of silently ignoring youth rewards or safe consent persistence.

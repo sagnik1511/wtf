@@ -32,6 +32,9 @@ class World {
     std::vector<unsigned char> blocked_;
     std::unordered_map<int, std::size_t> animal_index_;
     void index_animals();
+    bool has_aging_ = false;
+    std::map<int, int> aging_onsets_;
+    bool age_animal(Value &animal, Value &events);
     std::shared_ptr<const TerrainGrid> terrain_;
     mutable int body_tick_ = -1;
     mutable Value cycle_bodies_ = Value::object();

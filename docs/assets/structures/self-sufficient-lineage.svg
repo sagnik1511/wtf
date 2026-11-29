@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-label="Self-sufficient lineage evidence and storage">
+<title>Self-sufficient lineage evidence and storage</title>
+<style>
+svg{--bg:#fff;--fg:#1e293b;--line:#64748b;--accent:#25654d;background:var(--bg);font:16px system-ui,sans-serif}
+@media(prefers-color-scheme:dark){svg{--bg:#171b22;--fg:#e4e8ee;--line:#9eabba;--accent:#72c6a6}}
+text{fill:var(--fg)}.box{fill:var(--bg);stroke:var(--line);stroke-width:2;rx:12}.arrow{fill:none;stroke:var(--line);stroke-width:2;marker-end:url(#a)}.heading{font-size:19px;font-weight:600}.small{font-size:15px}.title{font-size:25px;font-weight:600}.accent{stroke:var(--accent)}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker></defs>
+<text x="25" y="37" class="title">From independent feeding to productive offspring</text>
+<text x="25" y="66" class="small">Champion curation only · species/sex pools stay separate · no change to inputs, rewards or mating</text>
+<rect x="25" y="96" width="320" height="155" class="box"/>
+<text x="45" y="127" class="heading">Existing post-step bodies</text>
+<text x="45" y="159">Age · actual food gain · kills</text>
+<text x="45" y="187">Energy balance · health</text>
+<text x="45" y="218">Known biological parent IDs</text>
+<path d="M345 174H398" class="arrow"/>
+<rect x="400" y="96" width="320" height="155" class="box accent"/>
+<text x="420" y="127" class="heading">Private personal proof</text>
+<text x="420" y="159">Mature + sufficient earned food</text>
+<text x="420" y="187">Cover realized energy debits</text>
+<text x="420" y="218">Hunters: ≥2 kills by default</text>
+<path d="M720 174H773" class="arrow"/>
+<rect x="775" y="96" width="320" height="155" class="box accent"/>
+<text x="795" y="127" class="heading">Child proves independently</text>
+<text x="795" y="159">Same gates; no inherited proof</text>
+<text x="795" y="187">One credit per known parent</text>
+<text x="795" y="218">No repeated-ancestry bonus</text>
+<path d="M935 251V307" class="arrow"/>
+<rect x="595" y="310" width="500" height="164" class="box"/>
+<text x="615" y="341" class="heading">Species/sex champion ranking</text>
+<text x="615" y="373">Qualification tier → productive children</text>
+<text x="615" y="402">→ capped generation → family productivity</text>
+<text x="615" y="433">→ existing personal performance tie-breakers</text>
+<path d="M595 390H547" class="arrow"/>
+<rect x="25" y="310" width="520" height="164" class="box"/>
+<text x="45" y="341" class="heading">Existing storage boundaries</text>
+<text x="45" y="373">Recovery: compact feeding + parent-credit ledger</text>
+<text x="45" y="402">Champion: policy v2 + evidence + existing weights</text>
+<text x="45" y="433">Playback: existing frames; no new fields</text>
+<text x="25" y="513" class="small">Proof is historical, not a guarantee of future survival. Missing legacy history starts a new evidence window.</text>
+<text x="25" y="540" class="small">Original lineage remains available explicitly; exact checkpoint restores keep captured policies.</text>
+</svg>

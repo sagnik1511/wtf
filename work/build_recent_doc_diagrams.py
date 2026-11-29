@@ -57,7 +57,7 @@ FLOWS = {
         "docs/configuration.md",
         "reproduction-gates",
         """flowchart TB
-  consent["Both consent: reproduce now, or valid configured resting intent"] --> pair["Same exact species; opposite sex"]
+  consent["Both explicitly consent: age-scaled window; rest, safe movement and turns preserve it"] --> pair["Same exact species; opposite sex"]
   pair --> ready["Each parent: mature, healthy, sufficient energy and cooldown complete"]
   ready --> near["Within proximal radius and allowed dry route"]
   near --> space["Population capacity and free birth cell"]

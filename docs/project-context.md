@@ -76,8 +76,8 @@ reject this setting. Auxiliary PPO training falls back to CPU; see
 
 ## Optional forward vision
 
-Species body `field_of_view_degrees` defaults to 360 and accepts front-facing
-150 and 180. Filter fresh targets, mates, visual history updates and local witnesses
+Fresh species bodies default to `field_of_view_degrees: 150`; explicit 180/360
+remain available. Exact old restore/import retains captured absence as 360°. Filter fresh targets, mates, visual history updates and local witnesses
 consistently; preserve nonvisual scent/memory, local physical affordances and
 mating radius/consent. Top-k cache keys must include heading and angle for a directional field.
 Existing native selectors receive filtered candidates without a new kernel ABI.
@@ -89,7 +89,7 @@ heading/time. See [forward visual fields](observations.md#forward-visual-field).
 WTF — Wildlife Trial Framework — explores independently learning prey and
 predators in a grid world with food, obstacles, energy, health, death and
 paired male/female reproduction. Both parents must consent through `reproduce`, either in the same step or within
-a configured resting intent window, and satisfy physical eligibility. [Reward accounting](rewards.md) covers
+a configured intent window preserved through rest, turning and safe dry walking, and satisfy physical eligibility. [Reward accounting](rewards.md) covers
 energy-demand penalties, failed choices and successful-parent feedback. It is an experimental ecosystem, not a calibrated biological model.
 The priorities established during development are:
 
@@ -160,8 +160,9 @@ documented species-mean adapter belongs in the learner delivery path.
 
 ## Semantics worth preserving
 
-Optional [same-species competition](competition.md) is initiated by `challenge`
-and stays disabled in existing presets. Contests finish within a step, use
+[Same-species competition](competition.md) is initiated by `challenge` and is
+enabled for fresh runs/presets, with explicit per-species opt-out. Old exact
+checkpoint resumes keep their captured action menus and disabled absence. Contests finish within a step, use
 ordinary damage/cost feedback and explicit displacement events, and do not grant
 predation kills or kill energy. Keep failed-action and hunting metrics distinct.
 
@@ -466,3 +467,18 @@ and rebuild after C++ changes. A new policy/world/action/hook needs explicit
 native support; never silently discard behavior. Release 0.1.0.0 remains pending
 publication; local validation and complete-workflow measurements cover the
 expanded implementation.
+
+## Core lifecycle defaults and legacy capture
+
+Fresh loaders/experiments resolve [species-owned aging, youth rewards and consent](lifecycle.md).
+Checkpoint restore and `NativeExperiment.from_experiment` preserve captured
+absence/legacy behavior. Keep these defaults outside `validate`, `World.restore`
+and model signatures. No new observation scalar or juvenile growth is introduced.
+
+## Predator champion defaults
+
+Fresh predators use [self-sufficient lineage](strong-lineage.md). Keep original
+lineage via explicit `lineage_qualification: "legacy"`, or select other criteria
+in configuration. Version-2 rank metadata and compact feeding/offspring ledgers
+are separate from neural inputs, rewards and physical mating. Exact old restores
+must not inject fresh selection defaults.

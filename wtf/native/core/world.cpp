@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "observation_layout.hpp"
+#include "reproductive_drive.hpp"
 #include "sensing.hpp"
 #include "social.hpp"
 #include <cmath>
@@ -134,10 +135,48 @@ Value newborn(int id, const Value &m, const Value &f, const Value &b, Pos p,
          {"last_mating_failure", ""}});
 }
 } // namespace
+bool World::age_animal(Value &a, Value &events) {
+    const auto &rules = species(a).get("aging");
+    if (!rules.flag("enabled") || a.num("health") <= 0)
+        return false;
+    int id = a.integer("id");
+    auto cached = aging_onsets_.find(id);
+    if (cached == aging_onsets_.end()) {
+        int center = rules.integer("onset_age_steps");
+        int deviation = static_cast<int>(
+            center * rules.num("onset_deviation_pct") / 100 + 0.5);
+        int onset = center;
+        if (deviation) {
+            std::uint64_t value =
+                state.at("seed").u64() ^ ((static_cast<std::uint64_t>(id) + 1) *
+                                          UINT64_C(0x9E3779B97F4A7C15));
+            value = (value ^ (value >> 30)) * UINT64_C(0xBF58476D1CE4E5B9);
+            value = (value ^ (value >> 27)) * UINT64_C(0x94D049BB133111EB);
+            value ^= value >> 31;
+            int lower = std::max(1, center - deviation);
+            onset = lower + static_cast<int>(
+                                value % static_cast<std::uint64_t>(
+                                            center + deviation - lower + 1));
+        }
+        cached = aging_onsets_.emplace(id, onset).first;
+    }
+    int elapsed = a.integer("age") - cached->second + 1;
+    if (elapsed <= 0)
+        return false;
+    double damage = std::min(a.num("health"),
+                             rules.num("health_decay_increment") * elapsed);
+    if (damage > 0) {
+        a["health"] = a.num("health") - damage;
+        events.push(event("damage_taken", id, -1, damage, "aging"));
+    }
+    return a.num("health") <= 0;
+}
 World::World(const Value &checkpoint,
              std::shared_ptr<const TerrainGrid> static_geography)
     : state(checkpoint), config(checkpoint.at("config")),
       frame(checkpoint.at("snapshot")) {
+    for (const auto &spec : config.at("species").fields())
+        has_aging_ = has_aging_ || spec.second.get("aging").flag("enabled");
     width_ = config.at("world").integer("width");
     height_ = config.at("world").integer("height");
     if (width() < 1 || height() < 1 || width() > 256 || height() > 256)
@@ -430,7 +469,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                 event("energy_gained", killer_id, target_id, gained, "prey"));
         }
     }
-    std::set<int> drowned;
+    std::set<int> drowned, aged;
     for (auto &a : animals()) {
         int id = a.integer("id");
         const auto &b = body(a);
@@ -441,7 +480,8 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
             cost = add(cost, b.at("attack_cost"));
         Value energy = subtract(a.at("energy"), cost);
         a["energy"] = maximum(Value(0.0), energy);
-        result.rewards[id] =
+        result.rewards[id] = 0.0;
+        result.rewards[id] +=
             cost.number() * species(a).at("rewards").num("per_energy_cost");
         a["age"] = a.integer("age") + 1;
         if (has_terrain() && a.num("health") > 0) {
@@ -485,15 +525,25 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         if (a.num("health") <= 0)
             result.dead.push_back(id);
     }
+    if (has_aging_)
+        for (auto &a : animals())
+            if (age_animal(a, events)) {
+                int id = a.integer("id");
+                aged.insert(id);
+                result.dead.push_back(id);
+            }
     std::sort(result.dead.begin(), result.dead.end());
     for (int id : result.dead) {
         const auto &a = animal(id);
         std::string cause = attack_deaths.count(id)        ? "predation"
                             : competition.deaths.count(id) ? "competition"
                             : drowned.count(id)            ? "drowning"
+                            : aged.count(id)               ? "aging"
                                                            : "starvation";
         Value death = event("died", id, -1, 0.0, cause);
-        if (has_terrain() || has_challenges)
+        if (has_aging_)
+            aging_onsets_.erase(id);
+        if (has_terrain() || has_challenges || aged.count(id))
             death["position"] = array({a.at("x"), a.at("y")});
         events.push(std::move(death));
         increment(frame["metrics"]["deaths"], cause);
@@ -548,6 +598,26 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                             }),
              av.end());
     index_animals();
+    std::set<int> safe_moved, unsafe;
+    bool safe_intent = false;
+    for (const auto &entry : config.at("species").fields())
+        safe_intent |=
+            entry.second.get("reproduction")
+                .text("intent_persistence", "rest_only") == "safe_movement";
+    if (safe_intent)
+        for (const auto &e : events.items()) {
+            auto kind = e.text("kind");
+            int actor = e.integer("actor");
+            if (kind == "moved" &&
+                (e.text("cause").empty() || walk(e.text("cause"))))
+                safe_moved.insert(actor);
+            if (kind == "drifted" || kind == "drift_blocked" ||
+                (kind == "moved" &&
+                 e.text("cause").rfind("competition", 0) == 0) ||
+                (kind == "damage_taken" && e.num("amount") > 0 &&
+                 e.text("cause") != "aging"))
+                unsafe.insert(actor);
+        }
     std::vector<int> parents, eligible;
     std::map<std::string, int> counts;
     for (auto &a : animals()) {
@@ -561,9 +631,15 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
             a["last_mating_failure"] = "";
             a["mating_intent_until_tick"] =
                 is_ready && personal(*this, a, r).empty()
-                    ? tick() + r.integer("intent_steps", 1) - 1
+                    ? tick() + intent_duration(species(a), a) - 1
                     : -1;
-        } else if (a.text("last_action") != "rest")
+        } else if (a.text("last_action") != "rest" &&
+                   !(r.text("intent_persistence", "rest_only") ==
+                         "safe_movement" &&
+                     !unsafe.count(id) &&
+                     (a.text("last_action") == "turn_left" ||
+                      a.text("last_action") == "turn_right" ||
+                      (walk(a.text("last_action")) && safe_moved.count(id)))))
             a["mating_intent_until_tick"] = -1;
         if (!is_ready || (active && !personal(*this, a, r).empty()))
             a["mating_intent_until_tick"] = -1;
@@ -655,7 +731,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                           "paired_reproduction", father_id));
         for (int id : {mother_id, father_id}) {
             successful.insert(id);
-            result.rewards[id] += spec.at("rewards").num("per_offspring");
+            result.rewards[id] += birth_reward(spec, animal(id));
             result.rewards[id] += r.num("energy_cost") *
                                   spec.at("rewards").num("per_energy_cost");
         }

@@ -87,7 +87,7 @@ class ObservationV7Tests(unittest.TestCase):
 
     def test_compact_widths_and_optional_tails(self):
         c = config()
-        for name, expected in (("prey", 211), ("predator", 348)):
+        for name, expected in (("prey", 219), ("predator", 356)):
             t = c["brains"][c["species"][name]["brain"]]
             l = compact_layout(t)
             self.assertEqual(l.width, expected)
@@ -96,7 +96,7 @@ class ObservationV7Tests(unittest.TestCase):
             t = copy.deepcopy(t)
             t.pop("scent_observation")
             t["movement_history_steps"] = 0
-            self.assertEqual(observation_inputs(t), 165 if name == "prey" else 204)
+            self.assertEqual(observation_inputs(t), 173 if name == "prey" else 212)
         with self.assertRaises(ValueError):
             bad = copy.deepcopy(c)
             bad["brains"]["prey_ppo"]["observation_actions"] = ["rest"]

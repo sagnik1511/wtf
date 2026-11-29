@@ -1,4 +1,5 @@
 #include "champions.hpp"
+#include "lineage_policy.hpp"
 #include <set>
 namespace wtfcore {
 namespace {
@@ -16,18 +17,6 @@ bool greater_rank(const Value &a, const Value &b) {
             return false;
     }
     return x.size() > y.size();
-}
-Value lineage_policy(const Value &config, const std::string &name) {
-    const auto &spec = config.at("species").at(name);
-    return object(
-        {{"version", 1},
-         {"family", "founder_descendants"},
-         {"diet", spec.at("diet")},
-         {"min_age_steps",
-          spec.get("champion_selection").contains("lineage_min_age_steps")
-              ? spec.at("champion_selection").at("lineage_min_age_steps")
-              : Value(std::max(1, spec.get("reproduction")
-                                      .integer("min_age_steps", 1)))}});
 }
 Value balanced_policy(const Value &config, const std::string &name) {
     const auto &p = config.at("species").at(name).get("champion_selection");
@@ -75,8 +64,11 @@ Champions::Champions(const Value &config, const Value &entries,
            {"families", lineage.contains("families") ? lineage.at("families")
                                                      : Value::object()}})),
       policies_(Value::object()) {
-    for (const auto &spec : config.at("species").fields())
+    for (const auto &spec : config.at("species").fields()) {
         policies_[spec.first] = lineage_policy(config, spec.first);
+        if (policies_.at(spec.first).integer("version") == 2)
+            lineage_["version"] = 2;
+    }
     if (!lineage_.at("nodes").fields().empty() &&
         lineage_.at("families").fields().empty()) {
         for (const auto &node : lineage_.at("nodes").fields())
@@ -115,11 +107,76 @@ void Champions::add_node(int id, const Value &node, const Value &previous,
             family.integer("viable_descendants") +
             int(node.flag("viable") && !previous.flag("viable") &&
                 root.as_int() != id);
+        if (policies_.at(node.text("species")).integer("version") == 2)
+            family["self_sufficient_descendants"] =
+                family.integer("self_sufficient_descendants") +
+                int(node.get("feeding").flag("proven") &&
+                    !previous.get("feeding").flag("proven") &&
+                    root.as_int() != id);
         for (const auto &field : {"kills", "energy_gained", "animal_steps"}) {
             Value delta = subtract(node.at(field), previous.contains(field)
                                                        ? previous.at(field)
                                                        : Value(0));
             family[field] = add(family.at(field), delta);
+        }
+    }
+}
+void Champions::observe_feeding(const Value &a, Value &node, const Value &old) {
+    const auto &policy = policies_.at(a.text("species"));
+    if (policy.integer("version") == 1)
+        return;
+    Value previous = old.get("feeding");
+    if (previous.null()) {
+        if (a.integer("age"))
+            lineage_["partial"] = true;
+        previous = object({{"since_age", a.at("age")},
+                           {"since_energy_gained", a.at("energy_gained")},
+                           {"since_kills", a.at("kills")},
+                           {"last_energy", a.at("energy")},
+                           {"last_energy_gained", a.at("energy_gained")},
+                           {"spent", 0.0},
+                           {"proven", false}});
+    }
+    Value feeding = previous;
+    double gain = a.num("energy_gained") - previous.num("last_energy_gained");
+    feeding["spent"] =
+        previous.num("spent") +
+        std::max(0.0, previous.num("last_energy") + gain - a.num("energy"));
+    feeding["last_energy"] = a.at("energy");
+    feeding["last_energy_gained"] = a.at("energy_gained");
+    double earned = a.num("energy_gained") - feeding.num("since_energy_gained");
+    bool proven =
+        previous.flag("proven") ||
+        (a.integer("age") - feeding.integer("since_age") >=
+             policy.integer("min_age_steps") &&
+         a.num("health") > policy.num("min_health") && a.num("energy") > 0 &&
+         earned >= policy.num("min_energy_gained") &&
+         a.integer("kills") - feeding.integer("since_kills") >=
+             policy.integer("min_kills") &&
+         earned >= feeding.num("spent") * policy.num("min_energy_coverage"));
+    feeding["proven"] = proven;
+    node["feeding"] = feeding;
+    if (!node.contains("self_sufficient_offspring"))
+        node["self_sufficient_offspring"] = 0;
+    if (!node.contains("parents")) {
+        std::set<int> parents;
+        for (int parent :
+             {a.integer("parent_id", -1), a.integer("second_parent_id", -1)}) {
+            const auto &record =
+                lineage_.at("nodes").get(std::to_string(parent));
+            if (!record.null() && record.text("species") == a.text("species"))
+                parents.insert(parent);
+        }
+        Value ids = Value::array();
+        for (int parent : parents)
+            ids.push(parent);
+        node["parents"] = ids;
+    }
+    if (proven && !previous.flag("proven")) {
+        for (const auto &parent : node.at("parents").items()) {
+            auto &record = lineage_["nodes"][std::to_string(parent.as_int())];
+            record["self_sufficient_offspring"] =
+                record.integer("self_sufficient_offspring") + 1;
         }
     }
 }
@@ -171,6 +228,7 @@ void Champions::observe_lineage(const Value::Array &animals) {
         node["viable"] =
             a.integer("age") >=
             policies_.at(a.text("species")).integer("min_age_steps");
+        observe_feeding(a, node, old);
         add_node(id, node, old, old.null());
         lineage_["nodes"][key] = std::move(node);
     }
@@ -182,6 +240,12 @@ std::pair<Value, Value> Champions::lineage_rank(const Value &a,
          qualified =
              node.flag("viable") &&
              (predator ? a.num("kills") > 0 : a.num("energy_gained") > 0);
+    const auto &policy = policies_.at(a.text("species"));
+    bool strong = policy.integer("version") == 2,
+         proven = node.get("feeding").flag("proven");
+    int offspring = node.integer("self_sufficient_offspring");
+    if (strong)
+        qualified = proven && offspring >= policy.integer("min_offspring");
     Value best;
     int best_root = -1;
     for (const auto &r : node.at("roots").items()) {
@@ -202,6 +266,20 @@ std::pair<Value, Value> Champions::lineage_rank(const Value &a,
              qualified ? Value(rate) : Value(0),
              predator ? a.at("kills") : a.at("age"),
              predator ? a.at("age") : a.at("energy_gained"), a.at("health")});
+        if (strong)
+            rank = array(
+                {qualified ? 1
+                 : proven  ? 0
+                           : -1,
+                 qualified ? offspring : 0,
+                 qualified ? std::min(node.integer("generation"),
+                                      policy.integer("generation_cap"))
+                           : 0,
+                 proven ? family.integer("self_sufficient_descendants") : 0,
+                 proven ? Value(rate) : Value(0),
+                 predator ? a.at("kills") : a.at("age"),
+                 predator ? a.at("age") : a.at("energy_gained"),
+                 a.at("health")});
         if (greater_rank(rank, best)) {
             best = rank;
             best_root = root;
@@ -221,6 +299,11 @@ std::pair<Value, Value> Champions::lineage_rank(const Value &a,
         details["kills_per_1000_animal_steps"] =
             (1000 * family.num("kills")) / time;
         details["energy_per_animal_step"] = family.num("energy_gained") / time;
+        if (strong) {
+            details["personally_self_sufficient"] = proven;
+            details["self_sufficient_offspring"] = offspring;
+            details["feeding"] = node.get("feeding");
+        }
     }
     return {best, details};
 }

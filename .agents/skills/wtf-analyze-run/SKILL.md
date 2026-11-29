@@ -1,6 +1,6 @@
 ---
 name: wtf-analyze-run
-description: Analyze saved Wildlife Trial Framework experiments, species behavior and learning evidence from a results folder without starting new training.
+description: Analyze saved Wildlife Trial Framework experiments, species behavior, lifecycle, pipeline-feature coverage and learning evidence from a results folder without starting new training.
 ---
 
 # Analyze a saved WTF experiment
@@ -10,13 +10,15 @@ and the relevant parts of [project context](../../../docs/project-context.md).
 
 Resolve the supplied run name/path; inspect its metadata, captured configuration,
 completion status and available numbered runs. Do not substitute the current
-preset for the configuration actually used. Distinguish experiment folders from
+preset for the configuration actually used. Read captured environment JSON
+verbatim: `load_config` is a fresh-run normalizer and can fill newer lifecycle
+defaults that an old run did not use. Distinguish experiment folders from
 individual runs. Inspect champion provenance/chaining when continuation matters.
 
 Use the existing analyzer instead of reimplementing replay decoding:
 
 ```sh
-.venv/bin/python -m wtf.inspection.analyze results/EXPERIMENT --window-steps 250
+.venv/bin/python -m wtf.inspection.analyze results/EXPERIMENT --window-steps 250 --brief
 # Add --run N for a single numbered run.
 ```
 
@@ -25,6 +27,25 @@ For a read-only investigation call `wtf.inspection.analyze.analyze_recording` di
 or use the existing read-only API; see the analysis guide. Stream committed chunks
 and report partial coverage for writing/sampled recordings. Never load every
 frame or restore all model weights merely to summarize behavior.
+
+Start with the report's `experiment` section: completed episodes versus recorded
+playbacks, cold/warm start or recovery, changing seeds, early/late aggregate
+outcomes, champion promotion ancestry and stored artifact sizes. Summary-only
+episodes cannot support within-episode action or sensory claims. Keep model
+promotion generation separate from actual body generation. Do not load model
+weights or recovery blobs for these checks.
+
+For each species read `feature_checks` overall and in time windows. Check aging
+harm-law coverage/mismatches and founder/descendant deaths; maturity/health and
+failed-mating reasons; input-layout validity and sampled movement/scent/witness/
+consequence availability; conditional action probabilities, recorded masks,
+auxiliary/late-adapter evidence and sunlight/terrain/contest activity. Missing
+samples are unavailable, not zero; nominal maturity is not complete physical
+eligibility. Use the captured configuration to state which features are disabled.
+Input activity does not prove causal use, conditional predictions are sampled
+post-step outputs rather than actions taken, and unchanged seeds do not make
+co-evolving policies a controlled evaluation. Randomized senescence onset can
+confound lifespan champion selection; distinguish onset luck from useful behavior.
 
 Compare early/late windows and distributions across available runs. Useful
 species measures include population, survival/extinction, births/death causes,

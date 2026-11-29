@@ -20,7 +20,7 @@ from wtf.learning.brains import (
     load_model_weights,
     model_snapshot,
 )
-from wtf.config import validate
+from wtf.config import validate, fresh_config
 from wtf.experiment.early_stopping import EarlyStopping
 from wtf.simulation.world import World
 from wtf.storage.library import (
@@ -58,7 +58,7 @@ class Experiment:
                 "Frozen brains require evaluate mode and a boolean setting"
             )
         self._cuda_training = None
-        self.config = copy.deepcopy(validate(config))
+        self.config = fresh_config(config)
         self.guard_lineage_chaining = self.config["experiment"].get(
             "guard_lineage_chaining", True
         )

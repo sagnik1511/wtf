@@ -838,4 +838,13 @@ PyModuleDef engine_module = {PyModuleDef_HEAD_INIT,
                              nullptr,
                              nullptr};
 } // namespace
-PyMODINIT_FUNC PyInit__engine() { return PyModule_Create(&engine_module); }
+PyMODINIT_FUNC PyInit__engine() {
+    PyObject *module = PyModule_Create(&engine_module);
+    if (!module)
+        return nullptr;
+    if (PyModule_AddIntConstant(module, "lifecycle_version", 4) < 0) {
+        Py_DECREF(module);
+        return nullptr;
+    }
+    return module;
+}

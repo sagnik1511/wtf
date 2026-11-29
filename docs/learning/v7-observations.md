@@ -57,8 +57,8 @@ A larger window still increases the internal history and computation.
 ## Worked offsets: the ordinary PPO preset
 
 The current flat `ppo` preset has no local/shared consequence inputs or optional
-outcome heads. Its prey have k=3 and nine actions, including eat but not attack
-or swim. Its predators have k=10 and six actions, including attack but not eat
+outcome heads. Its prey have k=3 and ten actions, including eat but not attack
+or swim. Its predators have k=10 and seven actions, including attack but not eat
 or swim. Both have H=3 and one blended scent channel.
 
 | Block | Prey offsets `[start, end)` | Predator offsets `[start, end)` |
@@ -78,7 +78,7 @@ old 20-input model and infer smaller training/storage costs.
 
 The separate `seaside_150_v7` reference includes swim, local witnesses, both
 consequence scopes, auxiliary prediction and late placement. Its **recorded**
-widths are 211 prey / 348 predator, while its physical trunks consume only
+widths are 219 prey / 356 predator, while its physical trunks consume only
 107 / 268. [Late routing](consequence-pipeline.md#late-consequence-adjustment)
 explains why recorded inputs and trunk width can differ.
 

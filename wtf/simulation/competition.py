@@ -1,4 +1,49 @@
-"""Opt-in same-species contests. No learning, persistence or viewer dependencies."""
+"""Same-species contests and fresh defaults; no learner or viewer dependencies."""
+
+COMPETITION_DEFAULTS = {
+    "enabled": True,
+    "damage": 5.0,
+    "energy_cost": 1.0,
+    "food": True,
+    "blocked_path": True,
+    "aggression": True,
+}
+
+
+def competition_defaults(config):
+    """Resolve fresh action contracts; leave malformed values for validation."""
+    if not isinstance(config, dict) or not isinstance(config.get("species"), dict):
+        return
+    brains = config.get("brains", {})
+    for spec in config["species"].values():
+        if not isinstance(spec, dict):
+            continue
+        rules = spec.get("competition", {})
+        if not isinstance(rules, dict):
+            continue
+        rules = dict(rules)
+        rules.setdefault("enabled", True)
+        spec["competition"] = rules
+        if rules["enabled"] is not True:
+            continue
+        for name, value in COMPETITION_DEFAULTS.items():
+            rules.setdefault(name, value)
+        actions = spec.get("allowed_actions")
+        if not isinstance(actions, list) or "challenge" in actions:
+            continue
+        spec["allowed_actions"] = [*actions, "challenge"]
+        name = spec.get("brain")
+        brain = (
+            brains.get(name)
+            if isinstance(brains, dict) and isinstance(name, str)
+            else None
+        )
+        if (
+            isinstance(brain, dict)
+            and brain.get("observation_version", 1) == 7
+            and brain.get("observation_actions") == actions
+        ):
+            brain["observation_actions"] = list(spec["allowed_actions"])
 
 
 def food_patch(world, animal):

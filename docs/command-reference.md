@@ -109,9 +109,10 @@ The server is read-only playback and explanation analysis; it never trains.
 | Argument | Definition |
 | --- | --- |
 | `recording` | Experiment directory or supported playback directory |
-| `--run N` | Analyze one recorded numbered run; omission analyzes the available runs |
+| `--run N` | Analyze one numbered episode; use summary-only evidence when its playback was not retained |
 | `--window-steps N` | World-step span for early/late behavior comparisons, not replay-frame count |
 | `--output FILE` | Output report path; default is `analysis.json` under the supplied recording path |
+| `--brief` | Print compact coverage/outcome/check results while retaining full JSON detail |
 | `--help` | Print options and exit |
 
 Analysis reads recorded behavior without loading learner checkpoints or running

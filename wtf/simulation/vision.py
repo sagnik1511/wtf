@@ -7,6 +7,13 @@ from wtf.simulation.actions import DIRECTIONS
 HALF_ANGLE_COS2 = {150: (2 - math.sqrt(3)) / 4, 180: 0.0}
 
 
+def vision_defaults(config):
+    """Resolve the fresh-run field; captured legacy bodies keep circular sight."""
+    for spec in config["species"].values():
+        spec["body"] = dict(spec["body"])
+        spec["body"].setdefault("field_of_view_degrees", 150)
+
+
 def in_field(start, end, heading, degrees=360):
     """Include the origin and angular boundaries for configured visual fields."""
     if degrees == 360:

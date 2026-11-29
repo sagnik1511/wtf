@@ -27,7 +27,9 @@ contention work exactly as for forward walking. Swaps and following into a
 just-vacated cell remain blocked. Movement resolves before attacks, so a chosen
 escape may evade a directional attack. This is an available learned action,
 not automatic predator avoidance, a speed boost or an invulnerability period.
-All three escape actions cancel mating intent, even if blocked.
+Successful dry escape moves preserve explicitly chosen intent under the common
+`safe_movement` policy. Blocked/unsafe moves clear it; captured legacy `rest_only`
+configurations retain their original behavior. See [lifecycle rules](lifecycle.md).
 
 Any species can opt in by
 adding them to `allowed_actions`. The policy's action-order signature includes

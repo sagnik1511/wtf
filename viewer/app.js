@@ -1255,7 +1255,7 @@ function render(snapshot = null) {
   $('empty').textContent =
     'End of recording. Seek backward or load another saved experiment.';
   $('outcomes').textContent =
-    `Births: ${Object.values(state.metrics.births ?? {}).reduce((a, b) => a + b, 0)} · Starvation: ${state.metrics.deaths.starvation || 0} · Predation: ${state.metrics.deaths.predation || 0}${state.terrain ? ` · Drowning: ${state.metrics.deaths.drowning ?? 0}` : ''} · Hunts: ${Object.values(state.metrics.kills).reduce((a, b) => a + b, 0)}`;
+    `Births: ${Object.values(state.metrics.births ?? {}).reduce((a, b) => a + b, 0)} · Starvation: ${state.metrics.deaths.starvation || 0} · Predation: ${state.metrics.deaths.predation || 0}${state.terrain ? ` · Drowning: ${state.metrics.deaths.drowning ?? 0}` : ''}${Object.values(state.species).some((s) => s.aging?.enabled) ? ` · Aging: ${state.metrics.deaths.aging ?? 0}` : ''} · Hunts: ${Object.values(state.metrics.kills).reduce((a, b) => a + b, 0)}`;
   $('recorded-run').value = state.run;
   $('timeline').max = state.frame_count - 1;
   $('timeline').value = state.frame_index;

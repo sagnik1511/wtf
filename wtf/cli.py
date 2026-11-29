@@ -569,10 +569,15 @@ def run_experiment(
         raise ValueError("engine must be python or cpp")
     native = native_session
     species = list(experiment.config["species"])
+    has_aging = any(
+        s.get("aging", {}).get("enabled", False)
+        for s in experiment.config["species"].values()
+    )
     with (folder / "metrics.csv").open("w", newline="") as handle:
         fields = (
             ["run", "seed", "tick", "food", "starvation", "predation"]
             + (["drowning"] if "terrain" in experiment.config else [])
+            + (["aging"] if has_aging else [])
             + [
                 f"{s}_{metric}"
                 for s in species
@@ -599,6 +604,8 @@ def run_experiment(
             }
             if "terrain" in experiment.config:
                 row["drowning"] = m["deaths"].get("drowning", 0)
+            if has_aging:
+                row["aging"] = m["deaths"].get("aging", 0)
             for s in species:
                 row.update(
                     {

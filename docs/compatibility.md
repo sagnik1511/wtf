@@ -71,8 +71,9 @@ Current source models use the [V7 contract](learning/v7-observations.md).
 
 ## Optional forward vision
 
-`species.<name>.body.field_of_view_degrees` accepts 150, 180 or 360; omission keeps
-legacy 360° sight. No observation width, policy signature or per-frame replay
+`species.<name>.body.field_of_view_degrees` accepts 150, 180 or 360; fresh omission
+resolves to 150°. Exact checkpoint restore/import preserves captured settings;
+legacy captured omission remains 360°. No observation width, policy signature or per-frame replay
 field is added. The body setting is saved once in experiment/replay metadata;
 use the current viewer for the correct forward-field overlay. Older strict source
 or package validators reject the new configuration field. Existing recordings

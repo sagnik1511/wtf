@@ -77,7 +77,11 @@ class NativeSensingTests(unittest.TestCase):
                     )
 
     def test_history_compensated_path_missing_sighting_and_same_tick(self):
-        world = World(configuration(), 19)
+        config = configuration()
+        # Keep the target visible while isolating compensated history arithmetic.
+        for species in config["species"].values():
+            species["body"]["field_of_view_degrees"] = 360
+        world = World(config, 19)
         observer = next(
             animal
             for animal in world.animals.values()

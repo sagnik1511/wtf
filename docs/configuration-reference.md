@@ -101,8 +101,9 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `mutation` | Rare newborn-only weight perturbation settings; does not mutate the whole species. | object | Optional; — |
 | `reproduction` | Same-species opposite-sex eligibility, consent window, maturity, cost and population limits. | object | Optional; — |
 | `circadian` | Species-specific night multipliers, used only when the world day_night cycle is enabled. | object | Optional; — |
-| `competition` | Optional same-species challenge contests for shared food and occupied paths; disabled unless enabled explicitly. | object | Optional; — |
+| `competition` | Same-species learned challenges; enabled in fresh runs by default. Explicit enabled:false disables contests; captured legacy absence remains disabled. | object | Optional; — |
 | `spawn` | Optional placement of founders only; saved positions and newborn placement are unchanged. Adjacent pairing requires an even initial population. | object | Optional; — |
+| `aging` | Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or juvenile growth. Legacy captured configs without this block retain their old physics. | object | Optional; — |
 
 ## `config.species.<name>.locomotion`
 
@@ -189,7 +190,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `bite_size` | Maximum food units consumed by one successful eat action. | number; min: `0` | Required; — |
 | `energy_per_food_unit` | Energy granted per consumed food unit, subject to the animal energy cap. | number; min: `0` | Required; — |
 | `water_vision_bonus` | Maximum additional sight cells permitted along open-water rays. | integer; min: `0`; max: `32` | Optional; — |
-| `field_of_view_degrees` | Visual angular field around heading: 150 is a narrower forward sector, 180 is the front half-plane including sides, and 360 retains circular sight. Applies to targets, mates and witnessed outcomes, not scent or physical action eligibility. | integer; choices: `[150, 180, 360]` | Optional; `360` |
+| `field_of_view_degrees` | Visual angular field around heading: fresh default 150 (±75 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility. | integer; choices: `[150, 180, 360]` | Optional; `150` |
 
 ## `config.species.<name>.body (oneOf variant 2)`
 
@@ -206,7 +207,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `attack_cost` | Additional energy cost of selecting attack. | number; min: `0` | Required; — |
 | `energy_per_kill` | Energy supplied by a kill, subject to the killer energy cap and shared-kill accounting. | number; min: `0` | Required; — |
 | `water_vision_bonus` | Maximum additional sight cells permitted along open-water rays. | integer; min: `0`; max: `32` | Optional; — |
-| `field_of_view_degrees` | Visual angular field around heading: 150 is a narrower forward sector, 180 is the front half-plane including sides, and 360 retains circular sight. Applies to targets, mates and witnessed outcomes, not scent or physical action eligibility. | integer; choices: `[150, 180, 360]` | Optional; `360` |
+| `field_of_view_degrees` | Visual angular field around heading: fresh default 150 (±75 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility. | integer; choices: `[150, 180, 360]` | Optional; `150` |
 
 ## `config.species.<name>.champion_selection`
 
@@ -216,6 +217,18 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `survival_steps_per_kill` | Age normalization for the survival bonus in balanced predator selection. | number; min: `1`; max: `10000000` | Optional; `300` |
 | `max_survival_bonus` | Maximum survival bonus added to kills by balanced predator scoring. | number; min: `0`; max: `100` | Optional; `2` |
 | `lineage_min_age_steps` | Lineage maturity gate; defaults to reproduction.min_age_steps (at least one step). | integer; min: `1`; max: `10000000` | Optional; — |
+| `lineage_qualification` | Lineage qualification policy: original generation-first ranking or feeding/hunting and productive-offspring evidence. Fresh hunters default to self_sufficient; captured legacy absence retains legacy rules. | value; choices: `["legacy", "self_sufficient"]` | Optional; — |
+| `lineage_self_sufficiency` | Species-owned thresholds for self-sufficient lineage selection; changes selection only, not physical reproduction or brain inputs. | object | Optional; — |
+
+## `config.species.<name>.champion_selection.lineage_self_sufficiency`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `min_energy_gained` | Minimum actual food/prey energy earned during the observed evidence window; defaults to species initial energy. | number; min: `1e-06`; max: `1000000000000.0` | Optional; — |
+| `min_kills` | Minimum personal kills during the evidence window; defaults to two for hunters and zero for resource eaters. | integer; min: `0`; max: `10000000` | Optional; — |
+| `min_energy_coverage` | Minimum earned food energy divided by realized energy debits; one requires full coverage. Does not include unpaid demand during starvation. | number; min: `0.01`; max: `100` | Optional; `1.0` |
+| `min_offspring` | Minimum direct children independently meeting the same self-sufficiency standard for full parent qualification. | integer; min: `1`; max: `10000000` | Optional; `1` |
+| `generation_cap` | Maximum generation tie-breaker after productive offspring count; zero ignores generation depth. | integer; min: `0`; max: `10000000` | Optional; `3` |
 
 ## `config.species.<name>.rewards`
 
@@ -244,7 +257,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `enabled` | Enable the containing optional feature; meaning and required companion fields depend on that feature. | boolean | Required; — |
 | `mate_radius` | Proximal mate distance in cells, combined with same-species, physical-route and birth-space checks. | integer; min: `1`; max: `10` | Optional; — |
-| `intent_steps` | Consent duration including the reproduce step. Rest preserves intent; other actions cancel it. Default 1 retains same-step consent. | integer; min: `1`; max: `128` | Optional; — |
+| `intent_steps` | Base consent duration including the explicit reproduce step. New experiments use safe-movement persistence and age-scaled youth windows; captured legacy configs retain their original rules. | integer; min: `1`; max: `128` | Optional; `5` |
 | `health_threshold` | Each parent's health must be strictly above this absolute value to reproduce. | number; min: `0` | Required; — |
 | `min_age_steps` | Central age in steps at which an animal can first become eligible to reproduce. | integer; min: `1`; max: `10000000` | Required; — |
 | `cooldown_steps` | Central number of age steps required between successful reproductions. | integer; min: `1`; max: `10000000` | Required; — |
@@ -255,6 +268,18 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `min_energy` | Minimum current energy required from each eligible parent. | number; min: `0` | Required; — |
 | `energy_cost` | Energy charged to each successful parent at reproduction; not a full health reset. | number; min: `0.001` | Required; — |
 | `max_population` | Living population cap for this exact species; includes founders and children. | integer; min: `0`; max: `10000` | Required; — |
+| `intent_persistence` | New experiments retain explicitly chosen consent through rest, safe successful dry walking and turning. Unsafe/blocked movement, swimming, acute harm during movement/turns and other actions cancel it. Legacy captured configs without this field retain rest_only. | string; choices: `["rest_only", "safe_movement"]` | Optional; `"safe_movement"` |
+| `youth_drive` | Core early-adult motivation in new experiments: smooth age- and health-scaled successful-birth rewards and consent durations. Does not change policy inputs or force reproduction. Missing legacy captured blocks preserve old rewards/windows. | object | Optional; — |
+
+## `config.species.<name>.reproduction.youth_drive`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `rise_steps` | Steps after the central minimum reproduction age over which drive rises linearly from zero to its peak. | integer; min: `1`; max: `10000000` | Optional; `50` |
+| `peak_steps` | Steps spent at the age-envelope peak before the smooth decline. | integer; min: `0`; max: `10000000` | Optional; `200` |
+| `fall_steps` | Steps over which the age envelope declines linearly back to zero; current health further scales drive. | integer; min: `1`; max: `10000000` | Optional; `400` |
+| `birth_reward_multiplier` | Maximum multiplier of each consenting successful parent's per_offspring reward at full youth drive. A value of 1 retains the base reward; no bonus is paid for failed attempts. | number; min: `1`; max: `10` | Optional; `2` |
+| `intent_steps` | Peak youth consent duration, including the explicit reproduce step. Actual duration interpolates from reproduction.intent_steps; it is granted once, and safe movement does not renew it. | integer; min: `1`; max: `128` | Optional; `15` |
 
 ## `config.species.<name>.circadian`
 
@@ -268,7 +293,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
-| `enabled` | Enable physical contests initiated through the challenge action. | boolean | Optional; `false` |
+| `enabled` | Enable learned physical contests. Fresh loaders default to true and add challenge to the action menu; exact legacy restores retain captured behavior. | boolean | Optional; `true` |
 | `damage` | Health damage dealt to the losing same-species animal; no hunting kill credit or kill energy. | number; min: `0`; max: `10000` | Optional; `5.0` |
 | `energy_cost` | Energy demand for each explicit challenge attempt, including unavailable or losing attempts. | number; min: `0`; max: `10000` | Optional; `1.0` |
 | `food` | Permit contests over the same reachable food patch when the opponent chooses eat or challenge; the winner receives the first normal bite. | boolean | Optional; `true` |
@@ -280,6 +305,15 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `mode` | Random retains the original seeded placement. Adjacent pairs place same-species opposite-sex founders on neighboring dry cells, respecting spawn zones and walkable slopes. Fails if insufficient disjoint adjacent cells exist. | string; choices: `["random", "adjacent_pairs"]` | Required; `"random"` |
+
+## `config.species.<name>.aging`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `enabled` | Apply age-related health decay independently of feeding, with aging as its own damage/death cause. | boolean | Required; `true` |
+| `onset_age_steps` | Central age M at which senescence begins. Individual onset is sampled inclusively from max(1, M - round(M*pct/100)) through M + round(M*pct/100). | integer; min: `1`; max: `10000000` | Required; — |
+| `onset_deviation_pct` | Percentage variation around the central onset age, rounded half-up to whole steps. Seed and animal ID determine the private reproducible draw without advancing action, placement or learning RNGs. | number; min: `0`; max: `100` | Required; — |
+| `health_decay_increment` | Positive increase in health damage per senescent step. At elapsed senescent step n (starting at 1), damage is min(current health, n * this increment). There is no configured maximum age or terminal age cutoff. | number; min: `1e-09`; max: `1000000` | Required; — |
 
 ## `config.brains.<name> (q_network)`
 
@@ -1414,4 +1448,4 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `update_schedule` | When collected outcome evidence becomes visible as consequence estimates: continuous updates immediately after closed windows; episode freezes the published model and publishes staged evidence before the next episode starts. | string; choices: `["continuous", "episode"]` | Optional; `"continuous"` |
 | `persistent_action_totals` | Retain species/action outcome totals independently of bounded context eviction; publication follows update_schedule. Legacy imports bootstrap from available context counts. | boolean | Optional; `false` |
 
-Field entries documented: **786**.
+Field entries documented: **805**.

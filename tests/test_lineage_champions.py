@@ -32,6 +32,7 @@ def configured(kind="q_network"):
     for spec in c["species"].values():
         spec["champion_selection"] = {
             "criterion": "lineage",
+            "lineage_qualification": "legacy",
             "lineage_min_age_steps": 3,
         }
     return c
@@ -255,6 +256,7 @@ class LineageTests(unittest.TestCase):
                 for spec in c["species"].values():
                     spec["champion_selection"] = {
                         "criterion": "lineage",
+                        "lineage_qualification": "legacy",
                         "lineage_min_age_steps": 3,
                     }
             else:

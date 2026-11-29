@@ -20,7 +20,7 @@ Each JSON file is a complete experiment definition:
 | [lstm_ppo.json](../environments/lstm_ppo.json) | 64 | 6 | lstm_ppo; recurrent 16, heads [16] / [64, 32] |
 | [recurrent_ppo.json](../environments/recurrent_ppo.json) | 48 | 12 | recurrent_ppo / recurrent_ppo |
 | [qrdqn.json](../environments/qrdqn.json) | 48 | 12 | qrdqn / qrdqn |
-| [competition.json](../environments/competition.json) | 48 | 6 | maskable_ppo / maskable_ppo; optional contests enabled |
+| [competition.json](../environments/competition.json) | 48 | 6 | maskable_ppo / maskable_ppo; configurable contests enabled |
 | [maskable_ppo.json](../environments/maskable_ppo.json) | 48 | 6 | maskable_ppo / maskable_ppo |
 | [mappo.json](../environments/mappo.json) | 48 | 12 | mappo / mappo |
 | [predator_heavy.json](../environments/predator_heavy.json) | 24 | 14 | q_network / q_network |
@@ -146,7 +146,7 @@ the model signature, so start fresh or load matching saved weights.
 | Learning rate per species | `species.<name>.learning_rate_multiplier` (template rate × multiplier) |
 | Model and training algorithm | `species.<name>.brain` and the referenced `brains` template |
 | Predator survival + kill selection | `species.predator.champion_selection` ([scoring rule](brain-library.md#balance-predator-kills-and-survival)) |
-| Family success and biological generations | `species.<name>.champion_selection.criterion: "lineage"`, optional `lineage_min_age_steps`, or `--champion SPECIES[:SEX]=lineage` ([scoring rule](brain-library.md#select-successful-biological-lineages)) |
+| Family success and biological generations | `species.<name>.champion_selection.criterion: "lineage"`, qualification/threshold fields or `--champion SPECIES[:SEX]=lineage` ([current policy](strong-lineage.md), [original rule](brain-library.md#select-successful-biological-lineages)) |
 | Stop after stagnant runs | `experiment.early_stopping.patience_runs`, optional `.species` ([guide](running.md#stop-on-performance-plateaus)) |
 | Strict best-so-far champions | `experiment.promote_only_improved` (default `true`; exact rank ties retain the incumbent) |
 | Cross-run inheritance | `experiment.chain_best_brains` (default `true`), or `--no-chain-brains` |
@@ -208,7 +208,7 @@ Both species use failed-action reward −0.01, offspring reward +3 and PPO entro
 coefficient 0.03. These settings support feeding and reproduction from fresh
 brains without action masking.
 
-Both keep five-step mating intent, rare birth mutation and lifespan champion
+Both keep five-step base mating intent with youth-scaled duration, rare birth mutation and lifespan champion
 selection. Proximal mating radii remain prey 2 and predator 3. This is a starter
 for finite-horizon survival and reproduction, with limited matched-seed checks;
 it does not guarantee stable populations. See the
@@ -260,6 +260,9 @@ The [advanced algorithms guide](advanced-algorithms.md) covers GRU memory,
 quantile regression, immediate action masking and centralized critics. All four
 new presets select lifespan champions for both species.
 
+Fresh hunter champion selection uses [self-sufficient lineage](strong-lineage.md).
+Choose another criterion or original lineage explicitly in `champion_selection`.
+
 ## Reproduction
 
 For current recommendations, energy budgets and eligibility bottlenecks, see
@@ -287,10 +290,11 @@ Health must be **strictly greater** than `health_threshold` (absolute health,
 not a percentage). Both parents must be alive after combat/starvation, the same
 species and opposite sexes, and meet their own age, energy and cooldown gates.
 Each must afford `energy_cost` with energy left over. They must be within
-`mate_radius` Euclidean grid cells (integer 1–10, default 2), with an unobstructed
-line of sight. Both must consent through `reproduce`; the default requires the
-same step. Optional `intent_steps` preserves consent while resting (1–128, default
-1). Proximity alone never triggers a birth. See [mating intent](mating-intent.md)
+`mate_radius` Euclidean grid cells (integer 1–10; fresh defaults: resource eaters 2,
+hunters 3), with an unobstructed line of sight. Both must consent through
+`reproduce`. Fresh defaults use `intent_steps: 5`, safe movement/turning
+persistence and a species-owned youth schedule. Captured legacy configurations
+retain their original consent rules. See [lifecycle configuration](lifecycle.md). Proximity alone never triggers a birth. See [mating intent](mating-intent.md)
 for persistence, cancellation and failure reasons. Include `reproduce` in each species’ `allowed_actions`.
 There is no neural-weight similarity gate. See [learning feedback](rewards.md)
 for configurable successful-birth rewards and failed-attempt penalties.
@@ -436,8 +440,10 @@ species-specific night vision/energy modifiers and the maintained example.
 ## Optional same-species competition
 
 [Competition](competition.md) adds the learned `challenge` action for shared
-food and blocked paths. It is disabled by default; `competition.json` is the
-explicit opt-in example. Adding the action changes saved-model compatibility.
+food, blocked paths and aggression. It is enabled in fresh runs by default;
+set `competition.enabled: false` per species to disable it. `competition.json`
+is the maintained mechanics example. Adding the action changes saved-model
+compatibility; see [action contracts and old checkpoints](competition.md).
 
 ## Multilayer DQN templates
 

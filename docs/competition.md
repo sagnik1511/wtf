@@ -1,15 +1,16 @@
-# Optional same-species competition
+# Same-species competition
 
 [Worlds and species](worlds/index.md) · [Physics](physics.md) · [Rewards](rewards.md) · [Configuration](configuration.md)
 
 Animals can learn a `challenge` action to compete with a same-species animal
 nearby, including aggression without a resource objective. It is a policy decision, not an automatic response
-to hunger or a blocked move. Existing presets keep their previous rules; this
-feature is disabled unless explicitly configured.
+to hunger or a blocked move. Fresh runs and maintained presets enable it by
+default; set `competition.enabled: false` per species to opt out. Exact old
+checkpoint resumes retain their captured rules.
 
 ![Challenge contexts, resolution and playback markers](assets/diagrams/competition.svg)
 
-## Try the opt-in preset
+## Try the preset
 
 [`competition.json`](../environments/competition.json) copies the maintained
 masked-PPO setup and enables challenges for both species. It is a mechanics
@@ -19,8 +20,8 @@ example, not a calibrated improvement in population stability.
 .venv/bin/python -m wtf.cli environments/competition.json --runs 1 --seed 100 --progress
 ```
 
-To enable it in another environment, append `challenge` to the species'
-`allowed_actions` and add this optional object to that same species:
+Fresh loaders add `challenge` to enabled species and align matching V7 action
+metadata. The resolved per-species defaults are:
 
 ```json
 "competition": {
@@ -33,8 +34,25 @@ To enable it in another environment, append `challenge` to the species'
 }
 ```
 
-Omitting the object or setting `enabled: false` disables contests. Enabling
-competition requires `challenge` in the action list. The switches for food,
+Omitting the object, or omitting `enabled` in a fresh configuration, enables
+contests. Set the following per species to disable physical competition:
+
+```json
+"competition": {"enabled": false}
+```
+
+An explicitly listed `challenge` remains in the action menu when disabled, keeping
+that model's signature intact; it has no valid contest opportunities. Remove it
+from `allowed_actions` and matching V7 `observation_actions` if you also want a
+smaller policy menu. V7 templates shared by species must keep identical ordered
+menus; use separate templates when opting out changes one species' action list.
+
+Adding this output changes brain signatures (and optional action-indexed input
+blocks). To start from old weights, disable competition and use the old ordered
+action/observation menu. Exact restores and native imports bypass fresh defaults;
+captured legacy absence remains disabled. The low-level `World` and `validate`
+execute/check captured contracts verbatim. Explicit `enabled: true` still requires
+the action in those low-level contracts; fresh constructors add it automatically. The switches for food,
 blocked paths and aggression can be enabled independently. All three default to
 true within enabled competition. For aggression alone, set `food: false` and
 `blocked_path: false`, leaving `aggression: true`. Full field constraints are in

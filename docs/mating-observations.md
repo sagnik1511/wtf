@@ -23,8 +23,9 @@ Observation production does not advance reproduction clocks or consume RNG.
 
 Both parents must have active consent, same species/opposite sex, eligible
 health/energy/age/cooldown, dry reachable proximity and birth space/capacity.
-`reproduce` grants or refreshes eligible consent; configured `rest` steps can
-retain it. Other actions cancel it under the current implementation. See
+`reproduce` grants or refreshes eligible consent. Fresh runs preserve its deadline
+through rest, safe dry movement and turning; unsafe actions cancel it. Window
+and youth constants are per species. See [lifecycle configuration](lifecycle.md). See
 [consent state and failed attempts](mating-intent.md).
 
 ## Guard provisional lineage winners

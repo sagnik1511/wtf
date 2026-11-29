@@ -427,7 +427,13 @@ class SocialLearningTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 folder = next(out.iterdir())
-                model = Consequences.load(c, folder)
+                # CLI fresh-run normalization captures the executed physical contract.
+                model = Consequences.load(
+                    json.loads(
+                        (folder / "environment.json").read_text(encoding="utf-8")
+                    ),
+                    folder,
+                )
                 self.assertGreater(model.updates, 0)
                 store = RecordingStore(out)
                 meta = store.metadata(folder.name)

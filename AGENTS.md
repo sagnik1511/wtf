@@ -25,9 +25,24 @@ rather than loading every document or result into context.
 - Species names are arbitrary configuration keys. Use diet for prey/predator
   behavior and exact species identity for mating, metrics and champions; avoid
   hardcoded `prey`/`predator` names in generic paths.
+- Fresh loaders/experiment constructors resolve common per-species aging, youth
+  reproductive reward/window schedules and safe intent persistence; see
+  [lifecycle](docs/lifecycle.md). Keep defaults outside checkpoint validation and
+  restore/native import. Captured legacy absence retains old behavior. Preserve
+  network dimensions/signatures; drive is reward/consent scheduling, not an added
+  observation or logit bias. Species own all constants; newborns keep existing
+  age-zero/full-health rules. Safe actions never create or renew consent.
+- Fresh predator selection defaults to self-sufficient lineage; see
+  [the qualification contract](docs/strong-lineage.md). Preserve explicit alternative
+  criteria and legacy checkpoint rules. Keep proof/offspring ledgers private to
+  curation, deduplicate both-parent credit and never compare unlike rank policies.
+- Fresh runs default to learned same-species challenges. Preserve explicit
+  `competition.enabled: false`, old checkpoint menus and raw validation semantics.
+  Default action/menu normalization must match Python and native genesis; V7
+  signatures change with menus, so never silently pad saved weights.
 - Animals learn independently. Birth requires an eligible same-species male/female
-  pair consenting through `reproduce` (same-step by default, or overlapping configured
-  mating-intent windows while resting) and mixes their parameters into an independent child with fresh training
+  pair consenting through `reproduce` (overlapping configured intent windows
+  in fresh runs, preserved through rest, safe dry movement and turning) and mixes their parameters into an independent child with fresh training
   state. Rare birth mutation changes only that child. Preserve RNG isolation
   and exact checkpoint continuation when changing these paths. Champion pools,
   model loading and run-to-run chaining are species/sex-specific; never substitute
@@ -56,6 +71,9 @@ rather than loading every document or result into context.
   metadata, not repeated frames. GRPO may share read-only geography, while bodies,
   obstacles, RNGs and transient observation caches remain independent. Record
   final death positions after drift rather than inferring one-cell movement.
+- Fresh species bodies default to 150-degree visual fields; preserve explicit
+  180/360 and captured legacy omission as 360 on restore/import. Normalize only
+  fresh config/genesis, not low-level geometry fallbacks or existing run chaining.
 - Maintained run presets use V7 compact numeric observations, three-step personal
   history and blended scent; explicit legacy controls remain available. Preserve V1–V6 artifacts.
   Keep per-template ordered action contracts, explicit presence, sensed-only

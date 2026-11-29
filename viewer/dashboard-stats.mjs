@@ -24,6 +24,10 @@ export const metrics = {
     label: 'Deaths from predation / step',
     get: (s) => s.predation_deaths,
   },
+  aging: {
+    label: 'Deaths from aging / step',
+    get: (s) => s.aging_deaths,
+  },
   drowning: {
     label: 'Deaths from drowning / step',
     get: (s) => s.drowning_deaths,

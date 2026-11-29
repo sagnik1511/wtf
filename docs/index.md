@@ -43,6 +43,7 @@ of support for newer source features.
 | Train without replay and watch inference later | [Training and inference tutorial](tutorials/04-training-and-inference.md) |
 | Compare saved policies on matched seeds | [Policy-bank comparison tutorial](tutorials/05-compare-saved-policies.md) |
 | Change populations, maps, policies or actions | [Customization handbook](customization.md) |
+| Configure aging, youth and mating | [Life cycle and reproduction](lifecycle.md) |
 | Understand movement, rivers, collisions, energy and births | [Physics and simulation rules](physics.md) |
 | Identify animal pointers and board markers | [Board-piece legend](viewer-visual-reference.md#animals-resources-and-event-markers) |
 | Inspect animals and their decisions | [Viewer appearance](viewer-visual-reference.md) and [brain explainability](explainability.md) |
@@ -134,3 +135,6 @@ explains site maintenance and publishing.
 
 Documentation describes the package and reusable workflows. Local experiments,
 research observations, results and the paper workspace stay outside this site.
+
+For predator champion defaults and independently feeding offspring, see
+[self-sufficient lineage selection](strong-lineage.md).

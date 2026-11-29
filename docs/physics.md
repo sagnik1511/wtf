@@ -16,7 +16,7 @@ One step advances simulation time; viewer playback speed does not change it.
 | Rivers | Water entry/exit requires swimming; fractional current drift follows voluntary movement | Terrain/map and species locomotion; [geography](geography.md) |
 | Elevation | Climb limits gate motion; successful uphill motion costs additional energy | Species locomotion and elevation map |
 | Sight | Circular range, wall occlusion and optional directional water credit; facing and elevation do not occlude sight | Body vision, water bonus and [observation slots](observations.md) |
-| Food and health | Food/kill gains replenish energy up to capacity; starvation, attacks and drowning damage health | Resources, body and [cost/reward accounting](rewards.md) |
+| Food and health | Food/kill gains replenish energy up to capacity; starvation, attacks, drowning and per-species aging damage health | Resources, body and [cost/reward accounting](rewards.md) |
 | Reproduction | Mutual consent plus proximal physical eligibility; both parents pay energy | [Consent windows and failure reasons](mating-intent.md) |
 | Day and night | Optional sunlight changes species-specific sight and energy costs | [Day–night configuration](day-night.md) |
 
@@ -33,14 +33,15 @@ world. Physical resolution then proceeds in this order:
    contention and successful swimming/uphill charges.
 2. **Apply currents.** Accumulate fractional flow and resolve permitted drift.
    Subsequent interactions use the resulting positions.
-3. **Optional competition.** Resolve explicit same-species challenges, including
+3. **Configured competition.** Resolve explicit same-species challenges, including
    damage and valid retreat/advance, then order food winners before ordinary eaters.
-   See [competition](competition.md); existing environments leave this disabled.
+   See [competition](competition.md); fresh runs enable it and exact old checkpoints retain captured rules.
 4. **Feed and attack.** Resource eaters feed; attacks are collected and resolved
    together. Kill energy goes to one seeded credited attacker. An animal can
    finish feeding in the step it is killed.
 5. **Charge demand and harm.** Spend ordinary living/action energy, advance age,
    charge water maintenance and apply drowning/starvation damage where eligible.
+   Optional senescence applies afterward to living animals, before births.
 6. **Remove deaths and resolve births.** Only surviving eligible pairs can
    reproduce. Consent, distance, route, capacity and free child space are checked
    at this phase, after movement, combat and energy spending.
@@ -125,14 +126,18 @@ versions have their own input layouts; see [animal observations](observations.md
 With the water bonus enabled on a wet map, target vectors are normalized by the
 maximum possible radius. See [the detailed rule](geography.md#directional-sight-across-water).
 
+Fresh vision defaults to a ±75° forward sector (150° total). Explicit 180°/360°
+configurations and captured old circular worlds remain supported; see
+[forward fields](observations.md#forward-visual-field).
+
 ## Walking, swimming and currents
 
 Walking moves one cell relative to heading. Optional `move_backward`,
 `strafe_left` and `strafe_right` preserve heading and use the same collision,
 slope and walking-effort rules as `move_forward`. They are learned choices,
 not automatic escape. Movement resolves before attacks, so a successful escape
-can leave an attack cell. All these actions cancel pending mating intent, even
-when blocked. [Escape and visible consent](escape-and-consent.md) explains the
+can leave an attack cell. Successful safe dry walking preserves chosen mating
+intent in fresh runs; blocked walking cancels it. [Escape and visible consent](escape-and-consent.md) explains the
 input/action compatibility boundary.
 
 ![Relative walking directions and local consent observations](assets/diagrams/escape-and-consent.svg)
@@ -174,8 +179,9 @@ Downhill has no extra cost or refund. Prey use their own configured coefficients
 
 ## Food, attacks, starvation and death
 
-There is no passive HP decay or health recovery. Living/actions spend energy;
-starvation, attacks and drowning deal damage. Food restores energy rather than repairing HP. Resource consumption is bounded
+With aging disabled, there is no passive HP decay; health does not recover.
+Living/actions spend energy; starvation, attacks, drowning and per-species aging
+deal damage. Food restores energy rather than repairing HP. Resource consumption is bounded
 by available food and remaining energy capacity; resource growth is capped by
 configuration. Attacks reach the cell ahead; resource eating checks the current
 cell and then the cell ahead. Attack damage is capped at remaining target health,
@@ -189,6 +195,73 @@ reward coefficient does not spend the body's energy a second time. See
 [reward accounting](rewards.md#physical-costs-and-learning-feedback) for the
 complete contract.
 
+<a id="optional-aging-and-life-cycle"></a>
+
+## Per-species aging and life cycle
+
+![Health is stable before a private randomized onset, then progressively declines; births start a new independent life](assets/physics/aging.svg)
+
+Fresh experiments use per-species `aging` by default. It is independent of the learner and works in both
+Python and C++ execution, with all built-in algorithms. Legacy captured checkpoints
+without this block retain their previous physics; fresh runs resolve explicit
+defaults. See [lifecycle configuration](lifecycle.md) for youth drive and intent. This is a simple senescence
+model, not a calibrated biological lifespan model or a juvenile growth stage.
+
+```json
+"aging": {
+  "enabled": true,
+  "onset_age_steps": 650,
+  "onset_deviation_pct": 20,
+  "health_decay_increment": 0.0002
+}
+```
+
+Place the block inside the relevant `species.NAME` object. Onset is drawn once
+conceptually for each animal: with these settings it falls inclusively between
+ages 520 and 780. It is derived deterministically from world seed and animal ID;
+newborns get their own schedule. It consumes no action, placement, reproduction
+or learning RNG draws. Same-seed worlds reproduce the same schedules. Only a
+bounded cache of living animals' onsets is kept; seed, ID and configuration
+reconstruct it on checkpoint restore and in isolated GRPO trials. No extra
+per-frame body fields or brain inputs are stored.
+
+At age `S`, the first decline step removes `0.0002` HP; the next removes `0.0004`,
+then `0.0006`, and so on. At senescent step `n = age - S + 1`, damage is
+`min(current_health, health_decay_increment * n)`. Without other injuries,
+cumulative damage is `increment * n * (n + 1) / 2`. There is **no configured
+maximum age and no terminal-age death rule**: death happens when these health
+losses exhaust the animal's remaining health. A healthy 40-HP animal with this
+increment runs out after 632 senescent steps; prior injuries can shorten that.
+Age is measured in simulation steps, not wall-clock days.
+
+Aging starts after ordinary physical damage and before mating. A lethal attack,
+contest, drowning or starvation keeps its existing cause; an animal killed by
+senescence records `damage_taken` and `died` with cause `aging`. Existing health
+and death reward coefficients apply. Food replenishes energy, not health, so a
+well-fed animal can still age and die. Declining health can also make a parent
+ineligible under its existing reproduction health threshold. Radius and mutual
+consent are unchanged. Children still start at age zero with the existing
+species initial health; parents' accumulated age/health loss is not inherited.
+
+The ordinary-PPO lifecycle example keeps all five episode playbacks:
+
+```sh
+.venv/bin/python -m wtf run life_cycle --runs 5 --seed 100 --progress
+# After building the optional native engine:
+.venv/bin/python -m wtf run life_cycle --engine cpp --runs 5 --seed 100 --progress
+```
+
+This preset enables onset 650 ±20% for resource eaters and 900 ±20% for hunters,
+with increment `0.0002` for both. These are demonstration settings, not evidence
+of a calibrated sustainable population. Reproduction remains a learned decision.
+Summary death counters, lifespan records and the optional CSV `aging` column
+retain the cause. The viewer reuses the natural-death animation and exposes
+**Deaths from aging / step** per species in Metrics. Old recordings continue to
+work; sparse recordings retain their existing missing-step limitations.
+
+See [species customization](species.md) and the
+[complete field reference](configuration-reference.md) for the JSON contract.
+
 ## Mutual, proximal reproduction
 
 ![Successful mutual reproduction, missing consent and an out-of-range pair](assets/physics/reproduction.svg)
@@ -196,16 +269,18 @@ complete contract.
 All panels use mature, healthy, sufficiently energized opposite-sex prey. Both
 must consent to `reproduce`, within radius **2** in these illustrated cases, with line of sight,
 a dry reachable route, population capacity and a free child cell. Proximity
-alone does not create a child. Same-step consent is the default; optional
-`intent_steps` preserves consent across a short window while resting. Other
-actions, expiry or personal ineligibility clear it. Both parents must still be
+alone does not create a child. Fresh runs preserve chosen consent through rest,
+safe dry walking and turning, using a species-owned base window of five steps
+and an age/health-scaled youth window. Unsafe actions, expiry or personal
+ineligibility clear it; captured legacy configurations retain their rules. See
+[the lifecycle schedule](lifecycle.md). Both parents must still be
 eligible when the birth resolves; the window never expands mating radius.
 Failure spends no birth energy and starts no cooldown; ordinary living cost
 and failed explicit-attempt feedback still apply. [Mating intent](mating-intent.md)
 lists the recorded failure reasons and their priority.
 
-A successful birth costs each prey parent 10 energy (predator: 15), with no direct
-HP deduction. The child receives configured initial energy and full configured
+In the illustrated configuration, a successful birth costs each prey parent
+10 energy, with no direct HP deduction. Actual birth costs are per species. The child receives configured initial energy and full configured
 health. The training lifecycle mixes both parents' weights, resets child training
 state and may apply the existing rare child-only mutation. The figures show body
 physics; they do not display brain weights or demonstrate trained behavior.

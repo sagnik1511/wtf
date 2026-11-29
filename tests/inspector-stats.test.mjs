@@ -155,6 +155,8 @@ from wtf.simulation.world import World
 cases=[]
 for name in ('baseline','river_crossing_strong_predator','highlands','enclosed_valleys','meandering_river','river_delta','alpine_pass','lake_islands'):
     c=load('environments/'+name+'.json')
+    # This fixture isolates circular terrain/occlusion geometry.
+    for spec in c['species'].values():spec['body']['field_of_view_degrees']=360
     w=World(c,100)
     w._observation_context()
     for species,spec in c['species'].items():

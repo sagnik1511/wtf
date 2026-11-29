@@ -161,6 +161,9 @@ class DayNightTests(unittest.TestCase):
         if not kernels.available("flat_metabolism"):
             self.skipTest("Native metabolism unavailable")
         c = self.config()
+        # Contest deaths intentionally bypass flat metabolism; isolate this kernel.
+        for spec in c["species"].values():
+            spec["competition"] = {"enabled": False}
         c["species"]["prey"]["initial_population"] = 6
         c["species"]["predator"]["initial_population"] = 2
         c["species"]["predator"]["circadian"] = {

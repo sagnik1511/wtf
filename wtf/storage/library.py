@@ -493,9 +493,17 @@ def load_initial_models(config, root=DEFAULT_LIBRARY):
                 for key in ("experiment_id", "run_complete", "continued_from_run")
             }
             if artifact["criterion"] == "lineage":
-                entry["provenance"]["lineage_qualified"] = artifact.get(
-                    "lineage", {}
-                ).get("qualified", False)
+                matching_policy = artifact.get("selection_policy") == lineage_policy(
+                    config, species
+                )
+                entry["provenance"]["lineage_qualified"] = (
+                    matching_policy
+                    and artifact.get("lineage", {}).get("qualified", False)
+                )
+                if not matching_policy:
+                    # Keep historical evidence without seeding retention with an
+                    # incomparable rank (even if numeric tuples happen to tie).
+                    entry["provenance"]["source_rank"] = entry["provenance"].pop("rank")
             if selection_criterion(config, species, sex=sex) == "balanced":
                 entry["provenance"]["chaining_criterion"] = "balanced"
                 entry["provenance"]["balanced_score"] = source_balanced_rank(
