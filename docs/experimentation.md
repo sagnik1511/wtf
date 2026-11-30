@@ -114,7 +114,7 @@ preserves links to the finer implementation history.
 
 | ID / family | Assessment | Decision / reference |
 | --- | --- | --- |
-| VIEW-01 Compact board, event markers, stable overlays and selected trails | Kills, deaths, births and challenges remain visible without resizing the grid. Tracking belongs to the selected animal, not an always-on cluttered board. | Adopted viewer behavior; [visual reference](viewer-visual-reference.md). |
+| VIEW-01 Compact board, event markers, stable overlays and selected trails | Kills, cause-specific deaths, births and distinct contest outcome rings remain visible without resizing the grid. Active starvation markers require current positive recorded harm, not zero energy or a carried history. Cumulative resolved-contest counters use bounded read-only prefixes and mark sparse capture as a lower bound. Tracking belongs to the selected animal, not an always-on cluttered board. | Adopted viewer behavior; [visual reference](viewer-visual-reference.md). |
 | VIEW-02 Temporal metrics and arbitrary-species heatmaps | Cumulative step-aware metrics and movement maps avoid static end-run summaries. All-species map and per-species dashboard views have separate roles. | Adopted; [recording/dashboard guide](recording.md). |
 | VIEW-03 Themes, sunlight/shadows, resource animation and loading logo | Light/dark interface and recorded day/night are separate axes. Motion should not change simulation; reduced-motion and static playback branding remain relevant. | Adopted presentation features; [visual reference](viewer-visual-reference.md). |
 | VIEW-04 Explainability and theme-aware documentation demos | Input/output and selected-agent sampled activity are more useful than huge decorative networks. Animated SVG demos replace stale recordings and must be labeled illustrative. | Adopted display approach, not proof of causal policy explanations. [Explainability](explainability.md), [visual catalog](visuals.md). |
@@ -161,7 +161,7 @@ claim that its hypothesis passed, that a feature remains default, or that its
 version was uploaded to PyPI. Some historical raw measurements are unavailable;
 those are not reconstructed or claimed as new evaluations.
 
-Coverage: **120 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
+Coverage: **121 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
 
 | Rollout | Recorded change | Recorded status |
 | --- | --- | --- |
@@ -284,4 +284,5 @@ Coverage: **120 numbered rollout records**, plus the unpromoted/rolled-back prot
 | [0.0.3.3](releases/0.0.3.3.md) | Compact data flow and native auxiliary batching | Pending |
 | [0.0.3.4](releases/0.0.3.4.md) | V7 sensory defaults across maintained presets | Pending |
 | [0.1.0.0](releases/0.1.0.0.md) | Native C++ core and Python queries | Committed |
-| [0.1.0.1](releases/0.1.0.1.md) | Common species lifecycle and feature-aware analysis | Pending |
+| [0.1.0.1](releases/0.1.0.1.md) | Common species lifecycle and feature-aware analysis | Committed |
+| [0.1.0.2](releases/0.1.0.2.md) | Viewer fixes | Pending |

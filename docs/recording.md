@@ -101,15 +101,18 @@ checkpoint or advances the world.
 - Choose any saved run using the **Run** dropdown in the top toolbar. **Previous run** and **Next run** jump between runs; the frame slider, **Back**, and **Next frame** inspect the current timeline.
 - Playback automatically continues into the next recorded run and stops after the final run.
 - A recording opened during training discovers new committed frames/runs when it reaches the available end. It waits for new data and refreshes metadata at most once every two seconds.
-- Click an animal, or use **Animal ID → Inspect**, to see its body, sex, both biological parents, lineage and sampled brain diagnostics.
+- Click an animal, or use **Animal ID → Inspect**. An always-visible summary directly below **Agent inspector** lists its ID, species, sex, generation, age, health, energy and grid position. It follows the current playback frame even without sampled brain diagnostics; old recordings without sex show **Not recorded**. Parents, lineage and recorded brain diagnostics appear below the controls.
 - **Explain saved brain** opens activation routes, local input sensitivity, action comparisons, layer maps and single-input what-if controls for a matching archived champion. See [brain explanations](explainability.md); archived weights are distinct from the animal’s historical predictions.
 - The board legend shows every configured species with female/male colors and ♀/♂ keys. The first prey/predator use green/blue and orange/gold; extra species get their own colors, optionally set in JSON. Prey are circles, predators triangles, and males have light outlines. See [species appearance](species.md#viewer-colors-and-metrics). Older recordings without sex data retain their base species colors.
 - Set **Frames / second** to change playback speed; simulation outcomes stay fixed.
 - Kills have red rings, attacker highlights, KILL labels and a banner.
-- Natural deaths use green rings for prey and amber rings for predators, with DIED labels.
+- Active starvation damage shows a static amber **!** on a living animal, confirmed only by positive current-frame starvation-damage events. Zero energy alone does not create a marker. The selected inspector shows the HP lost this step even without brain diagnostics.
+- Death badges name the recorded cause: **STARVED**, **COMPETITION**, **DROWNED** or **AGED**; unknown/legacy causes retain **DIED**. Resource-eater natural/starvation deaths keep green rings; prey-eater deaths and competition deaths of either diet use amber.
+- Contests use expanding solid gold winner halos and a contracting dashed red loser ring at recorded fight positions, with a connecting line. Reduced motion keeps distinct static rings. The banner says **COMPETITION**, context and step; exact opponent/outcome details stay in the selected inspector.
+- The top **STARVATION** counter counts recorded starvation deaths through the current step; **COMPETITION** counts resolved contests through the playhead, not challenge attempts or competition deaths. Seeking backward updates the count. Sparse recordings show **≥** for the observed contest lower bound when ticks were skipped.
 - Births use cyan rings and plus signs, BORN labels, a two-parent/child banner for paired births and a counter.
 - Playback continues through events at the chosen rate. Event animations remain visible.
-- Event markers continue across sequential chunk boundaries and reset across runs.
+- Recent birth/death/contest markers continue across sequential chunk boundaries and reset across runs. Active starvation marks use only current-frame events, with no carried history; older or sampled recordings can omit the harm event. The static marks respect reduced motion and add no replay fields, history buffer, playback pause or layout row.
 - **Behavior & learning** analyzes the entire saved run, including later frames; see [metric definitions](analysis.md).
 
 You can close the simulator before playing a recording. Older experiments made
@@ -130,11 +133,13 @@ unchanged. Choose all species or one species and a rolling window of 128, 512 or
 1,024 recorded frames. Each of six charts has an independent metric selector.
 
 Available trends include population, mean health/energy, births and deaths per
-step, predation/starvation deaths, kills, attack/eat attempts, hunting/feeding
+step, predation/starvation/competition deaths, challenge attempts, contest wins/losses,
+competition energy demand, kills, attack/eat attempts, hunting/feeding
 success, starving animals, reward, age, generations and spatial groups. Cards
 show the current step, not episode totals. Hunting success is kills per attack;
 prey feeding success is productive feeds per eat attempt. No attempts gives no
-value. Reward averages surviving animals that acted; deceased actors' rewards
+value. Missing competition telemetry in older recordings stays unavailable rather
+than becoming zero. Reward averages surviving animals that acted; deceased actors' rewards
 are omitted. Action coverage exposes missing terminal actions.
 
 Prediction charts distinguish action probabilities from Q values, and also
@@ -322,7 +327,7 @@ Previous configurations without this section use the same defaults. Set `enabled
 
 The recorder encodes one frame at a time into an open chunk file; it never collects the full playback history in RAM. Completed chunk files are renamed atomically, then advertised in the manifest. Cleanly interrupted runs retain their committed frames and are labeled `interrupted`; a hard crash can leave an unadvertised `.tmp` file. Such files are not served. The current manifest can be refreshed to discover additional committed chunks, although the intended workflow is playback after simulation finishes.
 
-The browser retains one decoded world chunk at a time and loads the necessary chunk for seeking. It also keeps a small previous-frame position list to locate removed animals for death highlights. A direct seek can briefly read the preceding chunk to recover those positions, then release it. For older recordings that omit intermediate steps, natural deaths still show a banner, but no location is guessed if the immediately preceding state was not recorded. The **Metrics dashboard → Population & food** overview keeps its all-species run
+The browser retains one decoded world chunk at a time and loads the necessary chunk for seeking. Cumulative competition counts use scalar prefixes only for that current chunk; a distant seek prefers a read-only prefix from the server, which streams bounded chunks rather than retaining full replay history. If an older running server lacks only that counter route, the browser streams earlier chunks one at a time in a scratch buffer to derive the same counts and skipped-tick lower bound. This can require repeated reads, but adds no whole-run frame cache or recording changes. The missing-route result is remembered until the recording is reopened; real reader/data errors still surface. It also keeps a small previous-frame position list to locate removed animals for death highlights. A direct seek can briefly read the preceding chunk to recover those positions, then release it. For older recordings that omit intermediate steps, natural deaths still show a banner, but no location is guessed if the immediately preceding state was not recorded. The **Metrics dashboard → Population & food** overview keeps its all-species run
 history independently of the dashboard Species/History filters. Chart history
 is loaded separately as at most 2,048 lightweight population/food samples for the current run, plus the exact current-frame point. It persists across world-chunk boundaries and only displays points up to the playback position. Very long histories are progressively downsampled, preserving the first and last recorded metric points. Switching runs resets the chart to that run. The server reads bounded requested chunks and caches at most four stat-validated
 derived telemetry pages, without caching an entire recording. Neural weights, target networks, optimizer state and raw experience buffers are absent from playback files; recorded diagnostics contain observations and counts plus Q values/epsilon or PPO probabilities/entropy/value. Hidden-activation samples add compact FP32 layer arrays and recurrent prior memory where applicable. The inspector identifies the diagnostic sample step, which may precede the displayed body state.
@@ -339,6 +344,7 @@ and restores native controllers directly, without a Python world/learner project
 | `GET /api/recordings` | Saved recording catalog |
 | `GET /api/recordings/{id}` | Recording metadata and run list |
 | `GET /api/recordings/{id}/runs/{run}/chunks/{index}` | One bounded frame chunk |
+| `GET /api/recordings/{id}/runs/{run}/event-counts/{frame}` | Resolved-contest prefix through a zero-based recorded frame, including skipped-tick count for lower-bound display |
 | `GET /api/recordings/{id}/runs/{run}/metrics` | Lightweight population/food history |
 | `GET /api/recordings/{id}/runs/{run}/analysis` | Behavior and sampled learning statistics |
 

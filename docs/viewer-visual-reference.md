@@ -31,10 +31,11 @@ show several lighting conditions together.
 
 This is the board-piece legend: animal pointers, resources, obstacles, selection
 and lifecycle/competition events. [Open the full-size SVG](assets/viewer/board-objects.svg)
-for a closer look. The final row shows prey/predator challenges, a shared-food
-contest and a competition death using the current viewer drawing functions.
+for a closer look. The controlled specimens include active starvation damage,
+starvation deaths, prey/predator challenges, a shared-food contest and a
+competition death using the current viewer drawing functions.
 
-![Twenty examples of animal shapes and sex colors, resources, obstacles, selection, birth, kill, natural death, heading and competition](assets/viewer/board-objects.svg)
+![Examples of current starvation damage, animal shapes and sex colors, resources, obstacles, selection, birth, kill, starvation deaths, heading and competition](assets/viewer/board-objects.svg)
 
 | Appearance | Meaning |
 | --- | --- |
@@ -49,8 +50,18 @@ contest and a competition death using the current viewer drawing functions.
 | Large white ring | Selected animal; selection drives the inspector |
 | Cyan ring, plus and BORN | Birth at the child's recorded position |
 | Red ring, cross and KILL | Killed animal's recorded position; hunter gets a gold ring |
-| Amber paired rings and connector, winner / damage label | Configurable same-species challenge at the recorded fight locations; distinct from a hunting kill |
-| Green / amber ring, cross and DIED | Natural death of a resource-eater / prey-eater |
+| Solid gold double halos, dashed red ring and connector | Winner / loser of a same-species challenge at recorded fight locations; distinct from a hunting kill |
+| Static amber ! beside a living animal | Confirmed positive starvation damage in the current saved frame |
+| Green / amber ring, cross and STARVED | Starvation death of a resource-eater / prey-eater |
+| Amber ring, cross and COMPETITION | Competition death, for either diet |
+| DROWNED / AGED / legacy DIED | Recorded drowning / aging / unknown or legacy natural-death cause |
+
+The active starvation mark uses current positive `damage_taken` events with
+`cause: starvation`, never zero energy alone or a carried history. The selected
+inspector reports current HP lost and contest won/lost details even without a
+brain sample. Older or sampled recordings may omit those events. Marks are
+static, follow the theme and remain static under reduced motion. Existing
+playback storage and board layout are unchanged.
 
 ### Resource and obstacle motion
 
@@ -75,9 +86,11 @@ overrides are described in [species appearance](species.md#viewer-colors-and-met
 Legacy animals without recorded sex use the base species color; that color does
 not establish their sex. Body color identifies species/sex, not remaining health.
 
-Event illustrations freeze age zero and omit the canvas glow. In playback,
-birth/death rings expand and fade, while competition rings fade at their
-recorded fight locations. Banners identify recent events. They do not insert a simulation or playback delay. Marker placement
+Birth/death illustrations freeze age zero and omit the canvas glow; contest
+specimens freeze age six to show different halo sizes. In playback, birth/death
+rings expand and fade; gold winner halos expand while the dashed red loser ring
+contracts at fixed recorded locations. Reduced motion keeps distinct static
+contest rings. Banners identify recent events. They do not insert a simulation or playback delay. Marker placement
 requires a recorded position; these examples do not imply inferred positions
 for older recordings.
 
@@ -104,11 +117,14 @@ files work when they contain the corresponding food-gain events.
 ![Food, path and aggression contexts with viewer highlights](assets/diagrams/competition.svg)
 
 The [competition guide](competition.md) explains the default learned action and per-species opt-out,
-physical eligibility, costs and outcomes. The contest banner names both animals,
-the context and actual damage; markers persist briefly without pausing playback.
-Contest and kill/death labels share a stacked overlay inside the board, leaving
-its size unchanged when labels appear or disappear. Births retain their lower
-board label.
+physical eligibility, costs and outcomes. Contest outcomes use gold/red halos,
+with no winner label on the board. The **COMPETITION** banner gives context and
+step; the selected inspector retains exact won/lost, opponent and damage details.
+The top **STARVATION** counter counts deaths, while **COMPETITION** counts
+resolved contests cumulatively through the playhead. Sparse capture displays
+the observed contest lower bound with **≥**. Markers and banners persist briefly
+without pausing or resizing the board. Death badges clamp to canvas width; births
+retain their lower board label.
 Aggression needs no food or path objective and changes only the participating
 animals through effort, health and resulting reward feedback.
 

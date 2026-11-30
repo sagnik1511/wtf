@@ -333,6 +333,15 @@ footer {
   gap: 10px;
   margin: 15px 0;
 }
+.agent-attributes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.agent-attributes[hidden] {
+  display: none;
+}
+.agent-attributes strong {
+  overflow-wrap: anywhere;
+}
 .details span {
   color: var(--muted);
   display: block;
@@ -462,7 +471,7 @@ footer {
 }
 
 .stats {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
 }
 .stats .kill-stat {
   border-left: 3px solid #ff5268;
@@ -522,7 +531,7 @@ footer {
 }
 @media (max-width: 1100px) {
   .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
@@ -590,7 +599,7 @@ footer {
   .stats {
     padding: 10px 0;
     gap: 6px;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
   .stats > div {
     padding-left: 8px;
@@ -1662,4 +1671,8 @@ footer {
 /* Keep the relocated overview legible inside the metrics dialog on short screens. */
 #metrics-dialog #chart {
   height: 170px;
+}
+
+.competition-legend {
+  color: var(--contest-text);
 }

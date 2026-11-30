@@ -131,6 +131,30 @@ The report can show behavior changes and optimizer activity. A separate matched 
 
 ![From recorded behavior to an assessment](assets/diagrams/from-recorded-behavior-to-an-assessment.svg)
 
+## Best-brain input and output behavior
+
+The repository-local `wtf-analyze-run` skill extends an analysis with
+observation-to-action response patterns for each species and available sex-specific
+champion. It starts with the saved conditional prediction summaries, then uses
+bounded frozen inference on selected archives when useful. This is an analysis
+workflow, not an additional analyzer CLI flag or automatic `analysis.json` field.
+See [archived brain explanations](explainability.md#archived-comparison) for the
+existing model-probing interface and its limits.
+
+Useful comparisons include hunger versus feeding/hunting, threat direction versus
+escape/turning, mate opportunity versus approach/reproduction, and scent/history
+versus movement. Reports include counts and missing contexts, distinguish policy
+probabilities from Q-value ranks, and separate recorded actions from sampled
+next-decision predictions. Species and champion provenance remain explicit.
+
+Early/middle/late replay windows show historical prediction patterns. Comparing
+early and late saved brains on the **same observations and masks** tests saved-model
+response change; comparing one final brain on different early/late observations
+shows response to changed inputs. Initial weights and historical recurrent memory
+cannot be recovered from a final archive. Missing earlier artifacts or replay
+remain unavailable, and changed responses alone do not demonstrate higher fitness.
+New matched-world evaluation still requires an explicit request.
+
 ## Terrain measurements
 
 Terrain records add swim attempts/success, current-driven cell moves and terrain

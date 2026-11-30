@@ -1,7 +1,7 @@
 import { recentFeedings, FEED_HOLD_FRAMES } from './feeding-highlights.mjs';
 import { MovementHistory } from './movement-history.mjs';
 import { CollectiveHistory } from './collective-history.mjs';
-import { recentContests } from './competition.mjs';
+import { recentContests, ContestCounts } from './competition.mjs';
 import { decodeChunk } from './replay-codec.mjs';
 import { recentNaturalDeaths } from './death-highlights.mjs';
 import { recentBirths } from './birth-highlights.mjs';
@@ -12,11 +12,13 @@ export class Playback {
   constructor(
     loadJSON,
     now = () => Date.now(),
-    { movement = false, collective = false } = {},
+    { movement = false, collective = false, eventCounts = false } = {},
   ) {
     this.loadJSON = loadJSON;
     this.movement = movement ? new MovementHistory() : null;
     this.collectiveEnabled = collective;
+    this.contests = eventCounts ? new ContestCounts() : null;
+    this.chunkRevision = 0;
     this.collective = null;
     this.now = now;
     this.lastMetadataRefresh = -Infinity;
@@ -42,6 +44,7 @@ export class Playback {
     if (!runs.length)
       throw new Error('This recording has no committed frames yet');
     this.id = id;
+    this.eventCountsEndpoint = true;
     this.metadata = metadata;
     this.runs = runs;
     this.lastMetadataRefresh = this.now();
@@ -83,6 +86,7 @@ export class Playback {
     if (!Array.isArray(metrics) || metrics.length > 2048)
       throw new Error('Invalid run metrics');
     this.metrics = metrics;
+    this.contests?.reset();
     this.killCarry = [];
     this.deathCarry = [];
     this.birthCarry = [];
@@ -91,6 +95,55 @@ export class Playback {
     this.previousAgents = [];
     this.previousTick = null;
     return this.seek(0, selected);
+  }
+  async contestPrefix(index) {
+    const id = this.id,
+      run = this.run.run;
+    const request = this.contests.request;
+    const checkCurrent = () => {
+      if (request !== this.contests.request)
+        throw new Error('Playback changed while loading event counts');
+    };
+    if (this.eventCountsEndpoint !== false) {
+      try {
+        return await this.loadJSON(
+          `/api/recordings/${encodeURIComponent(id)}/runs/${run}/event-counts/${index}`,
+        );
+      } catch (error) {
+        checkCurrent();
+        if (
+          error.status !== 404 ||
+          error.message !== 'Recording endpoint not found'
+        )
+          throw error;
+        // An already-running server can serve new JS before its routes restart.
+        // Missing optional counter support must not prevent seeking world frames.
+        this.eventCountsEndpoint = false;
+      }
+    }
+    const size = this.metadata.recording.frames_per_chunk;
+    const counts = { frame_index: index, competitions: 0, gaps: 0, tick: null };
+    for (let chunk = 0; chunk <= Math.floor(index / size); chunk++) {
+      // Only this scratch chunk is decoded; no whole-run cache or new artifacts.
+      const frames = decodeChunk(
+        await this.loadJSON(
+          `/api/recordings/${encodeURIComponent(id)}/runs/${run}/chunks/${chunk}`,
+        ),
+      );
+      checkCurrent();
+      const end = Math.min(size, index - chunk * size + 1);
+      if (!Array.isArray(frames) || frames.length < end || frames.length > size)
+        throw new Error('Invalid recording chunk');
+      for (let i = 0; i < end; i++) {
+        const frame = frames[i];
+        counts.competitions += (frame.events ?? []).filter(
+          (e) => e.kind === 'contest_won',
+        ).length;
+        counts.gaps += Math.max(0, frame.tick - (counts.tick ?? -1) - 1);
+        counts.tick = frame.tick;
+      }
+    }
+    return counts;
   }
   async seek(index, selected = null) {
     if (!Number.isInteger(index) || index < 0 || index >= this.run.frame_count)
@@ -182,6 +235,7 @@ export class Playback {
       if (!Array.isArray(frames) || frames.length > size || !frames.length)
         throw new Error('Invalid recording chunk');
       this.frames = frames;
+      this.chunkRevision++;
       this.chunkIndex = chunkIndex;
     }
     if (this.movement)
@@ -202,6 +256,17 @@ export class Playback {
             ),
           ),
       );
+    if (
+      this.contests &&
+      !(await this.contests.move(
+        this.frames,
+        chunkIndex * size,
+        index,
+        (frame) => this.contestPrefix(frame),
+        this.chunkRevision,
+      ))
+    )
+      throw new Error('Playback changed while loading event counts');
     this.frameIndex = index;
     return this.snapshot(selected);
   }
@@ -299,6 +364,7 @@ export class Playback {
     }
     return {
       ...frame,
+      event_counts: this.contests?.value ?? null,
       selected: diagnostic,
       movement_heatmap: this.movement
         ? this.movementSpecies

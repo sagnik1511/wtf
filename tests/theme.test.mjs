@@ -107,6 +107,9 @@ test('actual app theme handler repaints a loaded paused board and events without
     drawFeedingHighlights() {
       paints.push(['feeding']);
     },
+    drawStarvationHighlights() {
+      paints.push(['starvation']);
+    },
     drawBirthHighlights() {
       paints.push(['birth']);
     },
@@ -133,6 +136,7 @@ test('actual app theme handler repaints a loaded paused board and events without
       'board',
       'tracks',
       'feeding',
+      'starvation',
       'birth',
       'death',
       'contest',
@@ -151,6 +155,7 @@ test('actual app theme handler repaints a loaded paused board and events without
       'board',
       'tracks',
       'feeding',
+      'starvation',
       'birth',
       'death',
       'contest',

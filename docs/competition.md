@@ -129,21 +129,36 @@ Positive damage rewards can encourage fighting, so review their balance with
 energy demand and harm rather than assuming cooperation will emerge.
 
 Replay events preserve attempts, resolved choices, winners/losers, damage,
-food intake and explicit displacement positions. The viewer displays a contest
-banner with both IDs, contest type, damage and event step. Amber rings around
-both recorded fight locations and a connecting line distinguish fights from
-hunting kills; the board labels the winner and health damage. Highlights last
-12 recorded frames without pausing playback. They carry across sequential
-chunks and retain at most 32 contests in memory, adding no replay storage.
-The viewer includes `challenge` in action predictions and labels competition
-deaths separately. The compact contest label overlays the board alongside the
-kill/death label instead of adding a layout row, so event changes do not resize
-the grid. Simultaneous top labels stack without covering each other. Overlay
-colors follow the interface theme. Restart the playback server and
-refresh the page after updating its readers and JavaScript.
+food intake and explicit displacement positions. The viewer shows expanding
+solid gold winner halos and a contracting dashed red loser ring connected at
+recorded fight locations. Bodies are not moved by the drawing. Reduced motion
+keeps distinct static rings. The **COMPETITION** banner reports context and step;
+exact won/lost, opponent and damage details stay in the selected inspector,
+without requiring brain diagnostics. There is no board winner label.
+
+Highlights last 12 recorded frames without pausing playback. They carry across
+sequential chunks and retain at most 32 contests, adding no replay storage.
+Competition deaths have separate amber **COMPETITION** death badges for either
+diet. Banners overlay the board, leaving its size unchanged. Colors follow the
+interface theme. Restart the playback server and refresh after updating readers
+and JavaScript.
+
+The top **COMPETITION** counter counts resolved contests cumulatively through
+the current recorded frame, not attempted challenges or competition deaths.
+Backward seeking updates the count. A **≥** prefix marks an observed lower bound
+when skipped ticks can hide contests. The browser retains only current-chunk
+scalar prefixes; distant seeks prefer a read-only server prefix query that streams
+bounded chunks. When an older running server returns the specific response for a missing counter
+route, playback derives the prefix by streaming earlier chunks through
+one browser scratch buffer. Seeking continues with the same counts and gap
+semantics; no full-run cache or new recording data is created. Missing-route
+support is retried when the recording is reopened; other errors are not hidden.
+The neighboring **STARVATION** counter counts starvation deaths.
 
 Per-species behavior analysis and per-step telemetry expose contest attempts,
-wins/losses, competition energy and deaths when the feature is enabled. Fighting
+wins/losses, competition energy and deaths when the feature is enabled. The
+Metrics dashboard exposes these five recorded per-step fields in its selectors;
+missing older telemetry remains unavailable. Fighting
 hits are excluded from hunting-hit rates; a challenger receiving a bite is not
 counted as an ordinary `eat` decision. As with other events, recordings that skip
 steps can omit contests; incomplete counts are not interpolated.

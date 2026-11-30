@@ -80,3 +80,79 @@ export function recentNaturalDeaths(
   }
   return [...unique.values()].slice(-32);
 }
+
+const DEATH_LABELS = {
+  starvation: ['STARVED', 'STARVATION DEATH'],
+  competition: ['COMPETITION', 'COMPETITION DEATH'],
+  drowning: ['DROWNED', 'DROWNING DEATH'],
+  aging: ['AGED', 'AGING DEATH'],
+};
+export function deathLabel(cause) {
+  return DEATH_LABELS[cause]?.[0] ?? 'DIED';
+}
+export function deathTitle(cause) {
+  return DEATH_LABELS[cause]?.[1] ?? 'NATURAL DEATH';
+}
+
+// Canvas labels never participate in DOM sizing or change the board dimensions.
+export function drawEventBadge(ctx, label, x, y, width, background, color) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const badgeWidth = Math.min(width, ctx.measureText(label).width + 16);
+  const labelX = Math.max(badgeWidth / 2, Math.min(width - badgeWidth / 2, x));
+  ctx.fillStyle = background;
+  ctx.fillRect(labelX - badgeWidth / 2, y - 16, badgeWidth, 21);
+  ctx.fillStyle = color;
+  ctx.fillText(label, labelX, y, Math.max(1, badgeWidth - 12));
+}
+
+// Only confirmed current-frame harm counts. Energy zero alone is not evidence.
+export function starvationDamage(events = []) {
+  const damage = new Map();
+  for (const event of events ?? [])
+    if (
+      event.kind === 'damage_taken' &&
+      event.cause === 'starvation' &&
+      Number.isFinite(event.amount) &&
+      event.amount > 0
+    )
+      damage.set(event.actor, (damage.get(event.actor) ?? 0) + event.amount);
+  return damage;
+}
+
+export function drawStarvation(
+  ctx,
+  animals,
+  damage,
+  cw,
+  ch,
+  { light = false } = {},
+) {
+  if (!damage.size) return;
+  ctx.save();
+  const r = Math.max(4, Math.min(cw, ch) * 0.23);
+  ctx.font = `bold ${Math.max(9, r * 1.7)}px system-ui`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const animal of animals ?? []) {
+    if (!damage.has(animal.id)) continue;
+    const x = Math.max(
+      r,
+      Math.min((ctx.canvas?.width ?? Infinity) - r, (animal.x + 0.8) * cw),
+    );
+    const y = Math.max(
+      r,
+      Math.min((ctx.canvas?.height ?? Infinity) - r, (animal.y + 0.2) * ch),
+    );
+    ctx.fillStyle = light ? '#fff3d6' : '#2b2316';
+    ctx.strokeStyle = light ? '#846118' : '#f1c36b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = light ? '#6b4805' : '#fff0cb';
+    ctx.fillText('!', x, y);
+  }
+  ctx.restore();
+}

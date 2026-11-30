@@ -436,6 +436,38 @@ class RecordingStore:
             del frames
         return dict(counts.summary(), frame_index=frame_index, tick=counts.tick)
 
+    def event_counts(self, recording_id, run, frame_index):
+        """Stream recorded contests through a playhead; retain no frame/history cache."""
+        # Persisted indexes require exact integers, excluding bool aliases.
+        # pylint: disable=unidiomatic-typecheck
+        if type(run) is not int or type(frame_index) is not int or frame_index < 0:
+            raise ValueError("Invalid event-count run or frame")
+        manifest = self.metadata(recording_id)
+        entry = next((r for r in manifest["runs"] if r["run"] == run), None)
+        if entry is None or frame_index >= entry["frame_count"]:
+            raise FileNotFoundError("Recorded event-count frame not found")
+        size = manifest["recording"]["frames_per_chunk"]
+        contests, gaps, previous = 0, 0, -1
+        for index in range(frame_index // size + 1):
+            frames = load_chunk(chunk_path(self._folder(recording_id), run, index))
+            end = min(len(frames), frame_index - index * size + 1)
+            if end <= 0:
+                raise FileNotFoundError("Recorded event-count frame not found")
+            for local in range(end):
+                frame = frames[local]
+                contests += sum(
+                    e["kind"] == "contest_won" for e in frame.get("events", [])
+                )
+                gaps += max(0, frame["tick"] - previous - 1)
+                previous = frame["tick"]
+            del frames
+        return {
+            "frame_index": frame_index,
+            "competitions": contests,
+            "gaps": gaps,
+            "tick": previous,
+        }
+
     def telemetry(self, recording_id, run, page):
         """At most 128 summaries, with four stat-validated cached pages."""
 

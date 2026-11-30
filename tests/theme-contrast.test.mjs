@@ -1,3 +1,8 @@
+import {
+  deathLabel,
+  drawEventBadge,
+  drawStarvation,
+} from '../viewer/death-highlights.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -85,7 +90,12 @@ test('Canvas birth, kill and both natural-death label badges contrast in both th
       restore() {},
       beginPath() {},
       arc() {},
-      fill() {},
+      fill() {
+        this.backdrop = this.fillStyle;
+      },
+      measureText(value) {
+        return { width: value.length * 8 };
+      },
       stroke() {},
       moveTo() {},
       lineTo() {},
@@ -99,24 +109,42 @@ test('Canvas birth, kill and both natural-death label badges contrast in both th
     const state = {
       width: 10,
       height: 8,
-      animals: [],
+      animals: [{ id: 7, species: 'prey', x: 1, y: 1 }],
+      starvation_damage: new Map([[7, 1]]),
       species: { prey: { diet: 'resource' }, predator: { diet: 'prey' } },
       natural_death_highlights: [
         { natural: true, species: 'prey', position: [1, 1], age: 0 },
         { natural: true, species: 'predator', position: [2, 2], age: 0 },
+        ...['prey', 'predator'].flatMap((species) =>
+          ['starvation', 'competition'].map((cause) => ({
+            natural: true,
+            species,
+            cause,
+            position: [3, 2],
+            age: 0,
+          })),
+        ),
       ],
       kill_highlights: [{ position: [3, 3], age: 0 }],
       birth_highlights: [{ position: [4, 4], age: 0 }],
     };
     vm.runInNewContext(
-      source + ';drawDeathHighlights();drawBirthHighlights();',
+      app.slice(
+        app.indexOf('function drawStarvationHighlights()'),
+        app.indexOf('function drawContestHighlights()'),
+      ) +
+        source +
+        ';drawDeathHighlights();drawBirthHighlights();drawStarvationHighlights();',
       {
         document: { documentElement: { dataset: { theme } } },
         state,
+        deathLabel,
+        drawEventBadge,
+        drawStarvation,
         $: () => ({ width: 1000, height: 800, getContext: () => ctx }),
       },
     );
-    assert.equal(labels.length, 4);
+    assert.equal(labels.length, 9);
     for (const [label, ink, bg] of labels)
       assert(contrast(ink, bg) >= 4.5, `${theme} ${label}`);
   }

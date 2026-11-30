@@ -44,7 +44,14 @@ export function recentContests(frames, chunkStart, localIndex, carried = []) {
   }
   return [...unique.values()].slice(-32);
 }
-export function drawContests(ctx, markers, cw, ch, dark) {
+export function drawContests(
+  ctx,
+  markers,
+  cw,
+  ch,
+  dark,
+  { reducedMotion = false } = {},
+) {
   for (const marker of markers ?? []) {
     if (
       !Array.isArray(marker.position) ||
@@ -55,33 +62,93 @@ export function drawContests(ctx, markers, cw, ch, dark) {
     const [tx, ty] = marker.loser_position.map(
       (v, i) => (v + 0.5) * (i ? ch : cw),
     );
+    const phase = reducedMotion
+      ? 0
+      : Math.max(0, Math.min(1, (marker.age ?? 0) / CONTEST_HOLD_FRAMES));
+    const cell = Math.min(cw, ch);
     ctx.save();
-    ctx.globalAlpha = Math.max(0.35, 1 - marker.age / CONTEST_HOLD_FRAMES);
+    ctx.globalAlpha = reducedMotion ? 1 : Math.max(0.25, 1 - phase);
     ctx.strokeStyle = dark ? '#ffd08a' : '#9a4100';
-    ctx.lineWidth = Math.max(2, cw * 0.09);
-    ctx.setLineDash([Math.max(2, cw * 0.15), Math.max(2, cw * 0.1)]);
+    ctx.lineWidth = Math.max(2, cell * 0.09);
+    ctx.setLineDash([Math.max(2, cell * 0.15), Math.max(2, cell * 0.1)]);
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(tx, ty);
     ctx.stroke();
     ctx.setLineDash([]);
-    for (const [px, py] of [
-      [x, y],
-      [tx, ty],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(px, py, Math.min(cw, ch) * 0.65, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.font = `bold ${Math.max(12, cw * 0.2)}px system-ui`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    const label = `#${marker.actor} wins · −${marker.amount} HP`;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = dark ? '#111827' : '#ffffff';
-    ctx.strokeText(label, (x + tx) / 2, Math.min(y, ty) - ch * 0.72);
-    ctx.fillStyle = dark ? '#ffd08a' : '#9a4100';
-    ctx.fillText(label, (x + tx) / 2, Math.min(y, ty) - ch * 0.72);
+    // Recorded positions remain fixed: only the outcome halos animate.
+    ctx.beginPath();
+    ctx.arc(x, y, cell * (0.48 + phase * 0.32), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = Math.max(1, cell * 0.045);
+    ctx.beginPath();
+    ctx.arc(x, y, cell * (0.64 + phase * 0.32), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = dark ? '#ff8c9a' : '#ad2440';
+    ctx.lineWidth = Math.max(2, cell * 0.08);
+    ctx.setLineDash([Math.max(2, cell * 0.12), Math.max(2, cell * 0.16)]);
+    ctx.beginPath();
+    ctx.arc(tx, ty, cell * (0.62 - phase * 0.26), 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
+  }
+}
+
+// Scalar prefixes for one loaded chunk only; no retained frames or replay history.
+export class ContestCounts {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.request = (this.request ?? 0) + 1;
+    this.start = null;
+    this.revision = null;
+    this.frameIndex = -1;
+    this.value = { competitions: 0, gaps: 0, tick: null };
+    this.prefix = [];
+  }
+  async move(frames, start, index, loadPrefix, revision = 0) {
+    const token = ++this.request;
+    let prefix = this.prefix;
+    if (start !== this.start || revision !== this.revision) {
+      const base =
+        start === this.start
+          ? this.prefix[0]
+          : start === this.frameIndex + 1
+            ? this.value
+            : start === 0
+              ? { competitions: 0, gaps: 0, tick: null }
+              : await loadPrefix(start - 1);
+      if (token !== this.request) return false;
+      if (base.frame_index !== undefined && base.frame_index !== start - 1)
+        throw new Error('Invalid event count prefix frame');
+      if (
+        !Number.isSafeInteger(base.competitions) ||
+        base.competitions < 0 ||
+        !Number.isSafeInteger(base.gaps) ||
+        base.gaps < 0 ||
+        (base.tick !== null && !Number.isSafeInteger(base.tick))
+      )
+        throw new Error('Invalid event count prefix');
+      prefix = [base];
+    }
+    const local = index - start;
+    if (!frames[local]) throw new Error('Recorded event frame unavailable');
+    for (let i = prefix.length - 1; i <= local; i++) {
+      const prior = prefix[i],
+        frame = frames[i];
+      const competitions =
+        prior.competitions +
+        (frame.events ?? []).filter((e) => e.kind === 'contest_won').length;
+      const gaps =
+        prior.gaps + Math.max(0, frame.tick - (prior.tick ?? -1) - 1);
+      prefix.push({ competitions, gaps, tick: frame.tick });
+    }
+    this.prefix = prefix;
+    this.start = start;
+    this.revision = revision;
+    this.value = prefix[local + 1];
+    this.frameIndex = index;
+    return true;
   }
 }

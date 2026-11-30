@@ -26,7 +26,9 @@ export async function api(path, fetchImpl = globalThis.fetch) {
       );
     if (chunk && response.status === 404 && protocol !== 'binary-v1')
       throw new Error(RESTART_MESSAGE);
-    throw new Error(value.error || `HTTP ${response.status}`);
+    const error = new Error(value.error || `HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
   const requiresBinary =
     value?.recording_version === 1 &&

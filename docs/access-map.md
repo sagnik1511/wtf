@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **352 public documentation pages**, **132 visual files**
+Coverage: **353 public documentation pages**, **132 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -365,6 +365,7 @@ and **8 identical viewer branding copies**.
 | [0.0.3.4 V7 sensory defaults across maintained presets](releases/0.0.3.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.4](releases/0.0.3.4.md) |
 | [0.1.0.0 Native C++ core and Python queries](releases/0.1.0.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.0](releases/0.1.0.0.md) |
 | [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.1](releases/0.1.0.1.md) |
+| [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [Release and commit rollout hub](releases/README.md) | [Home](index.md) → [release records](releases/README.md) |
 | [X.X.X.X Descriptive rollout title](releases/TEMPLATE.md) | [Home](index.md) → [Development](development.md) → [release template](releases/TEMPLATE.md) |
 

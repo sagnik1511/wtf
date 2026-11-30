@@ -1,3 +1,10 @@
+import {
+  deathLabel,
+  deathTitle,
+  drawEventBadge,
+  starvationDamage,
+  drawStarvation,
+} from './death-highlights.mjs';
 import { drawFeedings } from './feeding-highlights.mjs';
 import {
   drawEnvironmentObjects,
@@ -52,6 +59,7 @@ let networkRankLimit = DEFAULT_NETWORK_RANK;
 const player = new Playback(api, undefined, {
   movement: true,
   collective: true,
+  eventCounts: true,
 });
 const reducedMotion = window.matchMedia?.(
   '(prefers-reduced-motion: reduce)',
@@ -534,6 +542,17 @@ function drawFeedingHighlights() {
     },
   );
 }
+function drawStarvationHighlights() {
+  const canvas = $('world');
+  drawStarvation(
+    canvas.getContext('2d'),
+    state.animals,
+    state.starvation_damage,
+    canvas.width / state.width,
+    canvas.height / state.height,
+    { light: document.documentElement.dataset.theme === 'light' },
+  );
+}
 function drawContestHighlights() {
   const canvas = $('world');
   drawContests(
@@ -542,6 +561,7 @@ function drawContestHighlights() {
     canvas.width / state.width,
     canvas.height / state.height,
     document.documentElement.dataset.theme === 'dark',
+    { reducedMotion: reducedMotion.matches },
   );
 }
 function drawDeathHighlights() {
@@ -562,7 +582,9 @@ function drawDeathHighlights() {
     ctx.save();
     ctx.globalAlpha = Math.max(0.25, 1 - kill.age / 14);
     const preyDeath =
-      kill.natural && state.species[kill.species]?.diet === 'resource';
+      kill.natural &&
+      kill.cause !== 'competition' &&
+      state.species[kill.species]?.diet === 'resource';
     const color = kill.natural
       ? preyDeath
         ? light
@@ -605,8 +627,7 @@ function drawDeathHighlights() {
     ctx.stroke();
     ctx.font = 'bold 15px system-ui';
     ctx.textAlign = 'center';
-    const labelX = Math.max(30, Math.min(canvas.width - 30, x)),
-      labelY = y < 50 ? y + radius + 19 : y - radius - 8;
+    const labelY = y < 50 ? y + radius + 19 : y - radius - 8;
     ctx.fillStyle = light
       ? kill.natural
         ? preyDeath
@@ -614,15 +635,23 @@ function drawDeathHighlights() {
           : '#fff3d6'
         : '#fff0f2'
       : '#1c1019';
-    ctx.fillRect(labelX - 25, labelY - 16, 50, 21);
-    ctx.fillStyle = light
+    const background = ctx.fillStyle;
+    const foreground = light
       ? color
       : kill.natural
         ? preyDeath
           ? '#a4f2d6'
           : '#f7d99e'
         : '#ffadad';
-    ctx.fillText(kill.natural ? 'DIED' : 'KILL', labelX, labelY);
+    drawEventBadge(
+      ctx,
+      kill.natural ? deathLabel(kill.cause) : 'KILL',
+      x,
+      labelY,
+      canvas.width,
+      background,
+      foreground,
+    );
     const hunter = kill.natural
       ? null
       : state.animals.find((a) => a.id === kill.actor);
@@ -777,6 +806,8 @@ function text(tag, value, cls) {
 function drawInspector() {
   const box = $('inspector');
   box.replaceChildren();
+  const attributes = $('agent-attributes');
+  attributes.replaceChildren();
   const a = state.animals.find((a) => a.id === selected),
     b = state.selected;
   animalBrain.update(brainContext());
@@ -794,6 +825,23 @@ function drawInspector() {
   $('inspect-animal').disabled = !state.animals.length;
   $('explain-open').disabled = !a || !b?.features;
   $('agent-label').textContent = a ? `${a.species} #${a.id}` : 'No selection';
+  attributes.hidden = !a;
+  if (a) {
+    for (const [label, value] of [
+      ['ID', `#${a.id}`],
+      ['Species', a.species],
+      ['Sex', a.sex ?? 'Not recorded'],
+      ['Generation', a.generation ?? 0],
+      ['Age', a.age],
+      ['Health', a.health.toFixed(1)],
+      ['Energy', a.energy.toFixed(1)],
+      ['Position', `(${a.x}, ${a.y})`],
+    ]) {
+      const cell = text('div', '');
+      cell.append(text('span', label), text('strong', String(value)));
+      attributes.append(cell);
+    }
+  }
   $('inspect-hint').hidden = Boolean(a);
   $('show-observation').disabled = !a;
   const sensory = selectedTracking();
@@ -813,10 +861,26 @@ function drawInspector() {
   box.append(
     text(
       'p',
-      `${a.sex ?? 'Sex not recorded'} · Generation ${a.generation ?? 0} · ${a.parent_id >= 0 ? `Parents #${a.parent_id}${a.second_parent_id >= 0 ? ` + #${a.second_parent_id}` : ''}` : 'Founding animal'}`,
+      `${a.parent_id >= 0 ? `Parents #${a.parent_id}${a.second_parent_id >= 0 ? ` + #${a.second_parent_id}` : ''}` : 'Founding animal'}`,
       'muted',
     ),
   );
+  const hungerDamage = state.starvation_damage?.get(a.id) ?? 0;
+  if (hungerDamage > 0)
+    box.append(text('p', `Starving · −${hungerDamage} HP this step`, 'muted'));
+  const contest = (state.events ?? []).findLast(
+    (event) =>
+      event.actor === a.id &&
+      ['contest_won', 'contest_lost'].includes(event.kind),
+  );
+  if (contest)
+    box.append(
+      text(
+        'p',
+        `Competition: ${contest.kind === 'contest_won' ? 'won' : 'lost'} vs #${contest.target} · ${contestLabel(contest.cause)} · ${contest.amount} damage ${contest.kind === 'contest_won' ? 'dealt' : 'received'}`,
+        'muted',
+      ),
+    );
   if (a.mutation_count > 0)
     box.append(
       text(
@@ -842,7 +906,7 @@ function drawInspector() {
     box.append(
       text(
         'p',
-        `Energy ${a.energy.toFixed(1)} · Health ${a.health.toFixed(1)} · Age ${a.age} · Action ${a.last_action} · Reward ${a.last_reward.toFixed(3)}`,
+        `Action ${a.last_action} · Reward ${a.last_reward.toFixed(3)}`,
         'muted',
       ),
     );
@@ -878,9 +942,6 @@ function drawInspector() {
   const details = text('div', '', 'details');
   const fields = [
     ['Brain', algorithm],
-    ['Energy', a.energy.toFixed(1)],
-    ['Health', a.health.toFixed(1)],
-    ['Age', a.age],
     ['Last reward', a.last_reward.toFixed(3)],
     ['Training updates', b.updates],
     ['Last action', a.last_action],
@@ -1163,6 +1224,7 @@ function render(snapshot = null) {
     selected = null;
     state = player.snapshot();
   }
+  state.starvation_damage = starvationDamage(state.events);
   syncRunMenu();
   syncSpeciesLegend();
   syncTerrain();
@@ -1193,6 +1255,16 @@ function render(snapshot = null) {
     0,
   );
   $('kills').textContent = killCount.toLocaleString();
+  $('starvation-events').textContent = (
+    state.metrics.deaths.starvation ?? 0
+  ).toLocaleString();
+  const eventCounts = state.event_counts;
+  $('competition-events').textContent = eventCounts
+    ? `${eventCounts.gaps ? '≥' : ''}${eventCounts.competitions.toLocaleString()}`
+    : '—';
+  $('competition-events').title = eventCounts?.gaps
+    ? 'Resolved contests observed in saved frames; skipped steps can contain more.'
+    : 'Resolved contests through the current playback step.';
   $('births').textContent = Object.values(state.metrics.births ?? {})
     .reduce((a, b) => a + b, 0)
     .toLocaleString();
@@ -1219,7 +1291,7 @@ function render(snapshot = null) {
   $('contest-banner').hidden = !contest;
   if (contest)
     $('contest-banner').textContent =
-      `CONTEST · #${contest.actor} beat #${contest.target} · ${contestLabel(contest.cause)} · ${contest.amount} damage · Step ${contest.tick}`;
+      `COMPETITION · ${contestLabel(contest.cause)} · Step ${contest.tick}`;
   const latestEvent = [
     ...state.natural_death_highlights.map((e) => ({ ...e, natural: true })),
     ...state.kill_highlights,
@@ -1235,6 +1307,7 @@ function render(snapshot = null) {
     'prey-natural-death',
     Boolean(
       latestEvent?.natural &&
+        latestEvent.cause !== 'competition' &&
         state.species[latestEvent.species]?.diet === 'resource',
     ),
   );
@@ -1244,7 +1317,7 @@ function render(snapshot = null) {
   const banner = !latestEvent
     ? ''
     : latestEvent.natural
-      ? `${latestEvent.cause === 'competition' ? 'COMPETITION DEATH' : 'NATURAL DEATH'} · ${species} #${latestEvent.actor} · ${latestEvent.cause} · Step ${latestEvent.tick}`
+      ? `${deathTitle(latestEvent.cause)} · ${species} #${latestEvent.actor} · ${latestEvent.cause} · Step ${latestEvent.tick}`
       : `KILL · ${latestEvent.attacker_species ?? 'Predator'} #${latestEvent.actor} → prey #${latestEvent.target} · Step ${latestEvent.tick}`;
   if ($('kill-banner').textContent !== banner)
     $('kill-banner').textContent = banner;
@@ -1255,7 +1328,7 @@ function render(snapshot = null) {
   $('empty').textContent =
     'End of recording. Seek backward or load another saved experiment.';
   $('outcomes').textContent =
-    `Births: ${Object.values(state.metrics.births ?? {}).reduce((a, b) => a + b, 0)} · Starvation: ${state.metrics.deaths.starvation || 0} · Predation: ${state.metrics.deaths.predation || 0}${state.terrain ? ` · Drowning: ${state.metrics.deaths.drowning ?? 0}` : ''}${Object.values(state.species).some((s) => s.aging?.enabled) ? ` · Aging: ${state.metrics.deaths.aging ?? 0}` : ''} · Hunts: ${Object.values(state.metrics.kills).reduce((a, b) => a + b, 0)}`;
+    `Births: ${Object.values(state.metrics.births ?? {}).reduce((a, b) => a + b, 0)} · Starvation deaths: ${state.metrics.deaths.starvation || 0} · Predation: ${state.metrics.deaths.predation || 0}${state.terrain ? ` · Drowning: ${state.metrics.deaths.drowning ?? 0}` : ''}${Object.values(state.species).some((s) => s.aging?.enabled) ? ` · Aging: ${state.metrics.deaths.aging ?? 0}` : ''} · Hunts: ${Object.values(state.metrics.kills).reduce((a, b) => a + b, 0)}`;
   $('recorded-run').value = state.run;
   $('timeline').max = state.frame_count - 1;
   $('timeline').value = state.frame_index;
@@ -1269,6 +1342,7 @@ function render(snapshot = null) {
   drawWorld();
   drawSelectedTracking();
   drawFeedingHighlights();
+  drawStarvationHighlights();
   drawBirthHighlights();
   drawDeathHighlights();
   drawContestHighlights();
@@ -1415,6 +1489,7 @@ installTheme({
       drawWorld();
       drawSelectedTracking();
       drawFeedingHighlights();
+      drawStarvationHighlights();
       drawBirthHighlights();
       drawDeathHighlights();
       drawContestHighlights();

@@ -32,6 +32,23 @@ export const metrics = {
     label: 'Deaths from drowning / step',
     get: (s) => s.drowning_deaths,
   },
+  challengeAttempts: {
+    label: 'Challenges attempted / step',
+    get: (s) => s.challenge_attempts,
+  },
+  contestWins: { label: 'Contests won / step', get: (s) => s.contest_wins },
+  contestLosses: {
+    label: 'Contests lost / step',
+    get: (s) => s.contest_losses,
+  },
+  competitionDeaths: {
+    label: 'Deaths from competition / step',
+    get: (s) => s.competition_deaths,
+  },
+  competitionEnergy: {
+    label: 'Competition energy demand / step',
+    get: (s) => s.competition_energy,
+  },
   swims: { label: 'Swim attempts / step', get: (s) => s.swim_attempts },
   drift: { label: 'Current drift moves / step', get: (s) => s.drift_moves },
   terrainEnergy: {

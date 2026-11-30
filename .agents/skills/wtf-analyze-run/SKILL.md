@@ -1,6 +1,6 @@
 ---
 name: wtf-analyze-run
-description: Analyze saved Wildlife Trial Framework experiments, species behavior, lifecycle, pipeline-feature coverage and learning evidence from a results folder without starting new training.
+description: Analyze saved Wildlife Trial Framework runs, best-brain observation-to-action responses, temporal learning evidence, lifecycle and feature coverage without starting new training.
 ---
 
 # Analyze a saved WTF experiment
@@ -46,6 +46,25 @@ Input activity does not prove causal use, conditional predictions are sampled
 post-step outputs rather than actions taken, and unchanged seeds do not make
 co-evolving policies a controlled evaluation. Randomized senescence onset can
 confound lifespan champion selection; distinguish onset luck from useful behavior.
+
+## Best brains and observation-to-output evolution
+
+As part of learning/behavior analysis, follow
+[best-brain response analysis](references/brain-behavior.md). Identify actual
+species/sex champions and their selection/provenance, then explain which observed
+contexts favor which actions, with sample counts and missing-data limits. Start
+from saved conditional predictions; use bounded read-only frozen inference on
+selected archived brains when it adds evidence. Loading selected weights for
+this step is separate from the no-weight summary analyzer above.
+
+Compare disjoint early/middle/late windows and available episode/champion stages.
+Keep recorded animal predictions separate from archived champion probes. Where
+early and late weights exist, compare them on the same compatible observations
+and masks to distinguish input-distribution shifts from saved-policy changes.
+Where they do not, explicitly report that limitation; final weights cannot
+reconstruct opening weights. Report probability changes for policies and value
+ranks/margins for Q learners, never invented Q probabilities. No new training or
+simulation/evaluation runs are authorized by this workflow.
 
 Compare early/late windows and distributions across available runs. Useful
 species measures include population, survival/extinction, births/death causes,

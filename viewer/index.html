@@ -85,6 +85,17 @@
           <div class="kill-stat">
             <span>CONFIRMED KILLS</span><strong id="kills">—</strong>
           </div>
+          <div>
+            <span>STARVATION</span
+            ><strong
+              id="starvation-events"
+              title="Deaths from starvation through the current step"
+              >—</strong
+            >
+          </div>
+          <div>
+            <span>COMPETITION</span><strong id="competition-events">—</strong>
+          </div>
           <div class="birth-stat">
             <span>BIRTHS</span><strong id="births">—</strong>
           </div>
@@ -148,7 +159,8 @@
             ><span class="obstacle">◆ Obstacle</span
             ><span class="kill-legend">⊗ Kill</span
             ><span class="birth-legend">⊕ Birth</span
-            ><span class="natural-legend">⊗ Natural death</span>
+            ><span class="natural-legend">! Starving · ⊗ Death cause</span
+            ><span class="competition-legend">⚔ Competition</span>
           </div>
           <label
             >Frames / second
@@ -175,6 +187,12 @@
             <h2>Agent inspector</h2>
             <span id="agent-label">No selection</span>
           </div>
+          <div
+            id="agent-attributes"
+            class="details agent-attributes"
+            aria-label="Selected animal attributes"
+            hidden
+          ></div>
           <p id="inspect-hint" class="muted">
             Click an animal to see its sight, sampled observations and action
             prediction graphs.

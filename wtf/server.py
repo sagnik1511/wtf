@@ -129,6 +129,19 @@ def make_handler(state):
                                 by_species=query.get("by_species", ["0"])[0] == "1",
                             ),
                         )
+                    if (
+                        len(parts) == 7
+                        and parts[3] == "runs"
+                        and parts[5] == "event-counts"
+                    ):
+                        if urlparse(self.path).query:
+                            raise ValueError("Invalid event-count query")
+                        return self.send(
+                            200,
+                            state.recordings.event_counts(
+                                parts[2], int(parts[4]), int(parts[6])
+                            ),
+                        )
                     if len(parts) == 6 and parts[3] == "runs" and parts[5] == "metrics":
                         return self.send(
                             200, state.recordings.metrics(parts[2], int(parts[4]))

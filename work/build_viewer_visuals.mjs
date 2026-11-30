@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 import {
+  deathLabel,
+  drawEventBadge,
+  drawStarvation,
+  starvationDamage,
+} from '../viewer/death-highlights.mjs';
+import {
   observationLayout,
   observationComparison,
   compactPolicyVisual,
@@ -87,6 +93,9 @@ class SVGCanvas {
     this.lineDash = [];
     this.textBaseline = 'alphabetic';
   }
+  get canvas() {
+    return this;
+  }
   getContext() {
     return this;
   }
@@ -169,10 +178,18 @@ class SVGCanvas {
       `fill="none" stroke="${esc(this.strokeStyle)}" stroke-width="${this.lineWidth}" stroke-linejoin="round"`,
     );
   }
-  fillText(value, x, y) {
+  measureText(value) {
+    const size = Number(this.font.match(/([\d.]+)px/)?.[1] ?? 14);
+    return { width: String(value).length * size * 0.6 };
+  }
+  fillText(value, x, y, maxWidth) {
     const size = this.font.match(/([\d.]+)px/)?.[1] ?? 14;
+    const constrained =
+      Number.isFinite(maxWidth) && this.measureText(value).width > maxWidth
+        ? ` textLength="${num(maxWidth)}" lengthAdjust="spacingAndGlyphs"`
+        : '';
     this.output.push(
-      `<text x="${num(x)}" y="${num(y)}" font-family="system-ui,sans-serif" font-size="${size}" ${this.textBaseline === 'bottom' ? 'dominant-baseline="text-after-edge" ' : ''}font-weight="${this.font.includes('bold') ? '700' : '400'}" text-anchor="${this.textAlign === 'center' ? 'middle' : this.textAlign === 'right' ? 'end' : 'start'}" fill="${esc(this.fillStyle)}" ${this.attrs()}>${esc(value)}</text>`,
+      `<text${constrained} x="${num(x)}" y="${num(y)}" font-family="system-ui,sans-serif" font-size="${size}" ${this.textBaseline === 'bottom' ? 'dominant-baseline="text-after-edge" ' : this.textBaseline === 'middle' ? 'dominant-baseline="central" ' : ''}font-weight="${this.font.includes('bold') ? '700' : '400'}" text-anchor="${this.textAlign === 'center' ? 'middle' : this.textAlign === 'right' ? 'end' : 'start'}" fill="${esc(this.fillStyle)}" ${this.attrs()}>${esc(value)}</text>`,
     );
   }
 }
@@ -203,6 +220,7 @@ function board({
   sight = false,
   births = [],
   feedings = [],
+  events = [],
   kills = [],
   deaths = [],
   contests = [],
@@ -241,6 +259,8 @@ function board({
       feeding_highlights: feedings,
       kill_highlights: kills,
       natural_death_highlights: deaths,
+      events,
+      starvation_damage: starvationDamage(events),
     };
   const controls = {
     world: canvas,
@@ -256,6 +276,9 @@ function board({
     drawDaylight,
     drawSunlitGround,
     drawContests,
+    deathLabel,
+    drawEventBadge,
+    drawStarvation,
     state,
     selected,
     terrain,
@@ -274,13 +297,14 @@ function board({
     [
       'drawWorld',
       'drawFeedingHighlights',
+      'drawStarvationHighlights',
       'drawBirthHighlights',
       'drawDeathHighlights',
       'drawContestHighlights',
     ]
       .map(sourceFunction)
       .join('\n') +
-      '\ndrawWorld();drawFeedingHighlights();drawBirthHighlights();drawDeathHighlights();drawContestHighlights();',
+      '\ndrawWorld();drawFeedingHighlights();drawStarvationHighlights();drawBirthHighlights();drawDeathHighlights();drawContestHighlights();',
     context,
     { timeout: 1000 },
   );
@@ -304,6 +328,16 @@ function tile(x, y, title, subtitle, scene, w = 268, h = 220) {
   );
 }
 const objectCards = [
+  [
+    'Active starvation damage',
+    ['Amber !; confirmed current harm'],
+    {
+      animals: [animal()],
+      events: [
+        { kind: 'damage_taken', cause: 'starvation', actor: 0, amount: 2 },
+      ],
+    },
+  ],
   ['Prey · female', ['Mint circle; heading dot'], { animals: [animal()] }],
   [
     'Prey · male',
@@ -355,14 +389,22 @@ const objectCards = [
     },
   ],
   [
-    'Natural death · prey',
-    ['Green ring / cross and DIED'],
-    { deaths: [{ species: 'prey', position: [1, 1], age: 0 }] },
+    'Starvation death · prey',
+    ['Green ring / cross and STARVED'],
+    {
+      deaths: [
+        { species: 'prey', position: [1, 1], cause: 'starvation', age: 0 },
+      ],
+    },
   ],
   [
-    'Natural death · predator',
-    ['Amber ring / cross and DIED'],
-    { deaths: [{ species: 'predator', position: [1, 1], age: 0 }] },
+    'Starvation death · predator',
+    ['Amber ring / cross and STARVED'],
+    {
+      deaths: [
+        { species: 'predator', position: [1, 1], cause: 'starvation', age: 0 },
+      ],
+    },
   ],
   [
     'Facing east',
@@ -381,7 +423,7 @@ const objectCards = [
   ],
   ...['prey', 'predator'].map((species) => [
     `Challenge · ${species}`,
-    ['Paired rings; winner / damage label'],
+    ['Gold expands; red ring contracts'],
     {
       width: 4,
       animals: [
@@ -396,14 +438,14 @@ const objectCards = [
           loser_position: [2, 1],
           amount: 5,
           cause: 'aggression',
-          age: 0,
+          age: 6,
         },
       ],
     },
   ]),
   [
     'Challenge · shared food',
-    ['Same marker; banner names context'],
+    ['Outcome rings; food context'],
     {
       width: 4,
       resources: [{ x: 2, y: 1, quantity: 20 }],
@@ -419,14 +461,14 @@ const objectCards = [
           loser_position: [2, 1],
           amount: 5,
           cause: 'food',
-          age: 0,
+          age: 6,
         },
       ],
     },
   ],
   [
     'Competition death',
-    ['DIED marker; cause in event banner'],
+    ['Amber marker and COMPETITION'],
     {
       deaths: [
         { species: 'prey', position: [1, 1], cause: 'competition', age: 0 },
@@ -438,17 +480,19 @@ let body = objectCards
   .map(([title, caption, options], i) =>
     tile(
       28 + (i % 4) * 288,
-      95 + Math.floor(i / 4) * 236,
+      95 + Math.floor(i / 4) * 248,
       title,
       caption,
       board(options).replace('width="192"', 'width="144"'),
+      268,
+      232,
     ),
   )
   .join('');
 const objects = sheet(
   'Board objects and event markers',
-  'Actual viewer drawing code · enlarged controlled specimens · event age 0 · canvas glow omitted',
-  95 + Math.ceil(objectCards.length / 4) * 236 + 21,
+  'Actual viewer drawing code · controlled event ages · contest age 6 · canvas glow omitted',
+  95 + Math.ceil(objectCards.length / 4) * 248 + 21,
   body,
 );
 function geography(rows, legend) {
