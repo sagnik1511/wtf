@@ -95,6 +95,9 @@ void reset_birth_state(Value &state) {
             head["variances"] = zero_parameters(head.at("network"));
             head["updates"] = 0;
         }
+    for (const auto *key : {"target_late", "reference_late"})
+        if (state.contains(key))
+            state[key] = state.at("late");
     reset_hidden(state);
     if (state.contains("target"))
         state["target"] = state.at("weights");

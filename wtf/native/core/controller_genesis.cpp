@@ -79,6 +79,18 @@ Value make_controller_state(const Value &config,
     int count = static_cast<int>(actions.size());
     ObservationLayout layout(config);
     int inputs = static_cast<int>(layout.width());
+    int policy_inputs = config.contains("late_consequence")
+                            ? static_cast<int>(layout.physical_width)
+                            : inputs;
+    auto late_state = [&]() {
+        int sources =
+            (!config.get("social_observation").null()) +
+            (config.text("consequence_scope", "context") == "both" ? 2 : 1);
+        auto rows = array({object(
+            {{"weights", zeros(static_cast<std::size_t>(12) * sources * count)},
+             {"bias", zeros(count)}})});
+        return initial_head(rows, false);
+    };
     auto hidden = dimensions(kind == "q_network"
                                  ? config.at("hidden_layers")
                                  : config.at("network").at("hidden_layers"));
@@ -97,37 +109,42 @@ Value make_controller_state(const Value &config,
             return Value::float_array(std::move(values));
         };
         Value parameters =
-            object({{"w1", weights(static_cast<std::size_t>(inputs) * h,
-                                   std::sqrt(6.0 / (inputs + h)))},
+            object({{"w1", weights(static_cast<std::size_t>(policy_inputs) * h,
+                                   std::sqrt(6.0 / (policy_inputs + h)))},
                     {"b1", zeros(h)},
                     {"w2", weights(static_cast<std::size_t>(h) * count,
                                    std::sqrt(6.0 / (h + count)))},
                     {"b2", zeros(count)}});
-        return object({{"precision", "float32"},
-                       {"config", config},
-                       {"actions", action_values},
-                       {"weights", parameters},
-                       {"target", parameters},
-                       {"replay", Value::array()},
-                       {"cursor", 0},
-                       {"steps", 0},
-                       {"updates", 0},
-                       {"epsilon", config.at("exploration").at("initial")},
-                       {"rng_state", rng.checkpoint()},
-                       {"training_rng_state", training.checkpoint()}});
+        Value state =
+            object({{"precision", "float32"},
+                    {"config", config},
+                    {"actions", action_values},
+                    {"weights", parameters},
+                    {"target", parameters},
+                    {"replay", Value::array()},
+                    {"cursor", 0},
+                    {"steps", 0},
+                    {"updates", 0},
+                    {"epsilon", config.at("exploration").at("initial")},
+                    {"rng_state", rng.checkpoint()},
+                    {"training_rng_state", training.checkpoint()}});
+        if (config.contains("late_consequence")) {
+            state["late"] = late_state();
+            state["target_late"] = state.at("late");
+        }
+        return state;
     }
     bool q = kind == "dqn" || kind == "ddqn" || kind == "qrdqn";
     bool actor = kind == "reinforce" || kind == "grpo";
     bool recurrent = kind == "recurrent_ppo" || kind == "lstm_ppo";
     Value network;
     Value critics = Value::array();
-    int policy_inputs = config.contains("late_consequence")
-                            ? static_cast<int>(layout.physical_width)
-                            : inputs;
+
     if (q) {
         int quantiles =
             kind == "qrdqn" ? config.at("num_quantiles").as_int() : 1;
-        network = mlp(hidden, count * quantiles, base_seed, false, inputs);
+        network =
+            mlp(hidden, count * quantiles, base_seed, false, policy_inputs);
     } else if (recurrent) {
         int h = config.at("recurrent_size").as_int();
         int gates = kind == "lstm_ppo" ? 4 : 3;
@@ -142,17 +159,17 @@ Value make_controller_state(const Value &config,
         if (gates == 4)
             std::fill(bias.begin() + h, bias.begin() + 2 * h, 1.0f);
         network = Value::array();
-        network.push(
-            object({{"input_weights",
-                     weights(static_cast<std::size_t>(gates) * h * inputs,
-                             std::sqrt(6.0 / (inputs + h)))},
-                    {"recurrent_weights",
-                     weights(static_cast<std::size_t>(gates) * h * h,
-                             std::sqrt(3.0 / h))},
-                    {"bias", Value::float_array(std::move(bias))}}));
+        network.push(object(
+            {{"input_weights",
+              weights(static_cast<std::size_t>(gates) * h * policy_inputs,
+                      std::sqrt(6.0 / (policy_inputs + h)))},
+             {"recurrent_weights",
+              weights(static_cast<std::size_t>(gates) * h * h,
+                      std::sqrt(3.0 / h))},
+             {"bias", Value::float_array(std::move(bias))}}));
         append(network, mlp(hidden, count, base_seed, true, h));
     } else if (kind == "trpo" || kind == "discrete_sac" || kind == "mappo") {
-        network = mlp(hidden, count, base_seed, false, inputs);
+        network = mlp(hidden, count, base_seed, false, policy_inputs);
         int n = kind == "discrete_sac" ? 2 : 1;
         for (int i = 0; i < n; ++i) {
             auto seed = seed_xor(
@@ -161,7 +178,7 @@ Value make_controller_state(const Value &config,
                 kind == "mappo" ? dimensions(config.at("critic_hidden_layers"))
                                 : hidden,
                 kind == "discrete_sac" ? count : 1, seed, false,
-                inputs + (kind == "mappo" ? 16 : 0));
+                policy_inputs + (kind == "mappo" ? 16 : 0));
             critics.push(critic);
             append(network, critic);
         }
@@ -203,14 +220,11 @@ Value make_controller_state(const Value &config,
             true);
     }
     if (config.contains("late_consequence")) {
-        int sources =
-            (!config.get("social_observation").null()) +
-            (config.text("consequence_scope", "context") == "both" ? 2 : 1);
-        auto late = Value::array();
-        late.push(object(
-            {{"weights", zeros(static_cast<std::size_t>(12) * sources * count)},
-             {"bias", zeros(count)}}));
-        state["late"] = initial_head(late, false);
+        state["late"] = late_state();
+        if (q)
+            state["target_late"] = state.at("late");
+        if (kind == "grpo")
+            state["reference_late"] = state.at("late");
     }
     if (kind == "grpo") {
         state["reference_network"] = network;

@@ -1,11 +1,27 @@
-"""Private bounded PPO logit residuals over saved published physical evidence."""
+"""Private bounded output residuals over saved published consequence evidence."""
 
 import math
+from functools import lru_cache
 from wtf.learning.optimization import AdamOptimizer
 from wtf.native.numeric import packed, plain
 from wtf.simulation.compact_observations import compact_layout
 from wtf.simulation.social import GROUP
 from wtf.learning.brain import observation_inputs
+
+
+@lru_cache(maxsize=128)
+def _evidence_offsets(layout, local, scope):
+    """Share immutable contract offsets, never evidence or private learned arrays."""
+    return tuple(
+        tuple(
+            ([layout.physical_width + 4 * GROUP[action]] if local else [])
+            + [
+                layout.consequence_start + 4 * (block * len(layout.actions) + index)
+                for block in range(2 if scope == "both" else 1)
+            ]
+        )
+        for index, action in enumerate(layout.actions)
+    )
 
 
 class LateConsequence(AdamOptimizer):
@@ -19,7 +35,10 @@ class LateConsequence(AdamOptimizer):
         # pylint: disable-next=import-outside-toplevel,cyclic-import
         from wtf.learning.ppo import MLP
 
-        self.config = {key: config[key] for key in ("learning_rate", "max_grad_norm")}
+        self.config = {
+            "learning_rate": config["learning_rate"],
+            "max_grad_norm": config.get("max_grad_norm", 1.0),
+        }
         self.layout = compact_layout(config)
         self.actions = tuple(actions)
         self.scope = config.get("consequence_scope", "context")
@@ -45,6 +64,8 @@ class LateConsequence(AdamOptimizer):
         self.variances = packed(self.network.zeros())
         self.updates = 0
         self.ready_index = self.layout.names.index("Self ready")
+        # Immutable contract offsets are shared by every call for this private head.
+        self.offsets = _evidence_offsets(self.layout, self.local, self.scope)
 
     def native_compatible(self):
         """Custom evidence/gradient hooks retain their reference implementation."""
@@ -64,17 +85,8 @@ class LateConsequence(AdamOptimizer):
             observation[self.ready_index],
         )
         rows = []
-        for action in self.actions:
-            sources = []
-            if self.local:
-                offset = self.layout.physical_width + 4 * GROUP[action]
-                sources.append(observation[offset : offset + 4])
-            index = self.layout.actions.index(action)
-            for block in range(2 if self.scope == "both" else 1):
-                offset = self.layout.consequence_start + 4 * (
-                    block * len(self.layout.actions) + index
-                )
-                sources.append(observation[offset : offset + 4])
+        for offsets in self.offsets:
+            sources = [observation[offset : offset + 4] for offset in offsets]
             rows.append(
                 tuple(
                     confidence * rate * need
@@ -100,6 +112,54 @@ class LateConsequence(AdamOptimizer):
             )
             for i, row in enumerate(self.feature_rows(observation))
         ]
+
+    def adjust_values(self, outputs, observation, multiplicity=1):
+        """Adjust each action's scores/quantiles and retain a trailing value head."""
+        residuals = self.residuals(observation)
+        width = len(self.actions) * multiplicity
+        return [
+            value + residuals[i // multiplicity]
+            for i, value in enumerate(outputs[:width])
+        ] + list(outputs[width:])
+
+    def scores(self, outputs, observation):
+        """Adjust action-only logits/Q scores without adding a value-head convention."""
+        return self.adjust_values(outputs, observation)
+
+    def tangent(self, observation, direction):
+        """Exact residual parameter JVP, with sampled evidence held fixed."""
+        weights = self.network.layers[0]["weights"]
+        return [
+            self.bound
+            * (
+                1
+                - math.tanh(
+                    sum(
+                        w * x
+                        for w, x in zip(
+                            weights[i * self.features : (i + 1) * self.features], row
+                        )
+                    )
+                )
+                ** 2
+            )
+            * sum(
+                d * x
+                for d, x in zip(
+                    direction[i * self.features : (i + 1) * self.features], row
+                )
+            )
+            for i, row in enumerate(self.feature_rows(observation))
+        ]
+
+    def diagnostic(self, outputs, observation):
+        """Show the exact private base/adjustment/final action-score decomposition."""
+        adjustments = self.residuals(observation)
+        return {
+            "base_logits": list(outputs),
+            "adjustments": adjustments,
+            "final_logits": [a + b for a, b in zip(outputs, adjustments)],
+        }
 
     def adjusted(self, outputs, observation):
         """Adjust actor logits only; critic output remains the private base value."""

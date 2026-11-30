@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "tracking",
-  "description": "Optional personal movement history and blended anonymous scent trails with masked PPO; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Optional personal movement history and blended anonymous scent trails with masked PPO; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -214,7 +214,7 @@
       "target_kl": 0.03,
       "observation_version": 7,
       "observation_top_k": 3,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -230,7 +230,10 @@
         "eat",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     },
     "predator_maskable_ppo": {
       "type": "maskable_ppo",
@@ -253,7 +256,7 @@
       "target_kl": 0.03,
       "observation_version": 7,
       "observation_top_k": 10,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -266,7 +269,10 @@
         "attack",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     }
   },
   "experiment": {
@@ -289,5 +295,12 @@
   "scent_trails": {
     "enabled": true,
     "lifetime_steps": 20
+  },
+  "consequence_learning": {
+    "enabled": true,
+    "max_contexts": 512,
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   }
 }

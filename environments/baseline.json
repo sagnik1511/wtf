@@ -204,7 +204,10 @@
         "initial": 0.35,
         "minimum": 0.05,
         "decay_per_decision": 0.999
-      }
+      },
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "movement_history_steps": 0
     }
   },
   "experiment": {
@@ -223,5 +226,12 @@
     "encoding": "binary",
     "compression": "xz",
     "compression_level": 6
+  },
+  "consequence_learning": {
+    "enabled": true,
+    "max_contexts": 512,
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   }
 }

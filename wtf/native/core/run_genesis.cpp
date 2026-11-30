@@ -345,8 +345,12 @@ void load_native_model_weights(Value &brain, const Value &model,
             brain[key] = parameters;
     if (brain.contains("auxiliary"))
         brain["auxiliary"]["network"] = auxiliary;
-    if (brain.contains("late"))
+    if (brain.contains("late")) {
         brain["late"]["network"] = late;
+        for (auto key : {"target_late", "reference_late"})
+            if (brain.contains(key))
+                brain[key]["network"] = late;
+    }
     if (brain.contains("target_critics")) {
         std::size_t n = parameters.array_size() / 3;
         Value targets = Value::array();
@@ -367,6 +371,7 @@ Value start_native_run(Value s) {
     bool initial = !s.contains("checkpoint_version");
     if (initial) {
         competition_defaults(config);
+        consequence_defaults(config);
         vision_defaults(config);
         lifecycle_defaults(config);
         selection_defaults(config);

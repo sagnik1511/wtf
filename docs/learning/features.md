@@ -31,9 +31,9 @@ The policy that subsequently uses it has the current weights.
    seen motion and nearby dry-ground scent are sampled separately.
 2. **Encode:** V7 packs body-relative numerical fields into a fixed ordered vector.
    Each species keeps its configured k and action contract.
-3. **Predict:** the private learner produces action scores. Optional consequence
-   evidence either enters the network as inputs or, for supported PPO models,
-   reaches a separate learned late adapter.
+3. **Predict:** the private learner produces action scores. Fresh default general
+   consequence evidence reaches a separate learned late adapter by default in
+   V7; explicit input mode retains the earlier full-vector network.
 4. **Choose and act:** ordinary PPO remains unmasked. Masked PPO applies its
    physical action mask; eligibility rules still govern actual outcomes.
 5. **Collect evidence and learn:** the world records observable physical outcomes;
@@ -47,20 +47,23 @@ The policy that subsequently uses it has the current weights.
 | Feature | Configuration | Ownership and effect |
 | --- | --- | --- |
 | Compact representation | `brains.<name>.observation_version: 7` | Ordered numerical input contract; no automatic action policy |
-| Personal visual memory | `movement_history_steps: 3` | Per observer, only personally seen targets; seven values per track in V7 |
+| Personal visual memory (opt-in) | `movement_history_steps: 3` (`0` disables) | Per observer, only personally seen targets; seven values per track in V7 |
 | Blended scent | `scent_trails` plus `scent_observation` | World deposits; one anonymous four-value directional summary per animal |
 | Local witnessed outcomes | `social_observation` | Short private history of visible same-species outcomes, grouped by action type |
 | Shared consequences | `consequence_learning` plus `consequence_observation` | Exact-species empirical action/context counts; no shared policy parameters |
 | Durable general totals | `persistent_action_totals: true` | General counts survive detailed-context eviction |
 | Publication timing | `update_schedule: continuous` or `episode` | Controls when completed shared evidence becomes available |
 | Auxiliary prediction | `auxiliary_consequence` | Private PPO/masked-PPO outcome head; additional trunk training |
-| Late adjustment | `late_consequence` | Private V7 PPO/masked-PPO residual over actor logits |
+| Late adjustment | `late_consequence` | Private V7 residual over action logits/Q scores; fresh default for every learner |
 
-The maintained run presets now select V7, three-step visual history and blended
-scent. They **do not all enable social observations, shared consequences,
-auxiliary prediction or the late adapter**. Those retain each preset's existing
-choices. The minimal baseline, archived-brain example and explicit V5/V6 controls
-remain available. See [preset migration](../configuration.md#v7-sensory-preset-defaults).
+The maintained run presets select V7 and blended scent with movement history
+disabled (`movement_history_steps: 0`), and now explicitly enable general species/action consequences unless an
+existing opt-out or context/both choice is present. Durable totals are the fresh
+default; explicit publication/persistence choices remain unchanged. Local
+witnesses and auxiliary prediction retain their separate opt-ins. Fresh V7
+consumers use late routing; explicit input mode remains available.
+This requested modeling choice does not establish improved fitness. The minimal baseline, archived-brain example and explicit V5/V6 base versions
+remain available; fresh general inputs still change their complete contracts. See [preset migration](../configuration.md#v7-sensory-preset-defaults).
 
 ## What is independent and what is shared?
 
@@ -82,9 +85,9 @@ specific. Blended scent deliberately hides both species and sex identities.
 ## Learner support and limits
 
 All fourteen learners support V7 observations and the existing consequence
-**input** mode. Only ordinary PPO and masked PPO currently support the auxiliary
-head and late adapter. The late adapter requires V7; the auxiliary head is also
-available with earlier compatible observation layouts. See the
+**input** mode and the default **late** route. Only ordinary PPO and masked PPO
+currently support the separate auxiliary head. Late routing requires V7; the
+auxiliary head also supports earlier compatible observation layouts. See the
 [per-algorithm support matrix](../observations.md#algorithm-support-for-v7-and-consequence-handling).
 
 Extra inputs do not force useful behavior. A predictor can learn a weak response,

@@ -90,6 +90,7 @@
   "viewer/inspector-stats.mjs",
   "viewer/inspector.mjs",
   "viewer/kill-highlights.mjs",
+  "viewer/late-consequence-view.mjs",
   "viewer/movement-history.mjs",
   "viewer/network-structure.mjs",
   "viewer/observation-v5.mjs",

@@ -20,14 +20,15 @@ changing training frequency. Presets use prey 1.0× and predator 1.25×; see
 
 ## V7 and late consequence support
 
-All fourteen algorithms accept compact V7 observations, including optional
-movement summaries, four-value scent and local/general/context consequence
-inputs. Only `ppo` and `maskable_ppo` currently support learned consequence
-adjustments after the physical forward pass and the associated native CPU batch.
-Other learners retain consequence information as ordinary input features; their
-unsupported late option is rejected. See the explicit
-[algorithm support matrix and integration reasons](observations.md#algorithm-support-for-v7-and-consequence-handling).
-This distinction does not disable their existing native learning kernels.
+All fourteen algorithms accept compact V7 observations, optional movement
+summaries and four-value scent. Fresh V7 consequence consumers use a private
+learned late adjustment after the physical forward pass. Categorical algorithms
+train the final distribution; value algorithms train adjusted Q predictions with
+matching targets. Recurrent, reference-policy and trust-region handling belongs
+to the corresponding learner. Explicit `consequence_integration: input` with no
+adapter keeps the older full-vector network. See the [algorithm support matrix](observations.md#algorithm-support-for-v7-and-consequence-handling).
+The specialized fused late-PPO minibatch remains PPO/masked-PPO only; the complete
+native CPU engine supports all fourteen. CUDA late heads are not implemented.
 
 ## Multilayer DQN
 
@@ -63,7 +64,7 @@ single-hidden-layer format and behavior. For example:
     "decay_per_decision": 0.999
   },
   "observation_version": 7,
-  "movement_history_steps": 3,
+  "movement_history_steps": 0,
   "scent_observation": {
     "mode": "blended",
     "radius": 2
@@ -123,7 +124,7 @@ See the [advanced algorithms guide](advanced-algorithms.md) for presets, command
 configuration, memory behavior and the changed action/reward rules of these variants.
 
 The maintained ordinary-PPO preset now uses separate `prey_ppo`/`predator_ppo`
-templates with V7 compact inputs, three-step personal history and blended scent; see [current PPO configuration](configuration.md#current-ordinary-ppo-preset).
+templates with V7 compact inputs, history off and blended scent; see [current PPO configuration](configuration.md#current-ordinary-ppo-preset).
 The standalone `brains.small_ppo` example below illustrates the base algorithm
 fields with the current V7 sensory contract:
 
@@ -151,7 +152,7 @@ fields with the current V7 sensory contract:
   "normalize_advantages": true,
   "target_kl": 0.03,
   "observation_version": 7,
-  "movement_history_steps": 3,
+  "movement_history_steps": 0,
   "scent_observation": {
     "mode": "blended",
     "radius": 2

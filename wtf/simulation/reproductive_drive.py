@@ -23,6 +23,7 @@ def lifecycle_defaults(config):
         )
         rules = spec.get("reproduction")
         if rules is not None:
+            rules.setdefault("require_mutual_visibility", True)
             rules.setdefault("mate_observation", "eligible")
             rules.setdefault("mate_progress_reward", 0.5)
             rules.setdefault("intent_steps", 5)

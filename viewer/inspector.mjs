@@ -1,3 +1,4 @@
+import { lateConsequenceView } from './late-consequence-view.mjs';
 import { collectivePanel } from './collective-view.mjs';
 import { SCENT_OFFSETS, SCENT_SECTORS } from './tracking.mjs';
 import { visualColor } from './theme.mjs';
@@ -6,7 +7,10 @@ import {
   predictionView,
   TARGET_COLORS,
 } from './inspector-stats.mjs';
-import { DEFAULT_NETWORK_RANK } from './network-structure.mjs';
+import {
+  DEFAULT_NETWORK_RANK,
+  observationRouting,
+} from './network-structure.mjs';
 import { activationPanel } from './brain-activations.mjs';
 const NS = 'http://www.w3.org/2000/svg';
 const label = (action) => action.replaceAll('_', ' ');
@@ -450,7 +454,7 @@ function inputDetails(observation, sections) {
     d.append(
       el(
         'p',
-        `${m.sex} · Nearest mate ${m.present ? (m.mateReady ? 'ready' : 'not ready') : 'not seen'} · Pair opportunity ${m.pair ? 'yes' : 'no'}`,
+        `${m.sex} · Mate target ${m.present ? (m.mateReady ? 'ready' : 'not ready') : 'not seen'} · Pair opportunity ${m.pair ? 'yes' : 'no'}`,
         'muted',
       ),
     );
@@ -671,73 +675,6 @@ function compactSenses(observation) {
   }
   return root;
 }
-function lateConsequences(diagnostic) {
-  const late = diagnostic.late_consequence;
-  if (!late) return null;
-  const actions = Object.keys(diagnostic.action_probabilities ?? {});
-  if (
-    !actions.length ||
-    ![late.base_logits, late.adjustments, late.final_logits].every(
-      (a) =>
-        Array.isArray(a) &&
-        a.length === actions.length &&
-        a.every(Number.isFinite),
-    )
-  )
-    return null;
-  const valid = actions.map(
-    (action) => diagnostic.action_mask?.[action] !== false,
-  );
-  if (!valid.some(Boolean)) return null;
-  const max = Math.max(...late.base_logits.filter((_, i) => valid[i])),
-    weights = late.base_logits.map((v, i) =>
-      valid[i] ? Math.exp(v - max) : 0,
-    ),
-    sum = weights.reduce((a, b) => a + b, 0);
-  const root = section('Learned consequence adjustment');
-  root.append(
-    el(
-      'p',
-      'Private learned logit residual from the evidence saved with this input. Final probabilities below include this adjustment.',
-      'muted',
-    ),
-  );
-  root.append(
-    predictions(
-      {
-        ...diagnostic,
-        action_probabilities: Object.fromEntries(
-          actions.map((a, i) => [a, weights[i] / sum]),
-        ),
-      },
-      'Before consequences',
-    ),
-  );
-  const chart = svg('svg', {
-    viewBox: `0 0 320 ${actions.length * 23 + 15}`,
-    role: 'img',
-    'aria-label': 'Signed consequence adjustments to action logits',
-  });
-  const bound = Math.max(0.001, ...late.adjustments.map(Math.abs));
-  actions.forEach((action, i) => {
-    const v = late.adjustments[i],
-      y = i * 23 + 15,
-      w = (75 * Math.abs(v)) / bound;
-    chart.append(
-      svg('text', { x: 2, y }, label(action)),
-      svg('rect', {
-        x: v < 0 ? 210 - w : 210,
-        y: y - 10,
-        width: w,
-        height: 12,
-        fill: visualColor(v < 0 ? '#ff9aab' : '#7de2bd'),
-      }),
-      svg('text', { x: 316, y, 'text-anchor': 'end' }, v.toFixed(3)),
-    );
-  });
-  root.append(chart);
-  return root;
-}
 
 export function inspectorGraphs({
   consequenceSchedule = 'continuous',
@@ -754,12 +691,16 @@ export function inspectorGraphs({
     observation = observationView(diagnostic.features, template);
   const inputs = section('Sampled observation');
   if (observation) {
+    const routing = observationRouting(diagnostic, template);
+    const inputCount = routing.late
+      ? `${routing.recorded} recorded values · ${routing.main} main-network inputs · ${routing.evidence} late evidence`
+      : `${observation.inputs} inputs`;
     const base = spec.body?.vision_radius ?? 1,
       bonus = hasWater ? (spec.body?.water_vision_bonus ?? 0) : 0;
     inputs.append(
       el(
         'p',
-        `Step ${diagnostic.tick} · v${observation.version} · k=${observation.k} · ${observation.inputs} inputs${observation.version >= 5 ? ' · forward/right inputs; diagrams face north' : ''}`,
+        `Step ${diagnostic.tick} · v${observation.version} · k=${observation.k} · ${inputCount}${observation.version >= 5 ? ' · forward/right inputs; diagrams face north' : ''}`,
         'muted inspector-note',
       ),
     );
@@ -823,15 +764,22 @@ export function inspectorGraphs({
       )
     : null;
   root.collective = collective;
+  const latePanel = lateConsequenceView({
+    late: diagnostic.late_consequence,
+    actions: Object.keys(
+      diagnostic.action_probabilities ?? diagnostic.action_values ?? {},
+    ),
+    policy: diagnostic.action_probabilities != null,
+    mask: diagnostic.action_mask,
+    evidence: observation?.social,
+    state: sections,
+  });
   root.append(
     inputs,
     ...(observation?.tracking ? [trackingPanel(observation.tracking)] : []),
     ...(collective ? [collective] : []),
     ...(observation?.compactScents?.length ? [compactSenses(observation)] : []),
-    ...(diagnostic.late_consequence
-      ? [lateConsequences(diagnostic)].filter(Boolean)
-      : []),
-    predictions(diagnostic),
+    latePanel ?? predictions(diagnostic),
     activationPanel(diagnostic, template, { rank, sections }),
     historyGraph(samples, Boolean(diagnostic.action_probabilities), sections),
   );

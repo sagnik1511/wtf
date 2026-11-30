@@ -10,6 +10,9 @@ class Node {
     this.className = '';
     this.textContent = '';
   }
+  replaceChildren(...children) {
+    this.children = [...children];
+  }
   append(...children) {
     this.children.push(...children);
   }
@@ -422,15 +425,15 @@ test('V7 inspector separates compact scent from regional heatmaps and shows fina
   );
   assert(!text(root).includes('Body-relative bearing:'));
   assert(!text(root).includes('Movement shows a trend'));
-  assert(text(root).includes('Before consequences'));
+  assert(text(root).includes('Action'));
   assert(text(root).includes('Strength'));
   assert(text(root).includes('Freshness'));
-  assert(text(root).includes('80.0%'));
+  assert(text(root).includes('73.1%'));
   assert(
     walk(root).some(
       (n) =>
         n.attributes?.['aria-label'] ===
-        'Signed consequence adjustments to action logits',
+        'Main-network logits, consequence markers, adjusted logits, and final probabilities',
     ),
   );
   assert(!walk(root).some((n) => n.attributes?.class === 'scent-grid'));
@@ -466,9 +469,53 @@ test('Masked late-policy comparison uses the same mask before and after conseque
     hasWater: false,
   });
   const before = walk(root).find(
-    (n) => n.children?.[0]?.textContent === 'Before consequences',
+    (n) => n.children?.[0]?.textContent === 'Action',
   );
   assert.ok(before);
   assert(text(before).includes('100.0%'));
   assert(!text(before).includes('50.0%'));
+});
+
+test('Late value learners compare Q returns without converting them to probabilities', async () => {
+  const { compactLayout } = await import('../viewer/input-layout.mjs');
+  const template = {
+    observation_version: 7,
+    observation_actions: ['rest', 'eat'],
+    consequence_observation: true,
+    late_consequence: { max_adjustment: 2 },
+    network: { hidden_layers: [4] },
+  };
+  const features = Array(compactLayout(template).width).fill(0);
+  features[2] = 1;
+  const root = inspectorGraphs({
+    diagnostic: {
+      tick: 1,
+      algorithm: 'qrdqn',
+      features,
+      action_values: { rest: -0.75, eat: 1.5 },
+      late_consequence: {
+        base_logits: [-1, 2],
+        adjustments: [0.25, -0.5],
+        final_logits: [-0.75, 1.5],
+      },
+    },
+    template,
+    spec: { body },
+    hasWater: false,
+  });
+  const before = walk(root).find(
+    (n) => n.children?.[0]?.textContent === 'Action',
+  );
+  assert.ok(before);
+  assert(text(before).includes('-1.000'));
+  assert(text(before).includes('2.000'));
+  assert(!text(before).includes('50.0%'));
+  assert(text(root).includes('additive Q-value adjustment'));
+  assert(
+    walk(root).some(
+      (n) =>
+        n.attributes?.['aria-label'] ===
+        'Main-network Q values, consequence markers, adjusted Q values, and final returns',
+    ),
+  );
 });

@@ -1,8 +1,10 @@
+import { lateConsequenceView } from './late-consequence-view.mjs';
 import { visualColor } from './theme.mjs';
 import {
   DEFAULT_NETWORK_RANK,
   rankLimit,
   archivedStructure,
+  archivedInputWidth,
   networkStructure,
 } from './network-structure.mjs';
 // Bounded visualization of one server-computed archived-model explanation.
@@ -40,6 +42,22 @@ function card(title, description) {
   return c;
 }
 export function routeGraph(report) {
+  if (report.late_consequence) {
+    const physical = archivedInputWidth(report);
+    report = {
+      ...report,
+      layers: report.layers.map((layer, i) =>
+        i
+          ? layer
+          : {
+              ...layer,
+              label: 'Physical input',
+              size: physical,
+              nodes: layer.nodes.filter((n) => n.index < physical),
+            },
+      ),
+    };
+  }
   const width = Math.max(850, report.layers.length * 180),
     height = 490;
   const graph = chart(
@@ -300,9 +318,11 @@ export function explanationCharts(
   );
   influence.append(attributionChart(report));
   const outputs = card(
-    report.policy
-      ? 'Predicted action probabilities'
-      : 'Predicted action returns',
+    report.late_consequence
+      ? 'Archived vs recorded predictions'
+      : report.policy
+        ? 'Predicted action probabilities'
+        : 'Predicted action returns',
     'Color = archived model on this observation. Gray = the animal’s recorded prediction. Exploration may choose a different action.',
   );
   outputs.append(outputChart(report));
@@ -359,6 +379,22 @@ export function explanationCharts(
     if (advanced.open) render();
   };
   if (advanced.open) render();
+  const late = lateConsequenceView({
+    late: report.late_consequence,
+    actions: report.outputs.map((row) => row.action),
+    policy: report.policy,
+    mask: Object.fromEntries(
+      report.outputs.map((row) => [row.action, !row.masked]),
+    ),
+    features: report.features,
+    target: report.target,
+    hypothetical: Boolean(report.intervention),
+    state: sections,
+  });
+  if (late) {
+    late.className += ' explain-card explain-wide';
+    root.append(late);
+  }
   root.append(influence, outputs, structure, advanced);
   return root;
 }

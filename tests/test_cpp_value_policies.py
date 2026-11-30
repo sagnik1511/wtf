@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from tests.native_core_support import _engine, encoded
 from tests.test_advanced_algorithms import settings as advanced_settings
 from tests.new_policy_support import settings as new_settings
-from tests.test_simulation import config as world_config
+from tests.test_simulation import config as world_config, legacy_senses
 from wtf.learning.brains import create_brain, restore_brain
 from wtf.learning.brain import Experience, observation_inputs
 from wtf.learning.grouped_rollouts import other_action
@@ -36,14 +36,8 @@ def settings(kind, hidden=None):
         else new_settings(kind) if kind == "discrete_sac" else advanced_settings(kind)
     )
     config = copy.deepcopy(config)
-    for key in (
-        "observation_actions",
-        "movement_history_steps",
-        "scent_observation",
-        "social_observation",
-        "consequence_observation",
-    ):
-        config.pop(key, None)
+    legacy_senses(config)
+    config.pop("social_observation", None)
     config.update(
         observation_version=1,
         observation_top_k=1,

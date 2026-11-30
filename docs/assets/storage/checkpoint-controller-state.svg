@@ -81,11 +81,11 @@
 <text x="879.5" y="733" font-size="13" fill="var(--figure-e6edf3)" style="fill:var(--figure-e6edf3)" text-anchor="middle" class="mono" xml:space="preserve">MAPPO contexts</text>
 <text x="879.5" y="755" font-size="13" fill="var(--figure-e6edf3)" style="fill:var(--figure-e6edf3)" text-anchor="middle" class="mono" xml:space="preserve">GRPO last_group_step</text>
 <text x="879.5" y="777" font-size="13" fill="var(--figure-e6edf3)" style="fill:var(--figure-e6edf3)" text-anchor="middle" class="mono" xml:space="preserve">additional pending data</text>
-<text x="26" y="895" font-size="14" fill="var(--figure-acbfd1)" style="fill:var(--figure-acbfd1)">Q-network SGD has no Adam moments. Neural parameters, buffers and RNG objects remain private after restoration.</text>
+<text x="26" y="895" font-size="14" fill="var(--figure-acbfd1)" style="fill:var(--figure-acbfd1)">Main Q-network SGD has no Adam moments; adapter state is separate. All restored arrays remain private.</text>
 <path d="M520 850 V930" fill="none" stroke="var(--figure-9bb5ce)" marker-end="url(#arrow)"/>
 <rect x="26" y="932" width="988" height="120" rx="7" fill="var(--figure-192532)" stroke="var(--figure-486077)"/>
-<text x="48" y="960" font-size="17">Optional private PPO heads: auxiliary / late-consequence networks</text>
-<text x="48" y="986" font-size="14">Parameters, Adam moments and counters restore with the owning brain; no shared policy weights.</text>
+<text x="48" y="960" font-size="17">Private heads: V7 late across learners; PPO auxiliary remains optional</text>
+<text x="48" y="986" font-size="14">Own adapter parameters and training state; Q target_late and GRPO reference_late are separate.</text>
 <text x="48" y="1012" font-size="14">Separate world.social_state owns published/staged species counts and pending outcome windows.</text>
-<text x="48" y="1038" font-size="14">SAC restores actor, twin critics and targets; TRPO restores actor/value working state.</text>
+<text x="48" y="1038" font-size="14">SAC restores actor, twin critics and targets; TRPO constrains actor + late parameters together.</text>
 </svg>

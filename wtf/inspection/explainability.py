@@ -98,6 +98,21 @@ def prepare_model(model):
                 raise ValueError("Unsupported explanation scent layout")
     if len(feature_names(sig)) != inputs:
         raise ValueError("Unsupported explanation observation layout")
+    if "late_consequence_version" in sig:
+        if (
+            type(sig["late_consequence_version"]) is not int
+            or sig["late_consequence_version"] != 1
+        ):
+            raise ValueError("Invalid late consequence contract version")
+        if (
+            sig.get("observation_version") != 7
+            or not sig.get("consequence_observation")
+            or type(sig.get("policy_inputs")) is not int
+            or sig["policy_inputs"] != compact_layout(sig).physical_width
+        ):
+            raise ValueError("Invalid late consequence contract")
+    elif "policy_inputs" in sig or "late_consequence" in sig:
+        raise ValueError("Missing late consequence contract version")
     count = 0
 
     def numbers(values, length):
@@ -132,17 +147,18 @@ def prepare_model(model):
 
     layers = []
     p = model["parameters"]
+    policy_inputs = sig.get("policy_inputs", inputs)
     if kind == "q_network":
         hidden = sig["hidden_layers"][0]
         layers = [
-            dense({"weights": p["w1"], "bias": p["b1"]}, inputs, hidden, "tanh"),
+            dense({"weights": p["w1"], "bias": p["b1"]}, policy_inputs, hidden, "tanh"),
             dense(
                 {"weights": p["w2"], "bias": p["b2"]}, hidden, len(actions), "linear"
             ),
         ]
     else:
         p = list(p)
-        width = sig.get("policy_inputs", inputs)
+        width = policy_inputs
         if kind in ("recurrent_ppo", "lstm_ppo"):
             h = sig["recurrent_size"]
             if type(h) is not int or not 1 <= h <= MAX_UNITS:
@@ -179,7 +195,7 @@ def prepare_model(model):
             if len(p) != (auxiliary + 1) * block:
                 raise ValueError("Invalid explanation layer count")
             for index in range(auxiliary):
-                auxiliary_width = inputs
+                auxiliary_width = policy_inputs
                 for i, (layer, outputs) in enumerate(
                     zip(
                         p[(index + 1) * block : (index + 2) * block],
@@ -213,12 +229,6 @@ def prepare_model(model):
         # pylint: disable-next=import-outside-toplevel
         from wtf.learning.late_consequence import LateConsequence
 
-        if (
-            sig.get("late_consequence_version") != 1
-            or kind not in ("ppo", "maskable_ppo")
-            or sig.get("observation_version") != 7
-        ):
-            raise ValueError("Invalid late consequence contract")
         late = LateConsequence(
             {**sig, "learning_rate": 0.001, "max_grad_norm": 1}, actions
         )
@@ -366,9 +376,16 @@ def explain_model(model, features, action=None, mask=None):
         activations.append(current)
         jacobians.append(jac)
     raw = activations[-1]
-    if "late" in model:
-        raw = model["late"].adjusted(raw, features)
     n_actions = len(actions)
+    quantiles = sig["num_quantiles"] if kind == "qrdqn" else 1
+    if "late" in model:
+        adjustments = model["late"].residuals(features)
+        # A distributional Q action shares one bounded shift across its quantiles.
+        # State-value heads, when present, are outside the action-output branch.
+        raw = [
+            value + adjustments[i // quantiles] if i < n_actions * quantiles else value
+            for i, value in enumerate(raw)
+        ]
     policy = kind in POLICIES
     valid = [
         mask.get(a, True) if mask and kind == "maskable_ppo" else True for a in actions
@@ -403,7 +420,15 @@ def explain_model(model, features, action=None, mask=None):
     else:
         gradient[target] = 1.0
     late_gradient = (
-        model["late"].input_gradient(features, gradient) if "late" in model else None
+        model["late"].input_gradient(
+            features,
+            [
+                sum(gradient[i * quantiles : (i + 1) * quantiles])
+                for i in range(n_actions)
+            ],
+        )
+        if "late" in model
+        else None
     )
     gradients = [None] * len(activations)
     gradients[-1] = gradient
@@ -453,10 +478,13 @@ def explain_model(model, features, action=None, mask=None):
             return actions[unit] if unit < n_actions else "Value"
         return str(unit)
 
+    policy_inputs = layers[0]["inputs"]
+    # Evidence remains in attribution rows, but has no edges into the trunk.
+    trunk_ranked = [i for i in ranked if i < policy_inputs]
     graph, edges, selected = [], [], []
     for index, values in enumerate(activations):
         keep = (
-            ranked[:VISIBLE_UNITS]
+            trunk_ranked[:VISIBLE_UNITS]
             if index == 0
             else sorted(
                 range(len(values)),
@@ -468,7 +496,7 @@ def explain_model(model, features, action=None, mask=None):
             keep = list(range(len(values)))
         selected.append(keep)
         if index == 0:
-            layer_label = "Observation"
+            layer_label = "Physical input" if "late" in model else "Observation"
         elif layers[index - 1]["kind"] in ("gru", "lstm"):
             layer_label = (
                 "LSTM" if kind == "lstm_ppo" else "GRU"
@@ -481,14 +509,19 @@ def explain_model(model, features, action=None, mask=None):
                     else "Output logits"
                 )
                 if policy
-                else ("Output quantiles" if kind == "qrdqn" else "Output Q")
+                else (
+                    ("Base quantiles" if kind == "qrdqn" else "Base Q")
+                    + " · late adjustment follows"
+                    if "late" in model
+                    else ("Output quantiles" if kind == "qrdqn" else "Output Q")
+                )
             )
         else:
             layer_label = f"Hidden {index}"
         graph.append(
             {
                 "label": layer_label,
-                "size": len(values),
+                "size": policy_inputs if index == 0 else len(values),
                 "activation": (
                     "input" if index == 0 else layers[index - 1]["activation"]
                 ),
@@ -537,12 +570,21 @@ def explain_model(model, features, action=None, mask=None):
                 )
     return {
         "algorithm": kind,
+        "policy_inputs": policy_inputs,
         **(
             {
                 "late_consequence": {
-                    "base_logits": activations[-1][:-1],
+                    "base_logits": [
+                        sum(activations[-1][i * quantiles : (i + 1) * quantiles])
+                        / quantiles
+                        for i in range(n_actions)
+                    ],
                     "adjustments": model["late"].residuals(features),
-                    "final_logits": raw[:-1],
+                    "final_logits": [
+                        sum(raw[i * quantiles : (i + 1) * quantiles]) / quantiles
+                        for i in range(n_actions)
+                    ],
+                    "output_kind": "logits" if policy else "q_values",
                 }
             }
             if "late" in model

@@ -86,8 +86,7 @@ bool DecisionContext::reproduction_available(const Value &a) const {
                 mate.text("sex") == a.text("sex") ||
                 !eligible_.at(found->second))
                 continue;
-            if (world_.visible(p.first, p.second, mate.integer("x"),
-                               mate.integer("y")) &&
+            if (world_.mating_visible(a, mate) &&
                 world_.mating_land_route(a, mate, radius) &&
                 birth_space(a, mate))
                 return true;

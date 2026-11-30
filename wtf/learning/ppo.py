@@ -871,9 +871,8 @@ class PPOBrain(AdamOptimizer):
             "last_metrics",
         ):
             setattr(b, key, copy.deepcopy(state[key]))
+        # Numeric restoration owns all private late/target/reference heads too.
         restore_numeric(b, state)
-        if hasattr(b, "late"):
-            b.late.restore_state(state["late"], precision_of(b))
         if hasattr(b, "auxiliary"):
             b.auxiliary.restore_state(state["auxiliary"])
         b.rollout = [

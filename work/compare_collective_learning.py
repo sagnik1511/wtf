@@ -26,6 +26,20 @@ def digest(value):
     ).hexdigest()
 
 
+def preserve_captured_inputs(config, *, late_defaults=True):
+    """Pin captured input omissions before a source resolves new fresh defaults."""
+    for brain in config["brains"].values():
+        brain.setdefault("consequence_observation", False)
+        if brain["consequence_observation"]:
+            brain.setdefault("consequence_scope", "context")
+            if (
+                late_defaults
+                and brain.get("observation_version") == 7
+                and "late_consequence" not in brain
+            ):
+                brain.setdefault("consequence_integration", "input")
+
+
 def worker(args):
     """One bounded arm/seed with no playback, checkpoint or champion files."""
     # Controlled comparison needs the same physics and private saved champions.
@@ -35,6 +49,7 @@ def worker(args):
     from wtf.experiment.runner import Experiment
     from wtf.learning.brains import load_model_weights, model_snapshot
     from wtf.learning.consequences import Consequences
+    from wtf.simulation import social
 
     config = json.loads(args.environment.read_text())
     config["seed"] = args.seed
@@ -43,13 +58,23 @@ def worker(args):
     config["recording"]["enabled"] = False
     # The baseline is the original bounded-table/observation-only treatment.
     config["consequence_learning"].pop("persistent_action_totals", None)
+    # Old baseline checkouts may not recognize the option; current fresh loaders
+    # require an explicit opt-out so the legacy arm cannot re-enable it.
+    if hasattr(social, "consequence_defaults"):
+        config["consequence_learning"]["persistent_action_totals"] = False
+        # Keep captured input semantics across old and new source checkouts.
+        # Treatment arms vary persistence/auxiliary learning, not observation scope.
+        preserve_captured_inputs(
+            config, late_defaults=hasattr(social, "LATE_CONSEQUENCE_DEFAULTS")
+        )
     for brain in config["brains"].values():
         brain.pop("auxiliary_consequence", None)
     if args.arm != "legacy":
         config["consequence_learning"]["persistent_action_totals"] = True
     if args.arm == "auxiliary":
         for brain in config["brains"].values():
-            brain["auxiliary_consequence"] = {"coefficient": args.coefficient}
+            if brain.get("consequence_observation", False):
+                brain["auxiliary_consequence"] = {"coefficient": args.coefficient}
     config = validate(config)
     experiment = Experiment(config)
     started = time.perf_counter()

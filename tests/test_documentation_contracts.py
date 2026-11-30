@@ -15,6 +15,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
+from tests.test_simulation import legacy_senses
 from wtf.config import load, validate
 from wtf.learning.brain import Experience
 from work.build_config_reference import render_reference
@@ -64,7 +65,7 @@ class DocumentationContractsTests(unittest.TestCase):
                     self.assertEqual("late_consequence" in template, profile == "late")
                     self.assertEqual(
                         "auxiliary_consequence" in template,
-                        profile in ("auxiliary", "late"),
+                        profile == "auxiliary",
                     )
                 self.assertEqual(
                     config.get("consequence_learning", {}).get("update_schedule"),
@@ -166,12 +167,7 @@ class DocumentationContractsTests(unittest.TestCase):
             observation_version=1,
             observation_top_k=1,
         )
-        for key in (
-            "observation_actions",
-            "movement_history_steps",
-            "scent_observation",
-        ):
-            template.pop(key, None)
+        legacy_senses(template)
         brain = cls(template, ["rest", "turn_left"], 31, 47)
         obs = (0.0,) * 20
         before = copy.deepcopy(brain.config)

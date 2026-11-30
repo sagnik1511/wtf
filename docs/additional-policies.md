@@ -78,7 +78,7 @@ templates when species have different ordered action lists):
   "temperature": 0.1,
   "target_tau": 0.01,
   "observation_version": 7,
-  "movement_history_steps": 3,
+  "movement_history_steps": 0,
   "scent_observation": {
     "mode": "blended",
     "radius": 2
@@ -137,7 +137,7 @@ improvement in a changing multi-agent ecosystem.
   "backtrack_coefficient": 0.5,
   "accept_ratio": 0.1,
   "observation_version": 7,
-  "movement_history_steps": 3,
+  "movement_history_steps": 0,
   "scent_observation": {
     "mode": "blended",
     "radius": 2
@@ -184,7 +184,7 @@ history-dependent policies but does not guarantee useful long-term behaviour.
   "recurrent_size": 16,
   "sequence_length": 8,
   "observation_version": 7,
-  "movement_history_steps": 3,
+  "movement_history_steps": 0,
   "scent_observation": {
     "mode": "blended",
     "radius": 2

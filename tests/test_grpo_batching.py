@@ -169,6 +169,8 @@ class TrialReuseTests(unittest.TestCase):
         c = load("environments/meandering_river.json")
         for template in c["brains"].values():
             template["observation_version"] = 4
+            template.pop("late_consequence", None)
+            template.pop("consequence_integration", None)
             template.pop("observation_actions", None)
         e = Experiment(c)
         focal_id = next(i for i, b in e.brains.items() if b.config["type"] == "grpo")

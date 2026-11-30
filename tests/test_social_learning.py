@@ -39,10 +39,13 @@ def config(kind="ppo", horizon=2):
         "enabled": True,
         "max_contexts": 16,
         "horizon_steps": horizon,
+        "persistent_action_totals": False,
+        "update_schedule": "continuous",
     }
     for b in c["brains"].values():
         b["social_observation"] = {"history_steps": 2, "max_neighbors": 2}
         b["consequence_observation"] = True
+        b["consequence_scope"] = "context"
     return validate(c)
 
 
@@ -118,6 +121,8 @@ class SocialLearningTests(unittest.TestCase):
                 if not local:
                     b.pop("social_observation")
                 b["consequence_observation"] = persistent
+                if not persistent:
+                    b.pop("consequence_scope", None)
             c["consequence_learning"]["enabled"] = persistent
             w = World(validate(c), 42)
             observations = w.observe_all()

@@ -95,8 +95,8 @@
     "anchor": "reproduction-gates",
     "source": "reproduction-gates.mmd",
     "asset": "reproduction-gates.svg",
-    "nodes": 8,
-    "edges": 8
+    "nodes": 9,
+    "edges": 9
   },
   {
     "title": "Names, roles and private brains",
@@ -270,12 +270,12 @@
     "edges": 13
   },
   {
-    "title": "Compact V7 evidence reaches a private policy after the physical forward pass",
+    "title": "V7 keeps physical inputs and saved consequence evidence on separate private prediction routes",
     "document": "docs/observations.md",
     "anchor": "opt-in-late-consequence-policy",
     "source": "v7-late-consequence.mmd",
     "asset": "v7-late-consequence.svg",
-    "nodes": 16,
+    "nodes": 15,
     "edges": 16
   },
   {

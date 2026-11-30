@@ -24,6 +24,7 @@ are diet-based, not separate budgets for every named species.
 "scent_observation": {"mode": "blended", "radius": 2}
 ```
 
+This fragment explicitly opts into H=3; maintained presets use H=0.
 These are brain-template fields. The world also needs `scent_trails`; the
 [complete tutorial](tutorials/06-sensing-and-learning.md) supplies both sides.
 k is a model capacity limit, not the size of the visible region. The native
@@ -71,9 +72,10 @@ also retained. Scent remains omnidirectional within its smell radius.
 
 Own body state, immediate adjacent collision/terrain affordances and physical
 action eligibility are not the visual target sensor. They retain their existing
-rules, including backward movement and proximal mating. A physical mate outside
-the configured field is omitted from fresh visual mate cues; this does not enlarge or
-shrink the reproduction radius or bypass mutual consent.
+rules for movement and terrain. Fresh reproduction separately requires mutual
+current sight, independently of these general target slots. A mate outside
+either parent's configured field cannot pass that gate; radius and consent
+remain separate requirements. Captured legacy rules remain available.
 
 The selected-agent board overlay shows the current forward sector. The inspector
 radar shades the configured sector using the **recorded sample's heading**, which may
@@ -180,66 +182,72 @@ not a route around an obstacle and carries no animal identity or exact distance.
 
 ### Algorithm support for V7 and consequence handling
 
-Compact V7 movement/scent observations and the existing local/general/context
-**input-feature mode** support all fourteen learners. The learned **late
-consequence adapter** and its native CPU minibatch currently support only
-ordinary PPO and masked PPO. Configurations requesting `late_consequence` for
-another learner fail validation; the option is never silently ignored.
+All fourteen learners support compact V7 and both consequence routes in Python
+and the native CPU engine. Fresh V7 consumers use the **late route** by default:
+physical/sensory values enter the main network, and saved consequence evidence
+reaches a private output adapter. The full recorded observation still includes
+both blocks. The historical **input route** remains an explicit configuration.
 
-| Algorithm type | Compact V7 + consequence inputs | Late adapter / its native CPU batch | Remaining integration |
-| --- | --- | --- | --- |
-| `ppo` | Yes | Yes | Implemented, ordinary policy remains unmasked |
-| `maskable_ppo` | Yes | Yes | Implemented, final probabilities honor the physical mask |
-| `q_network` | Yes | No | Online/target Q adjustments and TD targets |
-| `dqn` | Yes | No | Online/target adapter synchronization and Bellman targets |
-| `ddqn` | Yes | No | Separate online selection / target evaluation consistency |
-| `qrdqn` | Yes | No | Quantile outputs, target distributions and adapter gradients |
-| `a2c` | Yes | No | Final-distribution policy loss and adapter optimizer integration |
-| `reinforce` | Yes | No | Trajectory loss / baseline and final-distribution gradients |
-| `grpo` | Yes | No | Trial/reference policies, probability ratios and KL terms |
-| `mappo` | Yes | No | Local actor adapter with the centralized training critic |
-| `recurrent_ppo` | Yes | No | Sequence rollouts, recurrent state and backpropagation |
-| `lstm_ppo` | Yes | No | LSTM sequence/BPTT integration with final-policy objectives |
-| `trpo` | Yes | No | Full-policy KL constraint, curvature and line-search parameters |
-| `discrete_sac` | Yes | No | Entropy-aware actor, critic targets and adjusted action probabilities |
+| Algorithm | How the late branch is trained and used |
+| --- | --- |
+| `ppo`, `maskable_ppo` | Final-policy clipped objective; the KL gate rejects actor and adapter together. Masked PPO masks after adjustment. |
+| `a2c` | Final categorical policy gradient; private adapter and actor update on the same rollout. |
+| `reinforce` | Discounted episode policy gradient through the adjusted distribution. |
+| `grpo` | Adjusted trial probabilities, frozen reference adapter, clipped group loss and KL rejection. |
+| `recurrent_ppo`, `lstm_ppo` | Physical-only recurrent inputs; stored evidence adjusts the output during sequence training and BPTT. |
+| `mappo` | Local physical actor plus late adjustment; physical critic with the existing 16-value privileged context. |
+| `trpo` | Adapter parameters participate in the Fisher product, conjugate-gradient solve and KL-constrained line search. |
+| `q_network`, `dqn` | Adjusted Q predictions and independently synchronized target adapters enter the TD target. |
+| `ddqn` | Adjusted online scores select the next action; the matching target adapter evaluates it. |
+| `qrdqn` | One action residual shifts all its quantiles; their derivatives sum into that action's adapter row. |
+| `discrete_sac` | Final actor distribution drives entropy-aware actor loss and soft targets; twin critics retain physical inputs. |
 
-These are current implementation limits, not theoretical restrictions. Adding an
-adjustment only at inference would leave the unsupported learner training against
-a different prediction function. Q-values represent estimated returns, rather
-than PPO action logits, so their target networks and losses need explicit
-integration too. Each learner's existing native kernels remain available;
-“No” in this table refers specifically to the new late-adapter batch. Compact V7
-support does not imply CUDA support for a particular learner.
+The specialized `late_ppo_batch` minibatch kernel still applies to ordinary and
+masked PPO only; the complete native CPU engine supports every row above. This
+does not imply CUDA support: late heads are not accepted by the CUDA accelerator.
+Mixed eligible workloads keep them on CPU; an all-late population rejects explicit
+CUDA selection rather than skipping its adjustment. See [CUDA routing](cuda.md#gpu-and-cpu-responsibilities).
+Auxiliary outcome heads remain a separate PPO/masked-PPO capability.
 
-### Opt-in late consequence policy
+<a id="opt-in-late-consequence-policy"></a>
+### Default late consequence policy
 
-![Physical actor and separate saved-evidence adapter, with final-policy PPO training](assets/diagrams/v7-late-consequence.svg)
+![Physical and evidence branches combine at action scores, with learner-specific training and target ownership](assets/diagrams/v7-late-consequence.svg)
 
-Set `"late_consequence": {"max_adjustment": 2}` on a V7 ordinary/masked PPO
-brain with consequence observations enabled. Omit it to keep all compact
-observations as ordinary neural inputs. Other learners support compact V7 but
-currently do not support this adapter.
+Fresh V7 brains with consequence observations enabled resolve an omitted adapter
+to `"late_consequence": {}`. Its optional `max_adjustment` defaults to 2. To keep
+consequences as main-network inputs, set `"consequence_integration": "input"`
+and remove `late_consequence`. For example, after loading a current preset:
 
-With the adapter, all local/general/context evidence bypasses the physical
-actor/critic trunk. Every action's learned residual uses confidence-weighted
-harm/feeding/birth rates from each enabled source, conditioned on a constant,
-hunger, health deficit and own reproduction readiness. Each animal owns its
-adapter weights and Adam state. The zero-initialized adapter starts neutral;
-residuals are bounded by `max_adjustment`. No fixed utility coefficient forces
-food, safety or reproduction to win. The critic currently uses physical inputs
-only; this is a baseline-information tradeoff, not a claim of equivalent learning.
+```python
+for template in config["brains"].values():
+    if template.get("observation_version") == 7 and template.get("consequence_observation"):
+        template["consequence_integration"] = "input"
+        template.pop("late_consequence", None)
+```
 
-PPO samples and trains with the **final adjusted distribution**. Masked PPO applies
-its existing physical mask after adjustment; ordinary PPO remains unmasked.
-Rollouts retain the exact evidence available for each sampled action, so training
-never substitutes a newer live lookup. Episode publication can freeze shared
-estimates between episodes; continuous publication still keeps each saved sample
-immutable. The KL gate rejects both actor and adapter updates together. Auxiliary
-PPO outcome heads remain optional and exclude consequence targets from their
-prediction inputs. An optional fused native CPU minibatch computes both actor
-and adapter gradients; older/missing native extensions and custom hooks retain
-the exact reference path. CUDA PPO training does not yet implement the adapter.
-See [training performance](performance.md#v7-late-adapter-training-batches).
+Setting `consequence_integration` to `late` requires the adapter after fresh
+normalization. Input mode forbids an adapter. Raw validation and exact captured
+restore do not apply fresh defaults: old absent adapters keep their original
+full-input networks. Warm-start signatures distinguish routes; no existing
+weights are padded, truncated or silently reinterpreted.
+
+With the adapter, all configured local/general/context evidence bypasses the
+physical actor/critic trunk. Each action's bounded residual uses
+confidence-weighted harm/feeding/birth rates, conditioned on a constant, hunger,
+health deficit and reproduction readiness. Each animal owns its learned arrays
+and training state. Zero-initialized adapters start neutral; the physical
+network still supplies predictions. No fixed utility coefficient forces safety,
+feeding or reproduction to win. Physical-only critics are a modeling choice,
+not a claim of equivalent learning to the earlier input route.
+
+Categorical learners sample and train against the **final adjusted distribution**;
+value learners use adjusted scores and matching target/reference state. Evidence
+in rollout/replay samples remains the evidence observed then, never a newer live
+lookup. Masks stay separate. TRPO accepts or rolls back the full adjusted policy;
+PPO-family KL gates reject both branches together. Auxiliary PPO outcome heads
+remain optional. See [training performance](performance.md#v7-late-adapter-training-batches)
+for the existing fused-PPO benchmark and the scope of newer metadata reuse.
 
 ### Preset and measured layout sizes
 
@@ -247,7 +255,7 @@ See [training performance](performance.md#v7-late-adapter-training-batches).
 .venv/bin/python -m wtf run seaside_150_v7 --runs 5 --seed 100 --progress
 ```
 
-The preset uses ordinary PPO, three-step movement summaries, blended scent and
+The preset uses ordinary PPO, movement history off, blended scent and
 both consequence scopes, with evidence published between episodes. It inherits
 the current seaside geography and reproduction configuration. Its normal
 recording selection retains the last two episodes; set `--record-last-episodes -1`
@@ -255,12 +263,14 @@ to record all scheduled episodes.
 
 | Current preset | Prey recorded / trunk | Predator recorded / trunk |
 | --- | ---: | ---: |
-| `ppo` | 106 / 106 | 267 / 267 |
-| `seaside_150` (input evidence + auxiliary) | 219 / 219 | 356 / 356 |
-| `seaside_150_v7` (late evidence + auxiliary) | 219 / 107 | 356 / 268 |
+| `ppo` | 104 / 64 | 155 / 127 |
+| `seaside_150` (late evidence + auxiliary) | 177 / 65 | 216 / 128 |
+| `seaside_150_v7` (late evidence + auxiliary) | 177 / 65 | 216 / 128 |
 
-These are exact layout widths, not timing or ecological results. All 219/356
-values remain available in sampled replay diagnostics; only 107/268 enter the
+These current preset widths use H=0. The opt-in H=3 teaching figure retains
+219/356 recorded values and 107/268 trunk values for that explicit history
+configuration. These are layout widths, not timing or ecological results. All 177/216
+values remain available in sampled replay diagnostics; only 65/128 enter the
 base network when late adjustment is enabled. Saved brains include the private
 adapter weights; recovery additionally includes its optimizer state. Birth,
 crossover, rare mutation and warm starts preserve the new parameter block without
@@ -301,11 +311,16 @@ consent signals. These do not grant permission to reproduce. Both parents still
 need active consent and must satisfy the [mating gates](mating-intent.md) and
 [current input contract](mating-observations.md).
 
-## Optional collective and consequence inputs
+<a id="optional-collective-and-consequence-inputs"></a>
+
+## Collective and consequence inputs
 
 Use [the consequence pipeline](learning/consequence-pipeline.md) for local
 witnesses, general/context tables, publication timing, auxiliary prediction and
-late policy routing. Those are separate options, not automatic effects of V7.
+late policy routing. General species/action inputs and persistent totals are
+fresh defaults independent of observation version. Local witnesses, context/both
+scopes and auxiliary objectives remain explicit choices; fresh V7 uses late
+routing. Exact old restores retain captured settings. See [fresh defaults and opt-outs](social-learning.md#fresh-defaults-and-explicit-controls).
 
 ## Historical contracts
 
@@ -325,8 +340,16 @@ weights or infer current preset defaults from those pages.
 
 ### Ready-mate target selection
 
-Current fresh runs select the nearest visible, personally eligible opposite-sex
-conspecific for existing mate slots. Captured legacy omission or explicit
+Current fresh runs select the nearest mutually visible, personally eligible
+opposite-sex conspecific for existing mate slots. Mutual sight uses each
+current body's range, heading-relative field, water credit and wall ray.
+`reproduction.require_mutual_visibility: false` or captured legacy omission
+retains one-way visible mate selection. The physical reproduction mask and
+final birth gate check mutual sight independently of target top-k slots. Captured legacy omission or explicit
 `reproduction.mate_observation: "nearest"` retains nearest-any-readiness behavior.
+Optional `reproduction.mate_observation: "consenting"` prioritizes personally
+ready mates with observed active intent, then distance and ID; it falls back to
+the nearest ready mate when no visible intent is active. It reveals no future
+choice and does not grant consent. `eligible` remains the fresh default.
 No dimensions change; local physical pair opportunity remains distinct from a
 prospective visible target. See [mate-seeking and feedback](lifecycle.md#learning-to-seek-a-ready-mate).

@@ -1,4 +1,4 @@
-"""Opt-in collective sightings and bounded, coordinate-free consequence learning.
+"""Collective sightings and bounded, coordinate-free consequence learning.
 
 Policies never share parameters, rewards, optimizer state or PPO trajectories.
 The shared predictor estimates observed outcomes, not action values or rewards.
@@ -14,6 +14,8 @@ from wtf.learning.consequences import Consequences
 
 GROUPS = ("walk", "swim", "feed", "combat", "reproduce", "idle")
 PARTS = ("confidence", "harm", "feeding", "birth")
+# Capability marker used by cross-revision comparison tooling.
+LATE_CONSEQUENCE_DEFAULTS = True
 GROUP = {
     **dict.fromkeys(ACTIONS[:4], 0),
     "swim": 1,
@@ -25,6 +27,43 @@ GROUP = {
     "turn_right": 5,
     "rest": 5,
 }
+
+
+def consequence_defaults(config):
+    """Enable general knowledge for fresh runs; captured omissions stay legacy."""
+    brains = config.get("brains")
+    if not isinstance(brains, dict):
+        return
+    if "consequence_learning" in config:
+        rules = config["consequence_learning"]
+        if not isinstance(rules, dict) or rules.get("enabled", True) is not True:
+            return
+    else:
+        if not any(
+            isinstance(brain, dict) and brain.get("consequence_observation", True)
+            for brain in brains.values()
+        ):
+            return
+        rules = config["consequence_learning"] = {}
+    for key, value in (
+        ("enabled", True),
+        ("max_contexts", 512),
+        ("horizon_steps", 16),
+        ("update_schedule", "continuous"),
+        ("persistent_action_totals", True),
+    ):
+        rules.setdefault(key, value)
+    for brain in brains.values():
+        if not isinstance(brain, dict):
+            continue
+        brain.setdefault("consequence_observation", True)
+        if brain["consequence_observation"] is True:
+            brain.setdefault("consequence_scope", "species_action")
+            if (
+                brain.get("observation_version", 1) == 7
+                and brain.get("consequence_integration", "late") == "late"
+            ):
+                brain.setdefault("late_consequence", {})
 
 
 def social_contract(template):

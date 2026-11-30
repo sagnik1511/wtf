@@ -37,6 +37,13 @@ actions; `--cuda-inference cuda` forces the supported CUDA action path and allow
 comparison with the original prototype. Unsupported/custom controllers stay on CPU.
 An entirely unsupported population rejects CUDA selection.
 
+V7 late consequence adapters currently execute on CPU for every learner. They
+are excluded from CUDA training and inference qualification so accelerated paths
+cannot silently bypass the learned adjustment. A mixed eligible population can
+keep such animals on CPU; an all-late population has no eligible CUDA jobs and
+rejects explicit CUDA selection. The fresh V7 default is late routing, so select
+the supported input route explicitly when comparing CUDA kernels.
+
 World physics, observations, reproduction, champion selection, recording and the
 viewer keep their existing paths and formats. Learning schedules and batch sizes
 are unchanged. Brains are never pooled into a shared species model.
@@ -287,6 +294,11 @@ python -m work.benchmark_cuda --algorithms ppo dqn ddqn --devices cpu cuda \
   --steps 1000 --warmup 32 --hidden 64 64 32 --seed 100 --repeats 1 \
   --cuda-precision fp32 --output .cache/cuda-fp32.json
 ```
+
+The harness explicitly removes `late_consequence` and pins V7 templates to
+`consequence_integration: input` in both CPU and CUDA arms. This preserves the
+GPU-supported benchmark contract despite the newer fresh late default; it is not
+a benchmark of late-adapter acceleration.
 
 Each command runs six experiments sequentially: CPU/GPU for each learner. Both
 species use the named learner; legacy controllers in mixed presets are replaced

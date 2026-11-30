@@ -57,6 +57,11 @@ def configuration(kind, steps, seed, hidden=None):
                 for spec in config["species"].values()
                 if spec["brain"] == key
             )
+        brain.pop("late_consequence", None)
+        if brain.get("observation_version") == 7:
+            brain["consequence_observation"] = True
+            brain.setdefault("consequence_scope", "species_action")
+            brain["consequence_integration"] = "input"
         brain["type"] = kind
         if kind in ("dqn", "ddqn"):
             brain.pop("num_quantiles", None)
@@ -76,6 +81,9 @@ def configuration(kind, steps, seed, hidden=None):
                 "observation_actions",
                 "movement_history_steps",
                 "scent_observation",
+                "consequence_observation",
+                "consequence_scope",
+                "consequence_integration",
             )
             # pylint: enable=duplicate-code
             replacement = {key: brain[key] for key in keep if key in brain}

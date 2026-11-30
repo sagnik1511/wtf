@@ -99,7 +99,7 @@ health, water, cooldown and death can clear consent regardless of the chosen
 movement. A successful pair consumes both parents' intents.
 
 Both parents must independently consent, remain same-species/opposite-sex and
-meet the unchanged radius, visibility, dry-route, birth-space and capacity gates.
+meet the radius, mutual-sight, dry-route, birth-space and capacity gates.
 A waiting parent can therefore reproduce while the other turns or approaches,
 but no birth occurs at a distance. Existing failed-mating reasons remain valid.
 
@@ -109,11 +109,35 @@ until their remaining time falls below the base window. No new per-frame fields 
 `mating_intent_until_tick` already records the actual expiry. Inspector/playback
 read that stored state; there is no viewer-side decision simulation.
 
+## Mutual visual access
+
+Fresh runs resolve `species.<name>.reproduction.require_mutual_visibility: true`.
+Each potential parent must see the other from its current body and heading,
+using its own effective vision radius, directional field, water sight credit
+and ordered wall ray. Night-time range changes therefore apply to each parent
+separately. Proximity and unobstructed line of sight alone are insufficient.
+
+The same reciprocal check filters dedicated mate/readiness/intent cues and
+existing approach feedback, the physical `reproduce` opportunity mask and final
+birth resolution. It is independent of general target top-k slots: a mate does
+not have to occupy a food/prey/predator slot. General target sensors remain
+one-way visual sensors. Ordinary PPO remains unmasked; invalid attempts can
+still fail with `mate_not_visible` when candidates are reachable but mutual sight
+is missing. Radius, dry-route, readiness, active consent, space and capacity
+remain separate requirements. Consent never turns a hidden animal into a mate.
+
+Explicit `false` and captured legacy omission retain the prior wall-LOS birth
+and mask gate and one-way visual mate cues. Exact restore/native import never
+inject the fresh default. This changes no input width, model signature or
+artifact format; compatible old weights in a fresh run follow its new world
+rules. Rebuild native execution for lifecycle capability 10.
+
 ## New runs, old brains and exact resume
 
 `load_config`/`wtf.config.load`, `Experiment` and fresh `NativeExperiment` resolve
 and capture these defaults on a private configuration copy. Maintained JSON
-presets also contain them explicitly. Custom species retain their explicit
+presets contain explicit lifecycle values; mutual visibility may resolve at fresh
+load rather than being written in each preset. Custom species retain their explicit
 values; defaults never copy one species' mutable settings into another.
 
 Exact checkpoint restore and native import of an existing experiment preserve
@@ -141,52 +165,79 @@ Fresh runs use these species-owned reproduction settings:
 
 ```json
 "mate_observation": "eligible",
-"mate_progress_reward": 0.5
+"mate_progress_reward": 0.5,
+"mate_progress_mode": "distance"
 ```
 
 ![Ready-mate sensing, bounded approach feedback and offspring-success selection](assets/physics/mate-seeking.svg)
 
-`eligible` selects the nearest **visible, personally ready, opposite-sex animal
+`eligible` selects the nearest **mutually visible, personally ready, opposite-sex animal
 of exactly the same species** for the existing mate position, readiness and
 visible-intent slots. A nearer immature, unhealthy, hungry or cooling-down animal
 does not hide a farther ready mate. Selection uses current sight range, heading,
 field of view, line of sight and ID tie-breaking. It never reveals a hidden mate.
+Optional `mate_observation: "consenting"` selects among personally ready visible
+mates by **observed active intent first, then distance, then ID**. With no active
+intent it falls back to the nearest ready mate. It uses the existing visible
+intent cue, not a partner's pending action or future choice, and creates no
+consent. `eligible` remains the fresh default; `nearest` and all existing visual
+and mutual-sight controls retain their behavior. Approach targets remain
+personally ready; `consenting` applies the same intent priority to those targets.
+
 These are prospective targets: personal readiness does not establish a clear
 route, free birth cell, mutual consent or an available population slot. The
 existing local pair-opportunity inputs still test those physical gates.
 
 The observer can see a ready target before becoming ready itself; **approach
 rewards** additionally require both animals ready at the start and end of the
-step, and available species population capacity at the start. Only the actor's
-own successful dry walking displacement can earn credit. Resting, turning,
-blocked movement, swimming and a partner walking closer to a stationary actor
-receive no approach reward. A target must remain visible at the end.
+step, and available species population capacity at the start. With the fresh
+mutual-sight rule, both must see each other before and after the action.
 
-For a target, the private ledger retains its closest achieved distance. A retreat
-followed by returning to the same distance earns no additional credit. An actual
-new approach earns:
+The default `mate_progress_mode: "distance"` preserves existing successful dry
+walking credit. Resting, turning, blocked movement, swimming and a partner
+walking closer to a stationary actor earn no distance-mode credit. Optional
+`"aligned"` instead measures distance plus heading error and can also reward a
+voluntary dry `turn_left`/`turn_right` while staying in the same cell. Walking
+must produce the actor's own successful movement; a turn must change its own
+heading without displacement. In aligned mode, any forced actor movement during
+the step—displacement, contest movement or river drift—interrupts credit, even
+if a successful walk happened first. Such an interrupted aligned step adds no
+credit or ledger progress. This extra guard leaves legacy distance mode unchanged.
+Both modes reject wet endpoints and do not credit
+progress caused only by the partner's movement. The previous best cost below is
+the minimum of its saved best and the current target's pre-action cost; switching
+targets starts that baseline again while retaining spent lifetime credit.
 
 ```text
-progress = max(0, min(previous closest distance − new distance,
-                      distance from old actor position to current mate − new distance))
+C = distance                                      (distance mode)
+C = distance + (1 - cos(heading error))            (aligned mode; C=0 at distance 0)
+progress = max(0, min(previous best cost - new cost,
+                     cost(old actor position/heading, current mate) - new cost))
 credit = min(progress / max(1, current vision radius), remaining lifetime credit)
-reward = credit × mate_progress_reward
+reward = credit * mate_progress_reward
 ```
 
-Lifetime credit starts at one and is shared across all target IDs. Changing
-mates can reset the closest-distance baseline but cannot replenish this budget.
-With the lifetime cap, this is a **maximum reward per animal lifetime**,
-not a bonus on every step. Successful birth keeps its separate youth-scaled reward. This bounded
-shaping encourages useful approaches; it is not policy-invariant potential
-shaping or a guarantee of improved reproduction. There is no forced action,
-automatic consent, wider mating radius or shared neural policy.
+The aligned heading term ranges from zero to two cell-equivalents. A new minimum
+cost is required: retreating or turning away and returning to the same cost
+earns no additional credit. Lifetime credit starts at one and is shared across
+all target IDs. Changing mates can reset the best-cost baseline but cannot
+replenish this budget; neither consent cycles nor repeated turns renew it. With
+`mate_progress_reward: 0.5`, total approach reward is at most **0.5 per animal
+lifetime**. Successful birth retains its separate youth-scaled reward.
 
-The ledger is a small private recovery record per living animal: target ID,
-closest distance and spent credit. Death removes it; children begin independently.
-It survives exact recovery and GRPO trial copies, resets in a new episode, and
-is absent from per-animal replay frames. Nonzero rewards produce an ordinary
-`mate_progress` event, so replay agent rewards and offline reward accounting
-remain consistent. No per-step target history or new network input is stored.
+This is bounded shaping, not policy-invariant potential shaping or evidence of
+better reproduction. It forces no action, creates no consent, widens no mating
+radius and shares no neural policy. The new modes are opt-in; common presets and
+fresh defaults remain eligible targeting with distance-only progress.
+
+The private recovery ledger retains the same three scalars per living animal:
+target ID, best cost (distance in the original mode) and spent credit. Death
+removes it; children begin independently. It survives exact recovery and GRPO
+trial copies, resets in a new episode and is absent from per-animal replay
+frames. Nonzero reward uses the existing `mate_progress` event; voluntary aligned
+turns report `ready_alignment`, while walks retain `ready_approach`. No extra
+input, target history, shared model state or checkpoint field is added. Captured
+mode omission retains distance semantics exactly.
 
 ### Selection for successful offspring
 

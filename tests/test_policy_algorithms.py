@@ -16,7 +16,7 @@ from wtf.config import load, validate
 from wtf.learning.grouped_rollouts import collect_group
 from wtf.learning.policy_gradients import GRPOBrain, PolicyStep, actor_loss_gradient
 from wtf.experiment.runner import Experiment
-from tests.test_simulation import config, empty_world, animal
+from tests.test_simulation import config, empty_world, animal, legacy_senses
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,8 +27,7 @@ def settings(kind):
     )
     # Algorithm math fixtures retain their original 20-input sensory contract.
     c["observation_version"] = 1
-    for key in ("observation_actions", "movement_history_steps", "scent_observation"):
-        c.pop(key, None)
+    legacy_senses(c)
     c["network"]["hidden_layers"] = [4]
     if kind == "a2c":
         c["rollout_steps"] = 4
@@ -200,12 +199,7 @@ class GRPOTests(unittest.TestCase):
             if kind == "ppo":
                 c = load(ROOT / "environments/ppo.json")["brains"]["prey_ppo"]
                 c.update(observation_version=1, observation_top_k=1)
-                for key in (
-                    "observation_actions",
-                    "movement_history_steps",
-                    "scent_observation",
-                ):
-                    c.pop(key, None)
+                legacy_senses(c)
             else:
                 c = settings(kind)
             brains[0] = create_brain(c, ["rest"], 3, 4)

@@ -402,6 +402,8 @@ class CudaTraining:
         """Preserve legacy FP64 storage, custom learner/network hooks and other algorithms."""
         # Exact stock types are intentional: custom hooks stay on their CPU path.
         # pylint: disable=unidiomatic-typecheck
+        if hasattr(brain, "late"):
+            return False
         if type(brain) not in (DQNBrain, DDQNBrain) or any(
             name in vars(brain)
             for name in (
@@ -580,6 +582,8 @@ class CudaTraining:
         """Recognize stock dense action-selection contracts without importing a device."""
         # Exact stock types and method origins keep caller overrides on CPU.
         # pylint: disable=unidiomatic-typecheck
+        if hasattr(brain, "late"):
+            return False
         policy = (
             PPOBrain,
             A2CBrain,

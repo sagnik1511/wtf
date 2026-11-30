@@ -13,6 +13,7 @@ import math
 import random
 import unittest
 
+from tests.test_simulation import legacy_senses
 from tests.native_core_support import _engine, encoded
 from tests.new_policy_support import settings as new_policy_settings
 from wtf.config import load
@@ -34,11 +35,9 @@ def settings(kind, hidden):
     )
     config = copy.deepcopy(config)
     config.update(observation_version=1, observation_top_k=1, movement_history_steps=0)
+    legacy_senses(config)
     for key in (
-        "scent_observation",
-        "observation_actions",
         "social_observation",
-        "consequence_observation",
         "auxiliary_consequence",
         "late_consequence",
         "soft_observation",

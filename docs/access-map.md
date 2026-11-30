@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **353 public documentation pages**, **132 visual files**
+Coverage: **358 public documentation pages**, **133 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -232,6 +232,7 @@ and **8 identical viewer branding copies**.
 | [Day night (SVG)](visual-previews/viewer/day-night-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Day night (SVG)](visual-previews/viewer/day-night-svg.md) |
 | [Environment objects (SVG)](visual-previews/viewer/environment-objects-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Environment objects (SVG)](visual-previews/viewer/environment-objects-svg.md) |
 | [Forward vision (SVG)](visual-previews/viewer/forward-vision-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Forward vision (SVG)](visual-previews/viewer/forward-vision-svg.md) |
+| [Late consequences (SVG)](visual-previews/viewer/late-consequences-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Late consequences (SVG)](visual-previews/viewer/late-consequences-svg.md) |
 | [Object shadows (SVG)](visual-previews/viewer/object-shadows-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Object shadows (SVG)](visual-previews/viewer/object-shadows-svg.md) |
 | [Observation v5 (SVG)](visual-previews/viewer/observation-v5-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation v5 (SVG)](visual-previews/viewer/observation-v5-svg.md) |
 | [Observation v5 v6 (SVG)](visual-previews/viewer/observation-v5-v6-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation v5 v6 (SVG)](visual-previews/viewer/observation-v5-v6-svg.md) |
@@ -366,6 +367,10 @@ and **8 identical viewer branding copies**.
 | [0.1.0.0 Native C++ core and Python queries](releases/0.1.0.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.0](releases/0.1.0.0.md) |
 | [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.1](releases/0.1.0.1.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
+| [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
+| [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |
+| [0.1.0.5 Fresh consequence and sensing defaults](releases/0.1.0.5.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.5](releases/0.1.0.5.md) |
+| [0.1.0.6 Late consequence routing across learners](releases/0.1.0.6.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.6](releases/0.1.0.6.md) |
 | [Release and commit rollout hub](releases/README.md) | [Home](index.md) → [release records](releases/README.md) |
 | [X.X.X.X Descriptive rollout title](releases/TEMPLATE.md) | [Home](index.md) → [Development](development.md) → [release template](releases/TEMPLATE.md) |
 
@@ -527,6 +532,7 @@ and **8 identical viewer branding copies**.
 | `assets/viewer/day-night.svg` | [Home](index.md) → [All visuals](visuals.md) → [day-night.svg](assets/viewer/day-night.svg) |
 | `assets/viewer/environment-objects.svg` | [Home](index.md) → [All visuals](visuals.md) → [environment-objects.svg](assets/viewer/environment-objects.svg) |
 | `assets/viewer/forward-vision.svg` | [Home](index.md) → [All visuals](visuals.md) → [forward-vision.svg](assets/viewer/forward-vision.svg) |
+| `assets/viewer/late-consequences.svg` | [Home](index.md) → [All visuals](visuals.md) → [late-consequences.svg](assets/viewer/late-consequences.svg) |
 | `assets/viewer/object-shadows.svg` | [Home](index.md) → [All visuals](visuals.md) → [object-shadows.svg](assets/viewer/object-shadows.svg) |
 | `assets/viewer/observation-v5-v6.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-v5-v6.svg](assets/viewer/observation-v5-v6.svg) |
 | `assets/viewer/observation-v5.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-v5.svg](assets/viewer/observation-v5.svg) |

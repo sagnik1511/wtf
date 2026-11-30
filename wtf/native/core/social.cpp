@@ -8,6 +8,106 @@
 #include <set>
 #include <unordered_map>
 namespace wtfcore {
+void consequence_defaults(Value &config) {
+    const bool globally_enabled =
+        !config.contains("consequence_learning") ||
+        config.at("consequence_learning").flag("enabled", true);
+    for (const auto &[name, brain] : config.at("brains").fields()) {
+        const bool consuming =
+            brain.flag("consequence_observation", globally_enabled);
+        if (brain.contains("late_consequence")) {
+            const auto &head = brain.at("late_consequence");
+            if (brain.integer("observation_version", 1) != 7 || !consuming ||
+                !std::holds_alternative<Value::ObjectPtr>(head.data))
+                throw std::runtime_error(
+                    "late_consequence requires V7 consequence observations");
+            for (const auto &[key, value] : head.fields())
+                if (key != "max_adjustment")
+                    throw std::runtime_error("Unknown late_consequence field");
+            const auto &bound = head.get("max_adjustment");
+            if (!bound.null() &&
+                (std::holds_alternative<bool>(bound.data) ||
+                 !std::isfinite(bound.number()) || bound.number() < 0.001 ||
+                 bound.number() > 10))
+                throw std::runtime_error(
+                    "Invalid late_consequence max_adjustment");
+            if (head.contains("max_adjustment") && bound.null())
+                throw std::runtime_error(
+                    "Invalid late_consequence max_adjustment");
+        }
+        if (brain.contains("consequence_integration")) {
+            const auto &mode = brain.at("consequence_integration");
+            if (!std::holds_alternative<std::string>(mode.data) ||
+                (mode.str() != "input" && mode.str() != "late") ||
+                brain.integer("observation_version", 1) != 7 || !consuming ||
+                (mode.str() == "input" && brain.contains("late_consequence")))
+                throw std::runtime_error("Invalid V7 consequence_integration");
+        }
+        if (brain.contains("consequence_observation") &&
+            !std::holds_alternative<bool>(
+                brain.at("consequence_observation").data))
+            throw std::runtime_error("consequence_observation must be boolean");
+        if (brain.contains("consequence_scope")) {
+            const auto &scope = brain.at("consequence_scope");
+            if (!std::holds_alternative<std::string>(scope.data) ||
+                (scope.str() != "context" && scope.str() != "species_action" &&
+                 scope.str() != "both") ||
+                !brain.flag("consequence_observation", true))
+                throw std::runtime_error(
+                    "consequence_scope requires enabled consequence "
+                    "observations "
+                    "and must be context, species_action or both");
+        }
+    }
+    if (config.contains("consequence_learning")) {
+        const auto &rules = config.at("consequence_learning");
+        if (!std::holds_alternative<Value::ObjectPtr>(rules.data) ||
+            (rules.contains("enabled") &&
+             !std::holds_alternative<bool>(rules.at("enabled").data)))
+            throw std::runtime_error(
+                "Invalid consequence_learning enabled setting");
+        if (!rules.flag("enabled", true)) {
+            for (const auto &[name, brain] : config.at("brains").fields()) {
+                if (brain.flag("consequence_observation"))
+                    throw std::runtime_error("consequence_observation requires "
+                                             "consequence_learning.enabled");
+                if (brain.contains("consequence_scope"))
+                    throw std::runtime_error(
+                        "consequence_scope requires enabled consequence "
+                        "observations");
+            }
+            return;
+        }
+    } else {
+        bool consumer = false;
+        for (const auto &[name, brain] : config.at("brains").fields())
+            consumer |= brain.flag("consequence_observation", true);
+        if (!consumer)
+            return;
+        config["consequence_learning"] = Value::object();
+    }
+    auto &rules = config["consequence_learning"];
+    const Value defaults = object({{"enabled", true},
+                                   {"max_contexts", 512},
+                                   {"horizon_steps", 16},
+                                   {"update_schedule", "continuous"},
+                                   {"persistent_action_totals", true}});
+    for (const auto &[key, value] : defaults.fields())
+        if (!rules.contains(key))
+            rules[key] = value;
+    for (auto &[name, brain] : config["brains"].fields()) {
+        if (!brain.contains("consequence_observation"))
+            brain["consequence_observation"] = true;
+        if (brain.flag("consequence_observation") &&
+            !brain.contains("consequence_scope"))
+            brain["consequence_scope"] = "species_action";
+        if (brain.flag("consequence_observation") &&
+            brain.integer("observation_version", 1) == 7 &&
+            brain.text("consequence_integration", "late") == "late" &&
+            !brain.contains("late_consequence"))
+            brain["late_consequence"] = Value::object();
+    }
+}
 namespace {
 using Key = ConsequenceModel::Context;
 using Labels = ConsequenceModel::Labels;

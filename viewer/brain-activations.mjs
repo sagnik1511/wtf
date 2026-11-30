@@ -8,7 +8,8 @@ import {
 } from './network-structure.mjs';
 // Actual per-animal diagnostic samples, read directly from the loaded replay chunk.
 // No archive requests, weight inference or interpolation between samples.
-import { predictionView } from './inspector-stats.mjs';
+import { predictionView, observationView } from './inspector-stats.mjs';
+import { lateConsequenceView } from './late-consequence-view.mjs';
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 const el = (tag, value, cls) => {
@@ -135,9 +136,22 @@ export function activationPanel(
     );
   }
   if (!compact && diagnostic) {
+    // Decode this sample once for both input interpretation and late evidence.
+    // The view stays local to this render: seeking or changing animals cannot
+    // reuse stale observations, and no additional replay data is retained.
+    const observation = observationView(diagnostic.features, template);
     root.append(
-      inputInterpretation(diagnostic, template),
-      predictionBars(diagnostic),
+      inputInterpretation(diagnostic, template, observation),
+      lateConsequenceView({
+        late: diagnostic.late_consequence,
+        actions: Object.keys(
+          diagnostic.action_probabilities ?? diagnostic.action_values ?? {},
+        ),
+        policy: diagnostic.action_probabilities != null,
+        mask: diagnostic.action_mask,
+        evidence: observation?.social,
+        state: sections,
+      }) ?? predictionBars(diagnostic),
     );
   }
   const structure = animalStructure(diagnostic, template);

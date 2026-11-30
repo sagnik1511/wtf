@@ -217,7 +217,8 @@ class CentralNetwork:
     """Independent actor and critic; actor receives only its versioned local inputs."""
 
     def __init__(self, config, actions, seed):
-        self.inputs = observation_inputs(config)
+        self.observation_inputs = observation_inputs(config)
+        self.inputs = policy_input_width(config)
         self.actor = MLP(
             config["network"]["hidden_layers"],
             actions,
@@ -262,14 +263,21 @@ class CentralNetwork:
         outputs, layers = self.actor.forward(observation[: self.inputs])
         return outputs + [self.value(observation)], layers
 
+    def _critic_observation(self, observation):
+        return tuple(observation[: self.inputs]) + tuple(
+            observation[
+                self.observation_inputs : self.observation_inputs + CENTRAL_INPUTS
+            ]
+        )
+
     def value(self, observation):
-        """Evaluate the state-value head for the supplied observation."""
-        return self.critic.predict(observation)[0]
+        """Evaluate physical inputs plus privileged context, excluding evidence."""
+        return self.critic.predict(self._critic_observation(observation))[0]
 
     def forward(self, observation):
         """Evaluate the network and retain intermediates needed by backpropagation."""
         a, at = self.actor.forward(observation[: self.inputs])
-        v, vt = self.critic.forward(observation)
+        v, vt = self.critic.forward(self._critic_observation(observation))
         return a + v, (at, vt)
 
     def accumulate_gradient(self, tape, gradient, gradients):
@@ -307,7 +315,8 @@ class MAPPOBrain(PPOBrain):
 
     def action_probabilities(self, observation):
         # No privileged features are needed to run the actor.
-        return policy_distribution(self.network.actor.predict(observation))[0]
+        outputs = self.network.actor.predict(observation[: self.network.inputs]) + [0.0]
+        return self.distribution(outputs, observation)[0]
 
     def learn(self, experience):
         return super().learn(

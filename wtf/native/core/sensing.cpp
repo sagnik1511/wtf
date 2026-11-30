@@ -144,6 +144,7 @@ struct ObservationPhase {
                 view.reproduce = view.rules->flag("enabled") &&
                                  action(settings, "reproduce");
                 view.max_population = view.rules->integer("max_population");
+                view.intent_steps = view.rules->integer("intent_steps", 1);
                 species_index[name] = species.size();
                 species.push_back(std::move(view));
                 continue;
@@ -229,6 +230,11 @@ struct ObservationPhase {
                               a.num("health"),
                               0,
                               {0, 0, 0}};
+            animal.intent = std::min(
+                1.0,
+                double(std::max(0, a.integer("mating_intent_until_tick", -1) -
+                                       tick + 1)) /
+                    spec.intent_steps);
             if (mating_only) {
                 animal.status[2] =
                     spec.reproduce && decisions.eligible(a) ? 1.0 : 0.0;
@@ -237,11 +243,6 @@ struct ObservationPhase {
                 animals.push_back(std::move(animal));
                 continue;
             }
-            animal.intent = std::min(
-                1.0,
-                double(std::max(0, a.integer("mating_intent_until_tick", -1) -
-                                       tick + 1)) /
-                    spec.intent_steps);
             if (spec.reproduce) {
                 int deadline = due(a, *spec.rules),
                     last = a.integer("last_reproduced_age", -1),
@@ -307,16 +308,8 @@ struct ObservationPhase {
         if (bounded && visible_stamp[cell] == observer_stamp)
             return visible_value[cell];
         int dx = x - observer.x, dy = y - observer.y;
-        bool field = true;
-        if (spec.field_degrees != 360) {
-            int dot = dx * directions[observer.heading][0] +
-                      dy * directions[observer.heading][1];
-            double c = spec.field_degrees == 180 ? 0 : (2 - std::sqrt(3.0)) / 4;
-            field =
-                spec.field_degrees == 210
-                    ? dot >= 0 || dot * dot <= (dx * dx + dy * dy) * c
-                    : dot >= 0 && (!c || dot * dot >= (dx * dx + dy * dy) * c);
-        }
+        bool field =
+            in_visual_field(dx, dy, observer.heading, spec.field_degrees);
         int range =
             spec.radius +
             std::min(spec.bonus, spec.bonus ? world.water_sight_cells(
@@ -331,6 +324,14 @@ struct ObservationPhase {
         return visible;
     }
 };
+std::tuple<int, int, int> mate_rank(const SpeciesView &spec,
+                                    const AnimalView &mate, int distance) {
+    int priority =
+        spec.rules->text("mate_observation") == "consenting" && mate.intent <= 0
+            ? 1
+            : 0;
+    return {priority, distance, mate.id};
+}
 void mating(ObservationPhase &phase, const AnimalView &a,
             std::vector<double> &out, int version) {
     const auto &spec = phase.species[a.species];
@@ -342,12 +343,15 @@ void mating(ObservationPhase &phase, const AnimalView &a,
         if (*b.sex == *a.sex)
             continue;
         int dx = b.x - a.x, dy = b.y - a.y, distance = dx * dx + dy * dy;
-        if (distance > spec.radius_squared || !phase.sees(a, b.x, b.y))
+        if (distance > spec.radius_squared || !phase.sees(a, b.x, b.y) ||
+            (spec.rules->flag("require_mutual_visibility") &&
+             !phase.world.sees(phase.world.animal(b.id),
+                               phase.world.animal(a.id))))
             continue;
-        if ((spec.rules->text("mate_observation", "nearest") != "eligible" ||
+        if ((spec.rules->text("mate_observation", "nearest") == "nearest" ||
              b.status[2]) &&
-            (!best || std::make_pair(distance, b.id) <
-                          std::make_pair(bestdist, best->id))) {
+            (!best ||
+             mate_rank(spec, b, distance) < mate_rank(spec, *best, bestdist))) {
             best = &b;
             bestdist = distance;
         }
@@ -717,9 +721,28 @@ bool walking(const std::string &a) {
     return a == "move_forward" || a == "move_backward" || a == "strafe_left" ||
            a == "strafe_right";
 }
+bool turning(const std::string &action) {
+    return action == "turn_left" || action == "turn_right";
+}
+bool progressing(const World &w, const Value &a, const std::string &action) {
+    const auto &rules = w.species(a).get("reproduction");
+    return rules.num("mate_progress_reward") > 0 &&
+           (walking(action) ||
+            (rules.text("mate_progress_mode", "distance") == "aligned" &&
+             turning(action)));
+}
 double approach_distance(int x0, int y0, int x1, int y1) {
     int dx = x0 - x1, dy = y0 - y1;
     return std::sqrt(double(dx * dx + dy * dy));
+}
+double approach_score(int x, int y, int heading, const AnimalView &mate,
+                      bool aligned) {
+    double distance = approach_distance(x, y, mate.x, mate.y);
+    if (!aligned || !distance)
+        return distance;
+    int dot = (mate.x - x) * directions[heading][0] +
+              (mate.y - y) * directions[heading][1];
+    return distance + (1.0 - dot / distance);
 }
 void clean_progress(World &w, const std::string &field,
                     const std::set<int> &living) {
@@ -751,15 +774,13 @@ Value begin_approach_progress(World &w,
     Value result = Value::array();
     bool active = false;
     for (const auto &a : w.animals()) {
-        active |=
-            walking(actions.at(a.integer("id"))) &&
-            w.species(a).get("reproduction").num("mate_progress_reward") > 0;
+        active |= progressing(w, a, actions.at(a.integer("id")));
     }
     if (!active)
         return result;
     ObservationPhase phase(w, true);
     for (const auto &a : phase.animals) {
-        if (!walking(actions.at(a.id)))
+        if (!progressing(w, w.animal(a.id), actions.at(a.id)))
             continue;
         ++phase.observer_stamp;
         const auto &spec = phase.species[a.species];
@@ -773,17 +794,25 @@ Value begin_approach_progress(World &w,
                     continue;
                 int dx = b.x - a.x, dy = b.y - a.y,
                     distance = dx * dx + dy * dy;
-                if (distance > spec.radius_squared || !phase.sees(a, b.x, b.y))
+                if (distance > spec.radius_squared ||
+                    !phase.sees(a, b.x, b.y) ||
+                    (spec.rules->flag("require_mutual_visibility") &&
+                     !phase.world.sees(phase.world.animal(b.id),
+                                       phase.world.animal(a.id))))
                     continue;
-                if (!best || std::make_pair(distance, b.id) <
-                                 std::make_pair(bestdist, best->id)) {
+                if (!best || mate_rank(spec, b, distance) <
+                                 mate_rank(spec, *best, bestdist)) {
                     best = &b;
                     bestdist = distance;
                 }
             }
             if (best)
                 result.push(array(
-                    {a.id, best->id, a.x, a.y, std::sqrt(double(bestdist))}));
+                    {a.id, best->id, a.x, a.y,
+                     approach_score(a.x, a.y, a.heading, *best,
+                                    spec.rules->text("mate_progress_mode",
+                                                     "distance") == "aligned"),
+                     a.heading}));
         }
     }
     return result;
@@ -799,6 +828,15 @@ void finish_approach_progress(World &w, const Value &before,
     if (before.items().empty())
         return;
     ObservationPhase phase(w, true);
+    std::set<int> moved, forced;
+    for (const auto &e : result.events.items()) {
+        const auto &kind = e.text("kind");
+        if (kind == "moved")
+            moved.insert(e.integer("actor"));
+        else if (kind == "displaced" || kind == "contest_moved" ||
+                 kind == "drifted")
+            forced.insert(e.integer("actor"));
+    }
     std::map<int, const AnimalView *> views;
     for (const auto &a : phase.animals)
         views[a.id] = &a;
@@ -810,12 +848,30 @@ void finish_approach_progress(World &w, const Value &before,
             continue;
         const auto &a = *views.at(id), &mate = *views.at(target);
         ++phase.observer_stamp;
-        if (!a.status[2] || !mate.status[2] || (a.x == x && a.y == y) ||
-            !phase.sees(a, mate.x, mate.y) ||
+        const auto &rules = *phase.species[a.species].rules;
+        bool aligned =
+            rules.text("mate_progress_mode", "distance") == "aligned";
+        const auto &action = w.animal(id).text("last_action");
+        int heading = v[5].as_int();
+        if (aligned) {
+            if (forced.count(id))
+                continue;
+            if (turning(action)) {
+                if (a.x != x || a.y != y || a.heading == heading)
+                    continue;
+            } else if (!moved.count(id))
+                continue;
+        } else if (a.x == x && a.y == y)
+            continue;
+        if (!a.status[2] || !mate.status[2] || !phase.sees(a, mate.x, mate.y) ||
+            (w.species(w.animal(id))
+                 .get("reproduction")
+                 .flag("require_mutual_visibility") &&
+             !w.sees(w.animal(target), w.animal(id))) ||
             (w.has_terrain() && (w.depth(x, y) || w.depth(a.x, a.y))))
             continue;
-        double current = approach_distance(a.x, a.y, mate.x, mate.y),
-               own_before = approach_distance(x, y, mate.x, mate.y),
+        double current = approach_score(a.x, a.y, a.heading, mate, aligned),
+               own_before = approach_score(x, y, heading, mate, aligned),
                initial = v[4].number();
         std::string key = std::to_string(id);
         if (!w.state.contains("mate_progress"))
@@ -823,7 +879,6 @@ void finish_approach_progress(World &w, const Value &before,
         auto &ledger = w.state["mate_progress"];
         Value old = ledger.contains(key) ? ledger.at(key)
                                          : array({target, initial, 0.0});
-        const auto &rules = *phase.species[a.species].rules;
         const auto &row = old.items();
         double best = row[0].as_int() == target
                           ? std::min(row[1].number(), initial)
@@ -838,7 +893,8 @@ void finish_approach_progress(World &w, const Value &before,
         if (credit > 0)
             progress_event(result, "mate_progress", id, target,
                            credit * rules.num("mate_progress_reward"),
-                           "ready_approach");
+                           aligned && turning(action) ? "ready_alignment"
+                                                      : "ready_approach");
     }
 }
 void advance_scent(World &w, const Value &dead) {

@@ -34,7 +34,7 @@ from wtf.learning.qrdqn import quantile_huber
 from wtf.storage.recording import Recorder
 from wtf.storage.replay_io import load_chunk, chunk_path
 from wtf.experiment.runner import Experiment
-from tests.test_simulation import config, empty_world, animal
+from tests.test_simulation import config, empty_world, animal, legacy_senses
 
 ROOT = Path(__file__).resolve().parents[1]
 KINDS = ("recurrent_ppo", "qrdqn", "maskable_ppo", "mappo", "dqn", "ddqn")
@@ -46,8 +46,7 @@ def settings(kind):
         load(ROOT / f"environments/{source_kind}.json")["brains"]["prey_" + source_kind]
     )
     # Numerical unit fixtures keep their fixed 20-input contract as presets evolve.
-    for key in ("observation_actions", "movement_history_steps", "scent_observation"):
-        c.pop(key, None)
+    legacy_senses(c)
     c.update(observation_version=1, observation_top_k=1)
     c["network"]["hidden_layers"] = [3]
     if kind in ("qrdqn", "dqn", "ddqn"):

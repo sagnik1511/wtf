@@ -1,5 +1,6 @@
 #include "value_policy.hpp"
 #include "dense.hpp"
+#include "late_consequence.hpp"
 #include <cstring>
 #include <numeric>
 namespace wtfcore {
@@ -126,6 +127,7 @@ struct ValuePolicy::Impl {
     std::string kind;
     std::vector<std::string> actions, q_order, q_target_order;
     DenseNetwork network, target;
+    std::unique_ptr<LateAdapter> late, target_late;
     std::vector<DenseNetwork> critics, target_critics;
     std::vector<DenseLayer> moments, variances;
     std::vector<Sample> replay;
@@ -138,7 +140,7 @@ struct ValuePolicy::Impl {
     bool world_inputs = false;
     explicit Impl(const Value &s)
         : config(s.at("config")), kind(config.text("type")) {
-        if (s.contains("auxiliary") || s.contains("late"))
+        if (s.contains("auxiliary"))
             throw std::runtime_error(
                 "This native value policy has no auxiliary/late heads");
         if (s.text("precision", "float64") != "float32")
@@ -182,6 +184,14 @@ struct ValuePolicy::Impl {
         } else {
             network = DenseNetwork(s.at("network"));
             target = DenseNetwork(s.at("target_network"));
+        }
+        if (s.contains("late")) {
+            late = std::make_unique<LateAdapter>(config, s.at("late"), actions);
+            if (network.layers.front().inputs != late->physical_width())
+                throw std::runtime_error("Native value late input mismatch");
+            if (kind != "discrete_sac")
+                target_late = std::make_unique<LateAdapter>(
+                    config, s.at("target_late"), actions);
         }
         if (kind != "q_network") {
             moments = layer_rows(s.at("moments"));
@@ -288,8 +298,10 @@ struct ValuePolicy::Impl {
         return true;
     }
     void validate(const Sample &s) const {
-        if (s.observation.size() != network.layers.front().inputs ||
-            (s.has_next && s.next.size() != network.layers.front().inputs))
+        auto width =
+            late ? late->observation_width() : network.layers.front().inputs;
+        if (s.observation.size() != width ||
+            (s.has_next && s.next.size() != width))
             throw std::runtime_error(
                 "Native replay observation width mismatch");
         (void)action_index(s.action);
@@ -308,6 +320,16 @@ struct ValuePolicy::Impl {
         for (const auto &n : critics)
             out = append_layers(std::move(out), n.checkpoint());
         return out;
+    }
+    Vec physical(const Vec &observation) const {
+        return late ? late->physical(observation) : observation;
+    }
+    Vec predict(const Vec &observation, bool use_target = false) const {
+        auto out =
+            (use_target ? target : network).predict(physical(observation));
+        const auto *head = use_target ? target_late.get() : late.get();
+        return head ? head->adjusted(std::move(out), observation, quantiles)
+                    : out;
     }
     Vec means(const Vec &v) const {
         if (quantiles == 1)
@@ -385,6 +407,7 @@ struct ValuePolicy::Impl {
     void legacy_update(const std::vector<std::size_t> &indices) {
         capacity(updates, "optimizer update");
         auto gradients = network.zeros();
+        auto lg = late ? late->zeros() : LateAdapter::Gradient{};
         const auto &w2 = network.layers[1].weights;
         auto hidden = network.layers[0].bias.size(),
              inputs = network.layers[0].inputs;
@@ -392,18 +415,24 @@ struct ValuePolicy::Impl {
         for (auto i : indices) {
             const auto &s = replay[i];
             int a = action_index(s.action);
-            network.forward_into(s.observation, tape, a, a + 1);
+            network.forward_into(physical(s.observation), tape, a, a + 1);
             const auto &h = tape[1];
             double value = tape.back()[0], expected = s.reward;
+            if (late)
+                value += late->residuals(s.observation)[a];
             if (!s.terminated) {
                 if (!s.has_next)
                     throw std::runtime_error(
                         "Q learning needs nonterminal next observation");
-                target.forward_into(s.next, target_tape);
-                const auto &q = target_tape.back();
+                const auto q = predict(s.next, true);
                 expected += discount * (*std::max_element(q.begin(), q.end()));
             }
             double delta = std::fmax(-1.0, std::fmin(1.0, value - expected));
+            if (late) {
+                Vec derivative(actions.size(), 0);
+                derivative[a] = delta;
+                late->accumulate(s.observation, derivative, lg);
+            }
             gradients[1].b[a] += delta;
             for (std::size_t j = 0; j < hidden; ++j) {
                 gradients[1].w[a * hidden + j] += delta * h[j];
@@ -425,22 +454,29 @@ struct ValuePolicy::Impl {
                 l.bias[i] = static_cast<float>(static_cast<double>(l.bias[i]) -
                                                scale * gradients[j].b[i]);
         }
+        if (late)
+            late->apply(lg, indices.size());
         capacity(updates, "optimizer update");
         ++updates;
         if (updates % target_every == 0) {
             target = network;
             q_target_order = q_order;
+            if (late)
+                target_late->network = late->network;
         }
     }
     void value_update(const std::vector<std::size_t> &indices) {
         auto gradients = network.zeros();
+        auto lg = late ? late->zeros() : LateAdapter::Gradient{};
         double total_loss = 0;
         DenseNetwork::Tape tape, next_tape, target_tape;
         Vec derivative;
         for (auto i : indices) {
             const auto &s = replay[i];
-            network.forward_into(s.observation, tape);
-            const auto &outputs = tape.back();
+            network.forward_into(physical(s.observation), tape);
+            const auto outputs =
+                late ? late->adjusted(tape.back(), s.observation, quantiles)
+                     : tape.back();
             int a = action_index(s.action);
             derivative.assign(outputs.size(), 0.0);
             if (kind == "dqn" || kind == "ddqn") {
@@ -451,14 +487,14 @@ struct ValuePolicy::Impl {
                             "DQN needs nonterminal next observation");
                     double bootstrap;
                     if (kind == "ddqn") {
-                        network.forward_into(s.next, next_tape);
-                        auto best = best_index(next_tape.back());
-                        target.forward_into(s.next, target_tape, best,
+                        auto best = best_index(predict(s.next));
+                        target.forward_into(physical(s.next), target_tape, best,
                                             best + 1);
                         bootstrap = target_tape.back()[0];
+                        if (target_late)
+                            bootstrap += target_late->residuals(s.next)[best];
                     } else {
-                        target.forward_into(s.next, target_tape);
-                        const auto &q = target_tape.back();
+                        const auto q = predict(s.next, true);
                         bootstrap = q[best_index(q)];
                     }
                     expected += discount * bootstrap;
@@ -476,10 +512,16 @@ struct ValuePolicy::Impl {
                     if (!s.has_next)
                         throw std::runtime_error(
                             "QR-DQN needs nonterminal next observation");
-                    auto current = means(network.predict(s.next));
+                    auto current = means(predict(s.next));
                     auto best = best_index(current);
-                    auto bootstrap = target.predict_range(
-                        s.next, best * quantiles, (best + 1) * quantiles);
+                    auto bootstrap =
+                        target.predict_range(physical(s.next), best * quantiles,
+                                             (best + 1) * quantiles);
+                    if (target_late) {
+                        double residual = target_late->residuals(s.next)[best];
+                        for (auto &v : bootstrap)
+                            v += residual;
+                    }
                     for (int q = 0; q < quantiles; ++q)
                         targets[q] = s.reward + discount * bootstrap[q];
                 }
@@ -509,17 +551,25 @@ struct ValuePolicy::Impl {
                     derivative[a * quantiles + q] = g[q] / scale;
             }
             network.accumulate_gradient(tape, derivative, gradients);
+            if (late)
+                late->accumulate(s.observation, derivative, lg, quantiles);
         }
         std::vector<DenseGradients *> parts{&gradients};
+        if (late)
+            late->apply(lg, indices.size());
         adam(parts, indices.size());
-        if (updates % target_every == 0)
+        if (updates % target_every == 0) {
             target = network;
+            if (late)
+                target_late->network = late->network;
+        }
         last_metrics = object({{kind == "qrdqn" ? "quantile_loss" : "td_loss",
                                 total_loss / indices.size()}});
     }
     void sac_update(const std::vector<std::size_t> &indices) {
         capacity(rollout_updates, "rollout update");
         auto actor_gradient = network.zeros();
+        auto lg = late ? late->zeros() : LateAdapter::Gradient{};
         std::array<DenseGradients, 2> critic_gradient{critics[0].zeros(),
                                                       critics[1].zeros()};
         double policy_loss = 0, critic_loss = 0, entropy_total = 0;
@@ -529,9 +579,9 @@ struct ValuePolicy::Impl {
             double expected = s.reward;
             if (!s.terminated) {
                 Vec p, logs;
-                categorical_distribution(network.predict(s.next), p, logs);
-                auto first = target_critics[0].predict(s.next),
-                     second = target_critics[1].predict(s.next);
+                categorical_distribution(predict(s.next), p, logs);
+                auto first = target_critics[0].predict(physical(s.next)),
+                     second = target_critics[1].predict(physical(s.next));
                 Sum soft;
                 for (std::size_t j = 0; j < actions.size(); ++j)
                     soft.add(p[j] * (std::min(first[j], second[j]) -
@@ -540,7 +590,7 @@ struct ValuePolicy::Impl {
             }
             std::array<Vec, 2> q;
             for (std::size_t k = 0; k < 2; ++k) {
-                auto tape = critics[k].forward(s.observation);
+                auto tape = critics[k].forward(physical(s.observation));
                 q[k] = tape.back();
                 double error = q[k][action] - expected;
                 Vec derivative(actions.size(), 0.0);
@@ -549,9 +599,11 @@ struct ValuePolicy::Impl {
                                                critic_gradient[k]);
                 critic_loss += 0.5 * error * error;
             }
-            auto tape = network.forward(s.observation);
+            auto tape = network.forward(physical(s.observation));
             Vec p, logs;
-            categorical_distribution(tape.back(), p, logs);
+            categorical_distribution(
+                late ? late->adjusted(tape.back(), s.observation) : tape.back(),
+                p, logs);
             Sum value, entropy;
             for (std::size_t j = 0; j < actions.size(); ++j) {
                 value.add(p[j] * std::min(q[0][j], q[1][j]));
@@ -564,12 +616,16 @@ struct ValuePolicy::Impl {
                                      (temperature * (logs[j] + h) -
                                       std::min(q[0][j], q[1][j]) + average));
             network.accumulate_gradient(tape, derivative, actor_gradient);
+            if (late)
+                late->accumulate(s.observation, derivative, lg);
             policy_loss += -average - temperature * h;
             entropy_total += h;
         }
         std::vector<DenseGradients *> parts{
             &actor_gradient, &critic_gradient[0], &critic_gradient[1]};
         adam(parts, indices.size());
+        if (late)
+            late->apply(lg, indices.size());
         double retained = 1 - tau;
         for (std::size_t j = 0; j < 2; ++j)
             for (std::size_t l = 0; l < critics[j].layers.size(); ++l) {
@@ -604,10 +660,10 @@ std::string ValuePolicy::choose(const Vec &o, bool training,
     if (p.kind != "discrete_sac") {
         if (training && p.rng.random() < p.epsilon)
             return p.actions[p.rng.below(p.actions.size())];
-        return p.actions[best_index(p.means(p.network.predict(o)))];
+        return p.actions[best_index(p.means(p.predict(o)))];
     }
     Vec probabilities, logs;
-    categorical_distribution(p.network.predict(o), probabilities, logs);
+    categorical_distribution(p.predict(o), probabilities, logs);
     if (!training)
         return p.actions[best_index(probabilities)];
     double draw = p.rng.random(), cumulative = 0;
@@ -718,6 +774,10 @@ Value ValuePolicy::checkpoint() const {
                       {"last_metrics", p.last_metrics},
                       {"rng_state", p.rng.checkpoint()},
                       {"training_rng_state", p.training_rng.checkpoint()}});
+    if (p.late)
+        out["late"] = p.late->checkpoint();
+    if (p.target_late)
+        out["target_late"] = p.target_late->checkpoint();
     return out;
 }
 Value ValuePolicy::model_state() const {
@@ -728,12 +788,15 @@ Value ValuePolicy::model_state() const {
     out[p.kind == "q_network" ? "weights" : "network"] =
         p.kind == "q_network" ? q_state(p.network, p.q_order)
                               : p.network_state();
+    if (p.late)
+        out["late"] = object({{"network", p.late->network.checkpoint()}});
     return out;
 }
 Value ValuePolicy::diagnostics(const Vec &o, bool activations) const {
     const auto &p = *impl_;
-    auto tape = p.network.forward(o);
-    auto outputs = tape.back();
+    auto tape = p.network.forward(p.physical(o));
+    auto outputs =
+        p.late ? p.late->adjusted(tape.back(), o, p.quantiles) : tape.back();
     Value info;
     if (p.kind == "discrete_sac") {
         Vec probabilities, logs;
@@ -742,7 +805,8 @@ Value ValuePolicy::diagnostics(const Vec &o, bool activations) const {
         for (std::size_t i = 0; i < probabilities.size(); ++i)
             entropy.add(probabilities[i] * logs[i]);
         double h = -entropy.result();
-        auto first = p.critics[0].predict(o), second = p.critics[1].predict(o);
+        auto first = p.critics[0].predict(p.physical(o)),
+             second = p.critics[1].predict(p.physical(o));
         Sum value;
         for (std::size_t i = 0; i < p.actions.size(); ++i)
             value.add(probabilities[i] * std::min(first[i], second[i]));
@@ -782,6 +846,22 @@ Value ValuePolicy::diagnostics(const Vec &o, bool activations) const {
         if (p.kind != "q_network")
             info["training_metrics"] = p.last_metrics;
     }
+    if (p.late) {
+        info["late_consequence"] =
+            object({{"base_logits", values(p.means(tape.back()))},
+                    {"adjustments", values(p.late->residuals(o))},
+                    {"final_logits", values(p.means(outputs))},
+                    {"output_kind",
+                     p.kind == "discrete_sac" ? "logits" : "q_values"}});
+    }
+    if (p.late && p.kind == "discrete_sac") {
+        auto &fields = info["late_consequence"].fields();
+        fields.erase(std::remove_if(fields.begin(), fields.end(),
+                                    [](const auto &entry) {
+                                        return entry.first == "output_kind";
+                                    }),
+                     fields.end());
+    }
     if (activations)
         info["activations"] = activation_layers(tape);
     return info;
@@ -797,10 +877,10 @@ std::string ValuePolicy::trial_action(const Vec &o, Random &rng, Value &memory,
     if (p.kind != "discrete_sac") {
         if (rng.random() < p.epsilon)
             return p.actions[rng.below(p.actions.size())];
-        return p.actions[best_index(p.means(p.network.predict(o)))];
+        return p.actions[best_index(p.means(p.predict(o)))];
     }
     Vec probabilities, logs;
-    categorical_distribution(p.network.predict(o), probabilities, logs);
+    categorical_distribution(p.predict(o), probabilities, logs);
     double draw = rng.random(), cumulative = 0;
     for (std::size_t i = 0; i < probabilities.size(); ++i) {
         cumulative += probabilities[i];

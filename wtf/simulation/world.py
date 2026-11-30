@@ -31,6 +31,8 @@ from wtf.simulation.day_night import sunlight, effective_body
 from wtf.config import reject_retired_feedback
 from wtf.simulation.mate_seeking import (
     visible_mates,
+    mate_key,
+    mating_visible,
     begin_progress,
     finish_progress,
     restore_progress,
@@ -731,15 +733,15 @@ class World:
         scale = max(1, limit)
         best, pair, consenting_pair = None, False, False
         for squared, mate in visible_mates(self, a):
-            key = squared, mate.id
+            key = mate_key(self, a, mate, squared)
             # The short-circuit excludes None before tuple indexing.
             if (
-                rules.get("mate_observation", "nearest") != "eligible"
+                rules.get("mate_observation", "nearest") == "nearest"
                 or status[mate.id][2]
             ) and (
                 best is None or key < best[0]  # pylint: disable=unsubscriptable-object
             ):
-                best = key, mate
+                best = key, mate, squared
             if (
                 (not pair or (include_intent and not consenting_pair))
                 and status[a.id][2]
@@ -759,7 +761,7 @@ class World:
             features += [
                 (mate.x - a.x) / scale,
                 (mate.y - a.y) / scale,
-                math.sqrt(best[0][0]) / scale,
+                math.sqrt(best[2]) / scale,
                 1.0,
                 status[mate.id][2],
             ]
@@ -1477,6 +1479,12 @@ class World:
         ]
         if not reachable:
             return "blocked_route"
+        if rules.get("require_mutual_visibility", False):
+            reachable = [
+                mate for mate in reachable if mating_visible(self, animal, mate)
+            ]
+            if not reachable:
+                return "mate_not_visible"
         if any(mate.id in paired for mate in reachable):
             return "mate_unavailable"
         ready = [
@@ -1544,7 +1552,7 @@ class World:
                 ):
                     continue
                 if (
-                    self.visible(animal.position, mate.position)
+                    mating_visible(self, animal, mate)
                     and self._mating_land_route(animal, mate, radius)
                     and self._has_birth_space(animal, mate, occupied)
                 ):
@@ -1649,7 +1657,7 @@ class World:
                     if (
                         mate is not None
                         and mate.id not in used
-                        and self.visible(mother.position, mate.position)
+                        and mating_visible(self, mother, mate)
                         and self._mating_land_route(mother, mate, radius)
                     ):
                         candidates.append(mate)

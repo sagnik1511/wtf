@@ -4,6 +4,7 @@
 #include <set>
 #include <unordered_map>
 namespace wtfcore {
+bool in_visual_field(int dx, int dy, int heading, int degrees);
 class SocialState;
 struct ObservationLayout;
 using CellPosition = std::pair<int, int>;
@@ -105,6 +106,8 @@ class World {
                           const std::map<CellPosition, int> &positions) const;
     bool blocked(int x, int y) const;
     bool visible(int x0, int y0, int x1, int y1) const;
+    bool sees(const Value &observer, const Value &target) const;
+    bool mating_visible(const Value &first, const Value &second) const;
     WorldStep advance(const std::map<int, std::string> &actions);
     Value checkpoint();
 };

@@ -8,8 +8,8 @@ from wtf.learning.activation_diagnostics import activation_sample
 from wtf.native import kernels
 from wtf.native.kernels import gradient_zeros
 from wtf.native.numeric import Float32, packed
-from wtf.learning.brain import observation_inputs
-from wtf.learning.ppo import MLP, PPOBrain, advantages_and_returns, policy_distribution
+from wtf.learning.late_consequence import policy_input_width
+from wtf.learning.ppo import MLP, PPOBrain, advantages_and_returns
 
 
 class RecurrentStep(NamedTuple):
@@ -44,7 +44,7 @@ class GRUNetwork:
 
     def __init__(self, config, actions, seed):
         self.hidden_size = h = config["recurrent_size"]
-        self.inputs = observation_inputs(config)
+        self.inputs = policy_input_width(config)
         rng = random.Random(seed ^ 0x6A09E667)
         self.cell = {
             "input_weights": [
@@ -87,6 +87,8 @@ class GRUNetwork:
         # equivalence tests.
         # pylint: disable=c-extension-no-member
 
+        if len(observation) > self.inputs:
+            observation = observation[: self.inputs]
         h = self.hidden_size
         wx, wh, bias = (
             self.cell[k] for k in ("input_weights", "recurrent_weights", "bias")
@@ -210,12 +212,12 @@ class RecurrentPPOBrain(PPOBrain):
 
     def action_probabilities(self, observation):
         outputs, _ = self.network.step(observation, self.hidden)
-        return policy_distribution(outputs[:-1])[0]
+        return self.distribution(outputs, observation)[0]
 
     def choose(self, observation, explore=True, random_baseline=False):
         before = tuple(self.hidden)
         outputs, self.hidden = self.network.step(observation, before)
-        probabilities, logs = policy_distribution(outputs[:-1])
+        probabilities, logs = self.distribution(outputs, observation)
         if random_baseline:
             return self.rng.choice(self.actions)
         if not explore:
@@ -309,6 +311,9 @@ class RecurrentPPOBrain(PPOBrain):
             self.training_rng.shuffle(sequences)
             for offset in range(0, len(sequences), per_batch):
                 self.network.clear_gradients(gradients)
+                late_gradients = (
+                    self.late.network.zeros() if hasattr(self, "late") else None
+                )
                 batch_metrics, count = {}, 0
                 for indices in sequences[offset : offset + per_batch]:
                     hidden = self.rollout[indices[0]].hidden
@@ -321,6 +326,10 @@ class RecurrentPPOBrain(PPOBrain):
                         _, derivative, info = self.objective(
                             outputs, step, advantages[i], targets[i]
                         )
+                        if late_gradients is not None:
+                            self.late.accumulate(
+                                step.observation, derivative, late_gradients
+                            )
                         tapes.append((tape, derivative))
                         for key, value in info.items():
                             batch_metrics[key] = batch_metrics.get(key, 0.0) + value
@@ -336,6 +345,8 @@ class RecurrentPPOBrain(PPOBrain):
                     stopped = True
                     break
                 self._adam_step(gradients, count)
+                if late_gradients is not None:
+                    self.late.apply(late_gradients, count)
                 samples += count
                 for key, value in batch_metrics.items():
                     totals[key] = totals.get(key, 0.0) + value
@@ -355,7 +366,9 @@ class RecurrentPPOBrain(PPOBrain):
             )
         else:
             outputs, _ = self.network.step(observation, self.hidden)
-        probabilities, logs = policy_distribution(outputs[:-1])
+        probabilities, logs, late_info = self._diagnostic_distribution(
+            outputs, observation
+        )
         info = {
             "algorithm": self.algorithm,
             "features": observation,
@@ -370,6 +383,8 @@ class RecurrentPPOBrain(PPOBrain):
             "memory_norm": math.sqrt(sum((v * v for v in self.hidden))),
             "training_metrics": self.last_metrics.copy(),
         }
+        if late_info is not None:
+            info["late_consequence"] = late_info
         if include_activations:
             return activation_sample(
                 info, [current] + list(tape[-1][1:-1]), self.hidden

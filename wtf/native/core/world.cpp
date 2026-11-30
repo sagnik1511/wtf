@@ -287,6 +287,36 @@ bool World::visible(int x, int y, int tx, int ty) const {
     }
     return true;
 }
+bool in_visual_field(int dx, int dy, int heading, int degrees) {
+    if (degrees == 360)
+        return true;
+    int dot = dx * DX[heading] + dy * DY[heading];
+    double c = degrees == 180 ? 0 : (2 - std::sqrt(3.0)) / 4;
+    return degrees == 210
+               ? dot >= 0 || dot * dot <= (dx * dx + dy * dy) * c
+               : dot >= 0 && (!c || dot * dot >= (dx * dx + dy * dy) * c);
+}
+bool World::sees(const Value &observer, const Value &target) const {
+    int x = observer.integer("x"), y = observer.integer("y");
+    int tx = target.integer("x"), ty = target.integer("y");
+    int dx = tx - x, dy = ty - y;
+    const auto &b = body(observer);
+    int radius = b.integer("vision_radius"),
+        bonus = has_terrain() ? b.integer("water_vision_bonus") : 0;
+    if (dx * dx + dy * dy > (radius + bonus) * (radius + bonus) ||
+        !in_visual_field(dx, dy, observer.integer("heading"),
+                         b.integer("field_of_view_degrees", 360)))
+        return false;
+    if (bonus)
+        radius += std::min(bonus, water_sight_cells(x, y, tx, ty));
+    return dx * dx + dy * dy <= radius * radius && visible(x, y, tx, ty);
+}
+bool World::mating_visible(const Value &first, const Value &second) const {
+    if (!species(first).get("reproduction").flag("require_mutual_visibility"))
+        return visible(first.integer("x"), first.integer("y"),
+                       second.integer("x"), second.integer("y"));
+    return sees(first, second) && sees(second, first);
+}
 WorldStep World::advance(const std::map<int, std::string> &actions) {
     if (actions.size() != animals().size())
         throw std::runtime_error(
@@ -698,8 +728,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                     {name, mother.integer("x") + dx, mother.integer("y") + dy});
                 if (it != males.end() && !used.count(it->second)) {
                     const auto &mate = animal(it->second);
-                    if (visible(mother.integer("x"), mother.integer("y"),
-                                mate.integer("x"), mate.integer("y")) &&
+                    if (mating_visible(mother, mate) &&
                         mating_land_route(mother, mate, radius))
                         candidates.push_back(it->second);
                 }
@@ -794,6 +823,15 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
             }
             if (reachable.empty())
                 reason = "blocked_route";
+        }
+        if (reason.empty() && r.flag("require_mutual_visibility")) {
+            std::vector<int> sensed;
+            for (int mate : reachable)
+                if (mating_visible(a, animal(mate)))
+                    sensed.push_back(mate);
+            reachable = std::move(sensed);
+            if (reachable.empty())
+                reason = "mate_not_visible";
         }
         if (reason.empty()) {
             for (int mate : reachable)

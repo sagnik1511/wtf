@@ -22,7 +22,7 @@ selects longest-lived champions for cross-episode inheritance. Recurrent PPO,
 QR-DQN and MAPPO preserve the world, bodies, rewards and reproduction settings
 of `ppo_large_predator.json`. The masked-PPO preset instead uses the maintained
 flat-world [survival calibration](calibration.md), with six predators, V7
-consent/physical inputs, three-step history, blended scent and prey escape actions.
+consent/physical inputs, history off, blended scent and prey escape actions.
 The feedforward hidden layers are `[16]` for prey and `[64, 32]` for predators.
 Recurrent PPO adds a GRU before those layers; MAPPO adds a separate critic.
 
@@ -171,7 +171,8 @@ actor, critic and optimizer. There is no shared live policy across a species and
 no shared live parameter references after reproduction; paired crossover creates an independent child. This is a project-specific MAPPO
 variant, not a reproduction of the original benchmark implementation.
 
-The actor consumes only its configured 20/32 local features. The separate critic consumes
+The actor consumes its configured local vector; 20/32 refer only to base
+V1/V2 blocks without added inputs. The separate critic consumes
 those features plus a fixed 16-feature, team-relative global summary:
 
 - Four global features: normalized time, available resource fraction, animal
@@ -237,7 +238,12 @@ survival. No training-speed benchmark is claimed for these additions.
 ## Terrain-enabled variants
 
 Set `observation_version: 2` on a complete algorithm template used by a terrain
-environment. Local networks/GRUs then use 32 features, action masks also gate
-swimming/climbing, and MAPPO uses 32 actor inputs plus its existing 16 critic-only
-context inputs. GRPO trial worlds share only read-only static map lookups. See
-[geography](geography.md); the 20-input descriptions above apply to flat version 1.
+environment. The base local V2 block has 32 features before configured extensions; action masks also gate
+swimming/climbing, and MAPPO appends its existing 16 critic-only
+context inputs to the configured actor vector. GRPO trial worlds share only read-only static map lookups. See
+[geography](geography.md); the 20-input descriptions above apply only to the flat V1 base block. Fresh
+general consequences append 48 inputs in V1–V5; V7 uses four per configured
+action. A strict legacy 20/32-input configuration must explicitly disable root
+consequence learning and consuming brain flags, removing their scope and any
+dependent auxiliary/late heads, before fresh construction. See the [explicit
+opt-out recipe](social-learning.md#fresh-defaults-and-explicit-controls).

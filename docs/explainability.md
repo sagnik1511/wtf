@@ -28,11 +28,21 @@ normal brain diagnostics are sampled: the first recorded frame of each chunk,
 the configured diagnostic interval, and forced final samples. The inspector
 puts observed inputs and action scores first, with rank-based structure detail.
 **Watch animal brain** opens a larger window with play/pause, next-frame and
-backward-step controls. Small brains show the whole structure; deeper-unit maps
+backward-step controls. For samples with valid saved late-consequence diagnostics,
+this window shows the same **How consequences change the decision** component as
+the sidebar: main-net scores, consequence markers, adjusted scores and the final
+prediction. It updates with each recorded brain sample; older or incomplete
+samples retain their prediction bars. Small brains show the whole structure; deeper-unit maps
 are available under Advanced. The view
 follows the selected animal and refreshes when a new diagnostic sample arrives;
 body and brain-sample steps are displayed separately. There is no interpolation
 between samples and no additional explanation timer or server inference.
+
+The expanded window decodes the current observation once and reuses that
+render-local view for the input summary and consequence evidence. Network
+structure validation remains independent. The decoded view is not cached across
+redraws and adds no saved data. See [viewer input
+reuse](performance.md#replay-brain-window-input-reuse).
 
 Samples describe the model's next-decision prediction at the recorded state,
 after that simulation step's learning update. They do not reconstruct the action
@@ -192,13 +202,33 @@ historical decision.
 
 ## Late-consequence explanations
 
-For supported PPO/masked-PPO late models, archived inference applies the saved
-adapter to the selected saved observation before normalizing action logits. The
-explanation includes base logits, signed residuals and final logits; local input
+For late models of every supported learner, archived inference applies the saved
+adapter to the selected saved observation. Categorical models normalize final
+logits; value models expose actual adjusted Q returns. QR-DQN shifts all quantiles
+for one action by its residual. The explanation includes base action scores,
+signed residuals and final scores; local input
 sensitivity propagates through both the physical route and the late evidence
 route. It does not substitute current live species tables. Masked outputs retain
 zero action probability/sensitivity. A nonzero residual does not establish a
 causal plan or improved behavior. See [the complete routing description](learning/consequence-pipeline.md#late-consequence-adjustment).
+
+The shared comparison shows one action per aligned **main-network raw score /
+signed consequence marker / adjusted score / final prediction** row. Policy
+logits remain raw until the final prediction applies the recorded mask and
+softmax; Q values never pass through softmax. Up/down triangles identify positive
+and negative changes; a circle identifies zero. Click or use Enter/Space on a
+marker to focus its evidence, including masked actions. Its top-action summary
+describes the highest eligible prediction, not necessarily the sampled action.
+An action selector reveals the saved local/general/context evidence behind that
+sample; masked actions stay inspectable and zero confidence is labeled unknown.
+These rates are evidence, not an attribution of the signed residual. During an
+input intervention the panel says **What-if evidence**, so edited inputs are not
+presented as untouched recorded evidence. The action focus persists during
+playback and resets when the explained target changes. The separate
+archived-versus-recorded prediction chart remains named as a different comparison.
+
+[See the themed shared-component specimen](viewer-visual-reference.md#before-adjustment-and-after-late-consequences).
+The example uses hypothetical values and adds no replay capture or neural work.
 
 ## Data access and cost
 

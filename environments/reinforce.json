@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "reinforce",
-  "description": "Independent REINFORCE agents; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Independent REINFORCE agents; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -205,7 +205,7 @@
       "baseline_decay": 0.9,
       "normalize_advantages": false,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -218,7 +218,10 @@
         "eat",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     },
     "predator_small_reinforce": {
       "network": {
@@ -235,7 +238,7 @@
       "baseline_decay": 0.9,
       "normalize_advantages": false,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -248,7 +251,10 @@
         "attack",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     }
   },
   "experiment": {
@@ -271,5 +277,12 @@
   "scent_trails": {
     "enabled": true,
     "lifetime_steps": 32
+  },
+  "consequence_learning": {
+    "enabled": true,
+    "max_contexts": 512,
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   }
 }

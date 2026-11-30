@@ -36,8 +36,8 @@ See [selection rules](recording.md#record-only-the-final-scheduled-episodes).
 Current source optionally reads logical consequence state v3, wrapping v1/v2
 context tables with fixed-size published/staged species/action totals. Legacy
 imports seed totals only from surviving rows; lost evidence cannot be recovered.
-Restoring v3 requires `persistent_action_totals: true`. Omission of this setting
-keeps legacy table exports and behavior. This logical version is separate from
+Restoring v3 requires `persistent_action_totals: true`. Captured legacy omission and explicit false keep legacy table exports and
+behavior; fresh normalization now defaults it to true. This logical version is separate from
 the experiment checkpoint envelope version and binary codec magic.
 
 PPO/masked-PPO `auxiliary_consequence` adds a versioned signature field and
@@ -49,15 +49,57 @@ configuration/state; published package 0.0.2.9 predates it. Replay frame formats
 remain compatible; optional diagnostic scalar fields may be ignored by old UI.
 See [collective learning](social-learning.md#persistent-speciesaction-totals).
 
+## Fresh general-consequence default
+
+Fresh Python construction and initial native genesis resolve missing population
+learning to enabled, persistent totals true, 512 contexts, a 16-step horizon and
+continuous publication. Missing consuming-brain flags resolve true with
+`species_action` scope. Explicit false, context/both, episode publication and
+persistent totals false are preserved. A root disabled block prevents missing
+flags from being injected; when opting out after loading an enabled preset,
+set its consuming brain flags false and remove their `consequence_scope`,
+`consequence_integration` and dependent auxiliary/late heads. Disabled template species stop collecting that
+evidence as well; other consuming species remain active.
+
+Raw validation, low-level World/layout helpers and exact checkpoint/native
+restore/import retain old off/context/nonpersistent omissions. New inputs and
+scope enter model signatures: use fresh or matching brains, with no silent
+weight padding or cross-scope substitution. Stored recordings and checkpoint
+formats remain readable; this adopts existing consequence-state formats rather
+than creating a new codec. Current native execution needs capability 11.
+
+## Fresh V7 late routing
+
+Fresh consuming V7 brains default to a private `late_consequence` adapter for all
+fourteen learners. The recorded observation still contains evidence, while the
+main actor/critic or recurrent cell receives only the physical/sensory prefix.
+Categorical objectives use adjusted logits; value objectives use adjusted Q
+scores with target adapters, and QR-DQN shifts each action's quantiles together.
+GRPO has a matching frozen reference adapter. TRPO includes adapter parameters
+in its Fisher product and KL-constrained line search.
+
+Exact old checkpoints and captured next-episode settings retain missing adapters
+as early-input networks. For an old-brain warm start in a fresh V7 setup, set
+`consequence_integration: input`, remove `late_consequence`, and match the entire
+saved signature. Switching routing does not migrate weights. Existing PPO/masked
+adapter archives keep their parameter format; new value/GRPO recovery heads add
+`target_late`/`reference_late` where required. Native lifecycle capability 11 is
+required. CUDA late-head acceleration is not implemented: mixed eligible workloads
+keep late jobs on CPU, while an all-late population rejects explicit CUDA selection.
+No path silently omits the adjustment.
+
 ## Preset sensory promotion
 
-Maintained run presets now select V7 compact observations with three-step visual
-history and blended scent. Their previous V1–V6/scent-free brain signatures do
+Maintained run presets now select V7 compact observations with history off
+(`movement_history_steps: 0`) and blended scent. Positive history remains opt-in;
+this is a preset choice, and the existing runtime omission default stays zero. Their previous V1–V6/scent-free brain signatures do
 not match the new defaults. Start fresh, load matching V7 weights, or run the
 original captured environment for older warm starts. Exact checkpoint resumes
 and existing playback use their saved configuration; no artifacts are converted.
 The minimal baseline, archived-model example and named V5/V6 controls remain
-available. See [the migration guide](configuration.md#v7-sensory-preset-defaults).
+available. Switching H>0 to H=0 removes the movement-summary block and requires
+fresh or matching weights; no weights are silently truncated. Exact saved H>0
+checkpoints and their playback remain unchanged. See [the migration guide](configuration.md#v7-sensory-preset-defaults).
 
 ## Historical sensory contracts
 
@@ -80,12 +122,45 @@ use the current viewer for the correct forward-field overlay. Older strict sourc
 or package validators reject the new configuration field. Existing recordings
 without it retain the original appearance and full visual range rules.
 
-The field changes perception, not physical movement or mating. Compatible policy
+The field changes perception; fresh mating also requires mutual current sight.
+It does not change physical movement, mating radius or consent. Compatible policy
 weights may be reused, but performance under 360° does not establish performance
 under 150°, 180° or 210°. Consequence knowledge uses an exact physical/body contract and
 rejects a mismatching visual-field setting. The 210° field includes 15° behind
 each side; older native extensions must be rebuilt because current wrappers
-require lifecycle capability 7. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
+require lifecycle capability 11. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
+
+## Mutual mating visibility
+
+Fresh reproduction defaults to `require_mutual_visibility: true`: both parents
+must see each other under their own current visual settings. Dedicated mate
+cues, existing approach feedback, physical reproduction masks and final births
+use this gate, independently of general target top-k slots. Reachable candidates
+outside mutual sight can produce `mate_not_visible`.
+
+Explicit false and captured legacy absence retain prior LOS birth/mask rules
+and one-way visual mate cues. Fresh config loading resolves the new default;
+exact checkpoint restore/native import preserve captured rules. Observation
+widths, policy signatures and artifact formats are unchanged. Current native
+wrappers require lifecycle capability 11; rebuild stale extensions rather than
+executing the old mating rules. See [the full rule](lifecycle.md#mutual-visual-access).
+
+## Optional consent-priority and aligned progress
+
+`mate_observation: "consenting"` ranks personally ready visible mates by observed
+active intent, distance and ID. `mate_progress_mode: "aligned"` optionally adds
+heading cost and stationary voluntary-turn credit to bounded approach feedback.
+Fresh defaults/common presets remain `eligible` targeting and `distance` progress;
+explicit nearest/zero controls remain available. Captured mode omission means
+original distance behavior, including exact restore/native import.
+
+Existing observation slots, signatures and model dimensions do not change. The
+private checkpoint-only ledger still holds target ID, best cost and spent credit;
+no per-frame ledger or new artifact format is introduced. There is no per-cycle
+renewal or invented consent. Aligned credit is skipped for any step with forced
+actor displacement, contest movement or drift, even after a successful walk;
+this interruption guard does not change legacy distance semantics. Current native execution requires capability 11 to
+avoid stale targeting/reward implementations. See [the formula and limits](lifecycle.md#learning-to-seek-a-ready-mate).
 
 ## Python runtime
 
@@ -307,4 +382,4 @@ Old playbacks remain readable, including `pursuit_progress` events and reward
 reconstruction. Brain shapes are unchanged by this removal; normal signatures
 still determine whether saved weights can initialize a new experiment. Auxiliary
 consequence heads, late adapters, lifetime mating credit, radius and consent are
-unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 7.
+unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 11.

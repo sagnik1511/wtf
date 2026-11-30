@@ -237,6 +237,7 @@ class NativeWorldFeatureTests(unittest.TestCase):
                 mother, father = world.animals.values()
                 mother.x, mother.y, mother.sex = 3, 3, "female"
                 father.x, father.y, father.sex = 4, 3, "male"
+                mother.heading, father.heading = 1, 3
                 result = self.step_equal(
                     world, {mother.id: "reproduce", father.id: "reproduce"}
                 )

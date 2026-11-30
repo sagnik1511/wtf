@@ -209,5 +209,8 @@
     "encoding": "binary",
     "compression": "xz",
     "compression_level": 6
+  },
+  "consequence_learning": {
+    "enabled": false
   }
 }

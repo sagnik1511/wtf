@@ -273,6 +273,27 @@ def validate(c):
             if b.get("observation_version", 1) != 7:
                 fail(p + ".observation_actions", "requires observation_version 7")
             b = {key: value for key, value in b.items() if key != "observation_actions"}
+        if "consequence_integration" in b:
+            integration = b["consequence_integration"]
+            if integration not in ("input", "late"):
+                fail(p + ".consequence_integration", "must be input or late")
+            if b.get("observation_version") != 7 or not b.get(
+                "consequence_observation"
+            ):
+                fail(
+                    p + ".consequence_integration",
+                    "requires V7 consequence observations",
+                )
+            if (integration == "late") != ("late_consequence" in b):
+                fail(
+                    p + ".consequence_integration",
+                    "late routing requires late_consequence; input routing forbids it",
+                )
+            b = {
+                key: value
+                for key, value in b.items()
+                if key != "consequence_integration"
+            }
         if "late_consequence" in b:
             obj(b["late_consequence"], p + ".late_consequence", (), ("max_adjustment",))
             num(
@@ -281,14 +302,12 @@ def validate(c):
                 0.001,
                 10,
             )
-            if (
-                b.get("observation_version") != 7
-                or b["type"] not in ("ppo", "maskable_ppo")
-                or not b.get("consequence_observation")
+            if b.get("observation_version") != 7 or not b.get(
+                "consequence_observation"
             ):
                 fail(
                     p + ".late_consequence",
-                    "requires V7 PPO/masked PPO with consequence observations",
+                    "requires V7 with consequence observations",
                 )
             b = {key: value for key, value in b.items() if key != "late_consequence"}
         if b.get("observation_version", 1) == 6 or "soft_categories" in b:
@@ -1161,7 +1180,9 @@ def validate(c):
                     "intent_persistence",
                     "youth_drive",
                     "mate_observation",
+                    "require_mutual_visibility",
                     "mate_progress_reward",
+                    "mate_progress_mode",
                 ),
             )
             if type(r["enabled"]) is not bool:
@@ -1172,6 +1193,8 @@ def validate(c):
                 0,
                 s["body"]["max_health"],
             )
+            if type(r.get("require_mutual_visibility", False)) is not bool:
+                fail(rp + ".require_mutual_visibility", "must be boolean")
             num(r.get("mate_radius", 2), rp + ".mate_radius", 1, 10, True)
             num(r.get("intent_steps", 1), rp + ".intent_steps", 1, 128, True)
             if r.get("intent_persistence", "rest_only") not in (
@@ -1179,8 +1202,16 @@ def validate(c):
                 "safe_movement",
             ):
                 fail(rp + ".intent_persistence", "must be rest_only or safe_movement")
-            if r.get("mate_observation", "nearest") not in ("nearest", "eligible"):
-                fail(rp + ".mate_observation", "must be nearest or eligible")
+            if r.get("mate_observation", "nearest") not in (
+                "nearest",
+                "eligible",
+                "consenting",
+            ):
+                fail(
+                    rp + ".mate_observation", "must be nearest, eligible or consenting"
+                )
+            if r.get("mate_progress_mode", "distance") not in ("distance", "aligned"):
+                fail(rp + ".mate_progress_mode", "must be distance or aligned")
             num(r.get("mate_progress_reward", 0), rp + ".mate_progress_reward", 0, 10)
             if "youth_drive" in r:
                 youth = r["youth_drive"]
@@ -1410,9 +1441,11 @@ def fresh_config(config):
     from wtf.experiment.lineage import selection_defaults
     from wtf.simulation.competition import competition_defaults
     from wtf.simulation.vision import vision_defaults
+    from wtf.simulation.social import consequence_defaults
 
     result = copy.deepcopy(config)
     competition_defaults(result)
+    consequence_defaults(result)
     validate(result)
     vision_defaults(result)
     lifecycle_defaults(result)

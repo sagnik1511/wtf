@@ -41,7 +41,8 @@ Here k is `observation_top_k`, A is the ordered action count, O is the number of
 configured actions among attack/eat/swim, and C is the scent-channel count.
 Opportunity fields retain attack/eat/swim order after filtering; consequence
 rows instead follow `observation_actions`. Blended scent has C=1.
-Scope `context` or `species_action` adds one consequence
+Fresh missing scope resolves to `species_action`; explicit context/both and
+captured legacy scope retain their contracts. Scope `context` or `species_action` adds one consequence
 block; `both` adds general first, then context.
 
 For enabled visual history H>0, the numerical width is:
@@ -56,10 +57,11 @@ A larger window still increases the internal history and computation.
 
 ## Worked offsets: the ordinary PPO preset
 
-The current flat `ppo` preset has no local/shared consequence inputs or optional
-outcome heads. Its prey have k=3 and ten actions, including eat but not attack
+The current flat `ppo` preset includes general species/action consequences with
+persistent totals and continuous publication, but no local witnesses or auxiliary
+prediction head. General evidence uses the default late branch. Its prey have k=3 and ten actions, including eat but not attack
 or swim. Its predators have k=10 and seven actions, including attack but not eat
-or swim. Both have H=3 and one blended scent channel.
+or swim. Both have H=0 (no movement-history block) and one blended scent channel.
 
 | Block | Prey offsets `[start, end)` | Predator offsets `[start, end)` |
 | --- | --- | --- |
@@ -68,19 +70,29 @@ or swim. Both have H=3 and one blended scent channel.
 | Terrain | `[35, 47)` | `[98, 110)` |
 | Mating/consent | `[47, 59)` | `[110, 122)` |
 | Opportunity | `[59, 60)` | `[122, 123)` |
-| Movement summaries | `[60, 102)` | `[123, 263)` |
-| Blended scent | `[102, 106)` | `[263, 267)` |
-| Total | **106** | **267** |
+| Movement summaries | Disabled | Disabled |
+| Blended scent | `[60, 64)` | `[123, 127)` |
+| General consequences | `[64, 104)` | `[127, 155)` |
+| Recorded total | **104** | **155** |
+| Main-network physical trunk | **64** | **127** |
+
+For the current `seaside` setup, the extra swim opportunity and action make the
+recorded totals **109 prey / 160 predator**, with physical trunks **65 / 128**.
+The remaining 44/32 values are saved general consequence evidence for the late
+branch, not additional inputs to those main trunks.
 
 Adding features can increase inputs over an older V1/V4 preset even though V7
-is compact relative to the richer representation. Do not compare 106 with an
+is compact relative to the richer representation. Do not compare 104 with an
 old 20-input model and infer smaller training/storage costs.
 
 The separate `seaside_150_v7` reference includes swim, local witnesses, both
 consequence scopes, auxiliary prediction and late placement. Its **recorded**
-widths are 219 prey / 356 predator, while its physical trunks consume only
-107 / 268. [Late routing](consequence-pipeline.md#late-consequence-adjustment)
-explains why recorded inputs and trunk width can differ.
+widths are 177 prey / 216 predator, while its physical trunks consume only
+65 / 128. The controlled late-policy figure explicitly opts into H=3, where
+the earlier 219/356 recorded and 107/268 trunk widths remain valid examples. [Late routing](consequence-pipeline.md#late-consequence-adjustment)
+explains why recorded inputs and trunk width differ in fresh V7 consumers. The
+whole vector still reaches the controller and replay; its evidence tail bypasses
+the main network and enters the private output adjustment.
 
 ## Reading a target slot
 

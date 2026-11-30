@@ -17,7 +17,7 @@ One step advances simulation time; viewer playback speed does not change it.
 | Elevation | Climb limits gate motion; successful uphill motion costs additional energy | Species locomotion and elevation map |
 | Sight | Range, heading-relative field of view, wall occlusion and optional directional water credit; elevation does not occlude sight | Body vision, water bonus and [observation slots](observations.md) |
 | Food and health | Food/kill gains replenish energy up to capacity; starvation, attacks, drowning and per-species aging damage health | Resources, body and [cost/reward accounting](rewards.md) |
-| Reproduction | Mutual consent plus proximal physical eligibility; both parents pay energy | [Consent windows and failure reasons](mating-intent.md) |
+| Reproduction | Mutual consent and fresh mutual sight plus proximal physical eligibility; both parents pay energy | [Consent windows and failure reasons](mating-intent.md) |
 | Day and night | Optional sunlight changes species-specific sight and energy costs | [Day–night configuration](day-night.md) |
 
 Parameters belong to each environment and species. Numerical examples below
@@ -272,6 +272,10 @@ See [species customization](species.md) and the
 ## Mutual, proximal reproduction
 
 ![Successful mutual reproduction, missing consent and an out-of-range pair](assets/physics/reproduction.svg)
+
+These controlled panels isolate consent and radius. Fresh births also require
+each parent to see the other under its own current visual settings; see
+[mutual visual access](lifecycle.md#mutual-visual-access).
 
 All panels use mature, healthy, sufficiently energized opposite-sex prey. Both
 must consent to `reproduce`, within radius **2** in these illustrated cases, with line of sight,

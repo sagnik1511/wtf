@@ -82,7 +82,8 @@ FLOWS = {
         """flowchart TB
   consent["Both explicitly consent: age-scaled window; rest, safe movement and turns preserve it"] --> pair["Same exact species; opposite sex"]
   pair --> ready["Each parent: mature, healthy, sufficient energy and cooldown complete"]
-  ready --> near["Within proximal radius and allowed dry route"]
+  ready --> sight["Mutual current sight: each own range, heading field, water credit and wall ray; independent of target top-k"]
+  sight --> near["Within proximal radius and allowed dry route"]
   near --> space["Population capacity and free birth cell"]
   space --> birth["Birth body: configured health/energy; charge parent reproduction costs"]
   birth --> child["After parent learning: mix or select parent weights; optional rare child mutation"]
@@ -97,17 +98,17 @@ FLOWS = {
         """flowchart TB
   subgraph sensed["Personally available information; no omniscient hidden routes"]
     visible["Visible targets: range, angle, walls, nearest k"] --> vector["Ordered V7 vector: state, targets, terrain, mating, optional sensory summaries"]
-    memory["Own bounded visual sightings"] --> vector
+    memory["Optional history: own bounded visual sightings"] --> vector
     scent["Reachable anonymous ground patches"] --> vector
   end
-  evidence["Saved local witnesses and published species consequence rows"] -->|Input mode| vector
+  evidence["Optional local witnesses and published consequences: fresh general default"] -->|Explicit input mode| vector
   subgraph private["One private controller"]
     vector --> model["Own learner: policy or Q network"]
-    model --> scores["Action scores; optional late PPO residual"]
-    adapter["Optional private late adapter; PPO or masked PPO only"] --> scores
+    model --> scores["Final action logits or Q scores"]
+    adapter["Private late adapter; fresh V7 default across 14 learners"] --> scores
     scores --> choose["Choose action; physical masks only where configured"]
   end
-  evidence -->|Late mode| adapter
+  evidence -->|Default V7 late mode| adapter
   choose --> outcome["World resolves action: physics, eligibility, own reward and visible outcomes"]
   outcome --> ownlearn["Own learner updates from own experience"]
   outcome --> tables["Completed outcome windows update species counts under publication schedule"]
@@ -144,31 +145,31 @@ FLOWS = {
   staged --> boundary["Before next training episode: publish staged context and general totals together"]
   boundary --> published
   published --> saved["Snapshot evidence in each animal's observation and rollout"]
-  saved --> learn["Input mode or supported PPO heads; private updates use saved evidence"]
+  saved --> learn["Default late routing or explicit input mode; private updates use saved evidence"]
   action --> unfinished["Living animal at time limit: incomplete windows discarded on new world"]
 """,
     ),
     "v7-late-consequence": (
-        "Compact V7 evidence reaches a private policy after the physical forward pass",
+        "V7 keeps physical inputs and saved consequence evidence on separate private prediction routes",
         "docs/observations.md",
         "opt-in-late-consequence-policy",
         """flowchart TB
-  world["Current sensed state and personally observed history"] --> physical["Compact physical vector: numeric state, motion summaries, four-value scent"]
-  physical --> network["Own actor/critic forward pass; evidence excluded from trunk"]
-  network --> base["Base action logits and physical-state value"]
-  tables["Published species knowledge plus local witnesses"] --> evidence["Local, general and context evidence saved with this observation"]
-  evidence --> adapter["Own learned adapter: confidence-weighted rates and own hunger, health, readiness"]
-  physical --> adapter
-  adapter --> residual["Bounded residual per action; zero when evidence is unknown"]
-  base --> final["Add residual to action logits; existing mask only for masked PPO"]
+  world["Current sensed state; optional personal history"] --> physical["Physical/sensory prefix: state, targets, terrain, mates and scent"]
+  physical --> network["Own main network; evidence excluded from physical trunk"]
+  network --> base["Base action logits or Q scores; physical critics remain separate"]
+  knowledge["Published exact-species knowledge; optional local witnesses"] --> evidence["Complete observation also stores evidence tail; replay keeps both blocks"]
+  evidence --> adapter["Own learned adapter: confidence-weighted outcome rates and own needs"]
+  physical -->|Hunger, health deficit, readiness| adapter
+  adapter --> residual["Bounded residual per action; unknown evidence is neutral"]
+  base --> final["Final action score = base + residual"]
   residual --> final
-  final --> sample["Final probabilities: sample action and save its log probability"]
-  sample --> rollout["Own rollout: fixed evidence; prepare FP64 features once per update"]
-  rollout --> objective["Optional fused CPU minibatch: same final-policy loss and both gradients"]
-  objective --> gate{"Minibatch passes KL gate?"}
-  gate -->|No| skip["Skip actor, adapter and auxiliary updates"]
-  gate -->|Yes| commit["Commit own actor, adapter and optional auxiliary Adam updates"]
-  commit --> stored["Own champion weights; checkpoint also stores optimizers and RNG"]
+  final --> categorical["Categorical learners: final probabilities; masked PPO masks last"]
+  final --> q["Value learners: adjusted Q; QR shifts every quantile of an action"]
+  categorical --> samples["Private rollout/replay keeps the original evidence snapshot"]
+  q --> samples
+  samples --> objective["Train the final prediction: actor loss, TD/quantile loss or trust-region objective"]
+  objective --> ownership["Private adapter and optimizer; Q target copies; frozen GRPO reference; TRPO constrained parameters"]
+  ownership --> stored["Champion stores private weights; recovery also stores training state and RNG"]
 """,
     ),
     "v6-coefficient-reuse": (
@@ -275,8 +276,8 @@ FLOWS = {
   area["Species sight radius and water extension"] --> visible["Filter by range, field of view and wall visibility"]
   visible --> slots["Nearest k in each category; relative coordinates and explicit presence"]
   slots --> vector["Pack the selected version; fixed width for its complete contract"]
-  extras["Own state, terrain, mating; optional memory, scent and consequence evidence"] --> vector
-  vector --> sizes["Example V7 PPO: prey k=3 has 106 inputs; predator k=10 has 267; H=3 and blended scent"]
+  extras["Own state, terrain, mating; configured memory/scent and consequence evidence"] --> vector
+  vector --> sizes["Current V7 PPO: prey k=3 has 104 inputs; predator k=10 has 155; H=0, blended scent and general consequences"]
   sizes --> brain["One private animal brain"]
   brain --> action["Choose this animal's next action"]
 """,

@@ -30,7 +30,7 @@ Each JSON file is a complete experiment definition:
 `champion_lineage.json` requires archived compatible Q models; the other presets start fresh unless you add `initial_brain`.
 
 The common `maskable_ppo.json` contains the supported flat-world survival profile:
-version-7 compact inputs, three-step visual history, blended scent, prey escape actions, predator/prey top-k 10/3, predator
+version-7 compact inputs, optional visual history (off in maintained presets), blended scent, prey escape actions, predator/prey top-k 10/3, predator
 radius 3 and 60 energy per kill. See [current calibration](calibration.md) for its
 scope and unresolved tradeoffs. Other algorithm and terrain presets retain their
 own contracts. Superseded exploratory JSONs stay local instead of expanding the
@@ -82,9 +82,13 @@ New runs from the maintained algorithm and terrain presets opt into:
 
 ```json
 "observation_version": 7,
-"movement_history_steps": 3,
+"movement_history_steps": 0,
 "scent_observation": { "mode": "blended", "radius": 2 }
 ```
+
+Movement history is opt-in: set a positive `movement_history_steps` on a copied
+template and use fresh or matching brains. Saved runs retain their captured
+history setting.
 
 The environment also enables `scent_trails`, retaining an existing lifetime or
 using 32 steps for a newly enabled field. Each V7 brain template has an explicit
@@ -92,13 +96,16 @@ using 32 steps for a newly enabled field. Each V7 brain template has an explicit
 Templates formerly shared by species with different action lists have separate
 configuration entries; algorithms, architectures and private learning remain
 unchanged. Geography, bodies, populations, rewards, mating gates, vision settings,
-recording choices and existing consequence/auxiliary settings are preserved.
-No social, auxiliary or late-adapter objective is enabled solely by selecting V7.
+recording choices and explicit consequence/auxiliary settings are preserved.
+Selecting V7 itself does not enable a social/auxiliary/late objective. A separate
+fresh-config rule enables missing general consequence inputs and persistent
+species/action totals; explicit opt-outs/scopes/publication are preserved.
 The separate `seaside_150_v7` reference retains its previously enabled heads.
 
 The minimal `baseline`, archived-weight `champion_lineage` example and explicit
-`seaside_150_v5`/`seaside_150_v6` controls are unchanged. Local experiment JSONs are
-not rewritten. All earlier observation versions remain available in custom JSONs.
+`seaside_150_v5`/`seaside_150_v6` controls keep their observation versions. The
+general-consequence default is separate: maintained presets carry explicit
+controls while selected active local configurations may be updated deliberately. All earlier observation versions remain available in custom JSONs.
 V7 is compact relative to richer representations; adding history and scent can
 still make a model larger than its old V1/V2 counterpart.
 
@@ -201,22 +208,25 @@ environment does not retune an already saved checkpoint or recording.
 
 Current source `environments/ppo.json` uses ordinary, unmasked PPO on a 32×24
 flat world with 64 prey and six predators. Prey have 40 health, escape actions,
-version-7 compact inputs, three-step history, blended scent, top-k 3 and a `[16]` network. Predators use top-k 10
+version-7 compact inputs, no movement-history block, blended scent, top-k 3 and a `[16]` network. Predators use top-k 10
 and a `[64, 32]` network, with attack damage 40, attack cost 0.25 and 80 energy
 per kill. Predator breeding requires 30 energy and spends 10 per parent.
 Both species use failed-action reward −0.01, offspring reward +3 and PPO entropy
 coefficient 0.03. These settings support feeding and reproduction from fresh
 brains without action masking.
 
-Both keep five-step base mating intent with youth-scaled duration, rare birth mutation and lifespan champion
-selection. Proximal mating radii remain prey 2 and predator 3. This is a starter
+Both keep five-step base mating intent with youth-scaled duration, rare birth
+mutation and self-sufficient lineage champion selection. Proximal mating radii remain prey 2 and predator 3. This is a starter
 for finite-horizon survival and reproduction, with limited matched-seed checks;
 it does not guarantee stable populations. See the
 [calibration scope](calibration.md#ordinary-ppo-adaptation).
 
 Templates are `brains.prey_ppo` and `brains.predator_ppo`. Their inputs/actions
-are 106/9 and 267/6 respectively. Richer inputs and the deeper predator network increase per-animal compute/model
-cost; fewer predators do not establish a total runtime or memory improvement.
+are 104/10 and 155/7 respectively, including general consequences and H=0.
+These are complete recorded observation widths; the default late route sends
+only 64/127 physical values through the corresponding main networks and uses
+the evidence tails in private output adapters. Richer observations and the deeper
+predator network affect per-animal compute/model cost; fewer predators do not establish a total runtime or memory improvement.
 Legacy stock 20-input PPO weights are incompatible;
 start fresh or provide matching signatures. Existing exact resumes retain their
 old configurations, and old playback remains unchanged.
@@ -291,11 +301,19 @@ not a percentage). Both parents must be alive after combat/starvation, the same
 species and opposite sexes, and meet their own age, energy and cooldown gates.
 Each must afford `energy_cost` with energy left over. They must be within
 `mate_radius` Euclidean grid cells (integer 1–10; fresh defaults: resource eaters 2,
-hunters 3), with an unobstructed line of sight. Both must consent through
+hunters 3). Fresh runs resolve `require_mutual_visibility: true`: both must see
+each other using their own current range, heading-relative field, water credit
+and wall ray, independently of general target top-k slots. Explicit false or
+captured legacy omission retains the prior LOS birth gate. Both must consent through
 `reproduce`. Fresh defaults use `intent_steps: 5`, safe movement/turning
 persistence and a species-owned youth schedule. Captured legacy configurations
 retain their original consent rules. See [lifecycle configuration](lifecycle.md). Proximity alone never triggers a birth. See [mating intent](mating-intent.md)
 for persistence, cancellation and failure reasons. Include `reproduce` in each species’ `allowed_actions`.
+Optional `mate_observation: "consenting"` prioritizes ready mates with observed
+active intent; optional `mate_progress_mode: "aligned"` credits own dry walking
+or stationary turning that improves distance-plus-heading cost. Defaults remain
+`eligible` and `distance`, with the same lifetime budget and physical birth gates.
+See [the exact targeting/reward contract](lifecycle.md#learning-to-seek-a-ready-mate).
 There is no neural-weight similarity gate. See [learning feedback](rewards.md)
 for configurable successful-birth rewards and failed-attempt penalties.
 
@@ -455,12 +473,17 @@ existing `dqn.json` preset retains its legacy `q_network` implementation.
 
 ## Consequence knowledge scope
 
-With consequence observations enabled, brain templates may set
+Fresh runs enable missing consequence observations with general-only scope.
+Brain templates may explicitly set
 `"consequence_scope": "species_action"` to receive published action outcomes
 across their species' retained contexts, regardless of current state or action
-mask. The network combines this knowledge with its ordinary state inputs; no
-hand-written behavioral modes are added. The legacy default is `"context"`.
+mask. Fresh V7 sends this evidence through a private learned output adjustment;
+`consequence_integration: input` with no `late_consequence` preserves ordinary
+network inputs. Other observation versions retain their input route. No
+hand-written behavioral mode is added. Captured legacy omission retains `"context"`; raw validation/layout helpers
+retain the old fallback. Fresh normalization fills `"species_action"`.
 Set `"consequence_scope": "both"` for separate general and context vectors
-(96 inputs, general first), allowing the NN to learn their relevance. Single-source
-modes retain 48 inputs. Non-default scopes have explicit distinct signatures.
+(general first), allowing the NN to learn their relevance. V7 single-source
+blocks use `4A` inputs for A configured actions and both uses `8A`; V1–V5
+numeric blocks use 48/96 and V6 expands soft memberships. Non-default scopes have explicit distinct signatures.
 See [scope, timing and compatibility](social-learning.md#state-independent-knowledge-and-learned-relevance).

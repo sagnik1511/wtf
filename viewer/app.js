@@ -1071,7 +1071,10 @@ function drawInspector() {
     inspectorSections.raw = features.open;
   };
   features.append(
-    text('summary', `Raw observation inputs (${b.features?.length ?? 0})`),
+    text(
+      'summary',
+      `Recorded observation vector (${b.features?.length ?? 0} values)`,
+    ),
   );
   features.append(
     text(

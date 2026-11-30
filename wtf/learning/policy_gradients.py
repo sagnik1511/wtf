@@ -6,9 +6,15 @@ import random
 from typing import NamedTuple
 from wtf.learning.activation_diagnostics import activation_sample
 from wtf.native.numeric import packed, plain, precision_of, restore_numeric
-from wtf.learning.brain import observation_inputs
+from wtf.learning.late_consequence import LateConsequence, policy_input_width
 from wtf.learning.optimization import AdamOptimizer
-from wtf.learning.ppo import MLP, PPOBrain, advantages_and_returns, policy_distribution
+from wtf.learning.ppo import (
+    MLP,
+    PhysicalMLP,
+    PPOBrain,
+    advantages_and_returns,
+    policy_distribution,
+)
 
 
 def actor_loss_gradient(
@@ -95,19 +101,26 @@ class A2CBrain(PPOBrain):
         if c["normalize_advantages"]:
             advantages = normalized(advantages, inplace=True)
         gradients = self.network.zeros()
+        late_gradients = self.late.network.zeros() if hasattr(self, "late") else None
         totals = {"policy_loss": 0.0, "value_loss": 0.0, "entropy": 0.0}
         for step, advantage, target in zip(self.rollout, advantages, targets):
             outputs, activations = self.network.forward(step.observation)
+            if late_gradients is not None:
+                outputs = self.late.adjusted(outputs, step.observation)
             _, derivative, metrics = actor_loss_gradient(
                 outputs[:-1], step.action, advantage, c["entropy_coefficient"]
             )
             error = outputs[-1] - target
             derivative.append(c["value_coefficient"] * error)
             self.network.accumulate_gradient(activations, derivative, gradients)
+            if late_gradients is not None:
+                self.late.accumulate(step.observation, derivative, late_gradients)
             totals["policy_loss"] += metrics["policy_loss"]
             totals["entropy"] += metrics["entropy"]
             totals["value_loss"] += 0.5 * error * error
         self._adam_step(gradients, len(self.rollout))
+        if late_gradients is not None:
+            self.late.apply(late_gradients, len(self.rollout))
         self.last_metrics = {
             key: value / len(self.rollout) for key, value in totals.items()
         }
@@ -141,12 +154,13 @@ class ActorBrain(AdamOptimizer):
     def __init__(self, config, actions, base_seed, individual_seed):
         self.config, self.actions = copy.deepcopy(config), list(actions)
         self.action_indices = {name: i for i, name in enumerate(actions)}
-        self.network = MLP(
+        network_type = PhysicalMLP if "late_consequence" in config else MLP
+        self.network = network_type(
             config["network"]["hidden_layers"],
             len(actions),
             base_seed,
             value_head=False,
-            inputs=observation_inputs(config),
+            inputs=policy_input_width(config),
         )
         self.rng = random.Random(individual_seed)
         self.training_rng = random.Random(individual_seed ^ 0x5F3759DF)
@@ -157,10 +171,20 @@ class ActorBrain(AdamOptimizer):
         self.steps = self.updates = self.rollout_updates = 0
         self.baseline = 0.0
         self.last_metrics = {}
+        if "late_consequence" in config:
+            self.late = LateConsequence(config, actions)
+
+    def _logits(self, outputs, observation):
+        """Apply the same final-score function for sampling and every actor loss."""
+        return (
+            self.late.scores(outputs, observation) if hasattr(self, "late") else outputs
+        )
 
     def action_probabilities(self, observation):
         """Return the categorical action probabilities for an observation."""
-        return policy_distribution(self.network.predict(observation))[0]
+        return policy_distribution(
+            self._logits(self.network.predict(observation), observation)
+        )[0]
 
     def choose(self, observation, explore=True, random_baseline=False):
         """Choose an action using this animal's private policy and exploration state."""
@@ -170,7 +194,7 @@ class ActorBrain(AdamOptimizer):
         return self._choose_outputs(observation, logits, explore)
 
     def _choose_outputs(self, observation, logits, explore):
-        probabilities, logs = policy_distribution(logits)
+        probabilities, logs = policy_distribution(self._logits(logits, observation))
         if not explore:
             return self.actions[
                 max(range(len(probabilities)), key=probabilities.__getitem__)
@@ -190,7 +214,14 @@ class ActorBrain(AdamOptimizer):
             outputs, layers = self.network.forward(observation)
         else:
             outputs = self.network.predict(observation)
-        probabilities, logs = policy_distribution(outputs)
+        late_info = (
+            self.late.diagnostic(outputs, observation)
+            if hasattr(self, "late")
+            else None
+        )
+        probabilities, logs = policy_distribution(
+            late_info["final_logits"] if late_info is not None else outputs
+        )
         info = {
             "algorithm": self.algorithm,
             "features": observation,
@@ -202,6 +233,8 @@ class ActorBrain(AdamOptimizer):
             "buffer_size": len(self.trajectory),
             "training_metrics": copy.deepcopy(self.last_metrics),
         }
+        if late_info is not None:
+            info["late_consequence"] = late_info
         if self.algorithm == "reinforce":
             info["return_baseline"] = self.baseline
         else:
@@ -231,6 +264,10 @@ class ActorBrain(AdamOptimizer):
             "rng_state": self.rng.getstate(),
             "training_rng_state": self.training_rng.getstate(),
         }
+        if hasattr(self, "late"):
+            state["late"] = self.late.checkpoint()
+        if hasattr(self, "reference_late"):
+            state["reference_late"] = self.reference_late.checkpoint()
         if self.algorithm == "grpo":
             state.update(
                 reference_network=self.reference_network.checkpoint(),
@@ -303,7 +340,9 @@ class ReinforceBrain(ActorBrain):
             old_logp = self.pending[2]
         else:
             old_logp = policy_distribution(
-                self.network.predict(experience.observation)
+                self._logits(
+                    self.network.predict(experience.observation), experience.observation
+                )
             )[1][action]
         self.pending = None
         self.trajectory.append(
@@ -338,18 +377,26 @@ class ReinforceBrain(ActorBrain):
         if c["normalize_advantages"]:
             advantages = normalized(advantages, inplace=True)
         gradients = self.network.zeros()
+        late_gradients = self.late.network.zeros() if hasattr(self, "late") else None
         totals = {"policy_loss": 0.0, "entropy": 0.0}
         for step, advantage in zip(self.trajectory, advantages):
             logits, activations = self.network.forward(step.observation)
             _, derivative, info = actor_loss_gradient(
-                logits, step.action, advantage, c["entropy_coefficient"]
+                self._logits(logits, step.observation),
+                step.action,
+                advantage,
+                c["entropy_coefficient"],
             )
             self.network.accumulate_gradient(activations, derivative, gradients)
+            if late_gradients is not None:
+                self.late.accumulate(step.observation, derivative, late_gradients)
             for key in totals:
                 totals[key] += info[key]
         count = len(self.trajectory)
         # Episodic REINFORCE uses the summed discounted policy gradient.
         self._adam_step(gradients, 1)
+        if late_gradients is not None:
+            self.late.apply(late_gradients, 1)
         self.baseline = (
             c["baseline_decay"] * self.baseline
             + (1.0 - c["baseline_decay"]) * mean_return
@@ -363,19 +410,25 @@ class ReinforceBrain(ActorBrain):
 class GRPOBrain(ActorBrain):
     """Experimental GRPO for finite simulator branches, not unrelated agents."""
 
+    # The fixed reference adapter belongs with its policy and private trial RNG.
+    # pylint: disable=too-many-instance-attributes
+
     algorithm = "grpo"
 
     def __init__(self, config, actions, base_seed, individual_seed):
         super().__init__(config, actions, base_seed, individual_seed)
-        self.reference_network = MLP(
+        network_type = PhysicalMLP if "late_consequence" in config else MLP
+        self.reference_network = network_type(
             config["network"]["hidden_layers"],
             len(actions),
             base_seed,
             value_head=False,
-            inputs=observation_inputs(config),
+            inputs=policy_input_width(config),
         )
         self.group_rng = random.Random(individual_seed ^ 0x0BADC0DE)
         self.last_group_step = 0
+        if hasattr(self, "late"):
+            self.reference_late = copy.deepcopy(self.late)
 
     @property
     def needs_group(self):
@@ -444,6 +497,9 @@ class GRPOBrain(ActorBrain):
                     gradients = self.network.zeros()
                 else:
                     self.network.clear_gradients(gradients)
+                late_gradients = (
+                    self.late.network.zeros() if hasattr(self, "late") else None
+                )
                 approximate_kl = 0.0
                 for index in batch:
                     step, advantage, weight = samples[index]
@@ -453,8 +509,12 @@ class GRPOBrain(ActorBrain):
                         if c["kl_coefficient"]
                         else None
                     )
+                    if reference is not None and hasattr(self, "reference_late"):
+                        reference = self.reference_late.scores(
+                            reference, step.observation
+                        )
                     _, derivative, info = actor_loss_gradient(
-                        logits,
+                        self._logits(logits, step.observation),
                         step.action,
                         advantage,
                         c["entropy_coefficient"],
@@ -463,12 +523,15 @@ class GRPOBrain(ActorBrain):
                         reference_logits=reference,
                         kl_coefficient=c["kl_coefficient"],
                     )
-                    self.network.accumulate_gradient(
-                        activations, [value * weight for value in derivative], gradients
-                    )
+                    weighted = [value * weight for value in derivative]
+                    self.network.accumulate_gradient(activations, weighted, gradients)
+                    if late_gradients is not None:
+                        self.late.accumulate(step.observation, weighted, late_gradients)
                     approximate_kl += info["approximate_kl"]
                 target_kl = c.get("target_kl", 0.03)
                 if target_kl and approximate_kl / len(batch) > target_kl:
                     self.last_metrics["early_stopped"] = True
                     return
                 self._adam_step(gradients, len(batch))
+                if late_gradients is not None:
+                    self.late.apply(late_gradients, len(batch))

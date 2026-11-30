@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "seaside_150",
-  "description": "Seaside PPO with 150-degree forward vision, visible social outcomes, persistent species/action totals, both consequence scopes and independent auxiliary heads; consequence evidence published between episodes; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Seaside PPO with 150-degree forward vision, visible social outcomes, persistent species/action totals, both consequence scopes and independent auxiliary heads; consequence evidence published between episodes; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -243,7 +243,7 @@
       "auxiliary_consequence": {
         "coefficient": 0.1
       },
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -260,7 +260,8 @@
         "reproduce",
         "swim",
         "challenge"
-      ]
+      ],
+      "late_consequence": {}
     },
     "predator_ppo": {
       "type": "ppo",
@@ -292,7 +293,7 @@
       "auxiliary_consequence": {
         "coefficient": 0.1
       },
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -306,7 +307,8 @@
         "reproduce",
         "swim",
         "challenge"
-      ]
+      ],
+      "late_consequence": {}
     }
   },
   "experiment": {

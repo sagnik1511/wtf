@@ -44,7 +44,9 @@ def other_action(
     if kind in ("recurrent_ppo", "lstm_ppo"):
         hidden = memories[animal_id]
         outputs, memories[animal_id] = brain.network.step(observation, hidden)
-        return brain.actions[sample_index(policy_distribution(outputs[:-1])[0], rng)]
+        return brain.actions[
+            sample_index(brain.distribution(outputs, observation)[0], rng)
+        ]
     if kind == "maskable_ppo":
         from wtf.learning.contextual_ppo import action_mask
 
@@ -70,8 +72,13 @@ def other_action(
         return brain.actions[max(range(len(values)), key=values.__getitem__)]
     if outputs is None:
         probabilities = brain.action_probabilities(observation)
-    elif kind in ("ppo", "a2c"):
-        probabilities = brain.distribution(outputs, observation)[0]
+    elif kind in ("ppo", "a2c", "mappo"):
+        values = outputs + [0.0] if kind == "mappo" else outputs
+        probabilities = brain.distribution(values, observation)[0]
+    elif kind in ("reinforce", "grpo"):
+        # Frozen trials reuse the owner's final-score hook without mutating choose state.
+        # pylint: disable-next=protected-access
+        probabilities = policy_distribution(brain._logits(outputs, observation))[0]
     else:
         probabilities = policy_distribution(outputs)[0]
     return brain.actions[sample_index(probabilities, rng)]
@@ -157,8 +164,9 @@ def collect_group(world, brains, focal_id, *, reuse_world=True):
             observation = observations[focal_id]
             predictions = predict_policies(policies, observations, prediction_plan)
             outputs = predictions.get(focal_id)
+            logits = focal.network.predict(observation) if outputs is None else outputs
             probabilities, logs = policy_distribution(
-                focal.network.predict(observation) if outputs is None else outputs
+                focal._logits(logits, observation)
             )
             index = sample_index(probabilities, generators[focal_id])
             mating_context = (

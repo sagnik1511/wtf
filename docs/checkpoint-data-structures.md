@@ -238,8 +238,11 @@ species/action totals. Exact continuation needs pending window openings and
 counters as well as the published rates; a knowledge-only export is not a full
 recovery checkpoint.
 
-PPO/masked-PPO controller state includes optional `auxiliary` and `late` entries.
-Each owns its network, Adam moments/variances and update counter. They restore
+V7 controller state includes a private `late` entry when late routing is enabled;
+PPO/masked-PPO may additionally contain `auxiliary`. Q learners also retain
+`target_late`, while GRPO retains a frozen `reference_late`. Each entry restores
+its network and private optimizer/counter state. TRPO learns adapter parameters
+through its constrained actor update rather than a separate Adam step. They restore
 with the owning animal, not a species-shared policy. Native minibatch scratch,
 prepared target arrays and observation/perception caches are transient and are
 rebuilt rather than checkpointed. The [consequence lifecycle](learning/consequence-pipeline.md#state-across-birth-episodes-and-restoration)

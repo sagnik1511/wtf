@@ -339,6 +339,11 @@ def load_model_weights(brain, model):
         brain.auxiliary.network.layers = auxiliary_parameters
     if hasattr(brain, "late"):
         brain.late.network.layers = late_parameters
+        for key in ("target_late", "reference_late"):
+            if hasattr(brain, key):
+                getattr(brain, key).network.layers = packed(
+                    model["late_parameters"], precision_of(brain)
+                )
 
     if hasattr(brain, "synchronize_targets"):
         brain.synchronize_targets()
@@ -396,6 +401,9 @@ def reset_birth_training(brain):
     if hasattr(brain, "reference_network"):
         brain.reference_network.layers = copy.deepcopy(brain.network.layers)
 
+    for key in ("target_late", "reference_late"):
+        if hasattr(brain, key):
+            setattr(brain, key, copy.deepcopy(brain.late))
     if hasattr(brain, "synchronize_targets"):
         brain.synchronize_targets()
 

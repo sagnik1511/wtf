@@ -28,7 +28,10 @@ resolves to five. Existing weight signatures and observation widths are unchange
 
 Both parents must still be alive, same-species/opposite-sex, mature, off cooldown,
 healthy, sufficiently energized, on dry cells, within radius, and connected by
-line of sight and a valid dry route. The pair needs free child space and species
+mutual current visual access and a valid dry route. Fresh
+`require_mutual_visibility: true` checks both parents' own range, field, water
+credit and wall ray; explicit false or captured absence retains the prior LOS
+rule. The pair needs free child space and species
 population capacity. Checks resolve after movement, combat and metabolism.
 A birth consumes both intents, debits energy from both parents and starts both
 cooldowns. Children begin without consent and mix both parents' weights with
@@ -58,7 +61,8 @@ telemetry retain counts by cause. They do not change the reward formula.
 | `in_water` | The attempting animal is in water |
 | `population_cap` | No species population capacity remains |
 | `no_nearby_mate` | No same-species, opposite-sex animal is within radius |
-| `blocked_route` | Nearby candidates fail visibility or the dry-route rule |
+| `blocked_route` | Nearby candidates fail wall LOS or the dry-route rule |
+| `mate_not_visible` | Reachable candidates fail reciprocal current sight when mutual visibility is required |
 | `mate_unavailable` | A reachable candidate has already paired this step |
 | `mate_not_ready` | Reachable candidates fail personal eligibility |
 | `awaiting_consent` | Ready reachable candidates have no active consent |
@@ -76,7 +80,9 @@ JSON/binary checkpoints and replay field tables. Old checkpoints default to no
 intent; old recordings remain readable. Model weight formats are unchanged.
 Version-3 remains the existing 42-input layout (at k=1); intent counters and
 failure strings are inspector state, not extra neural inputs. The mask checks
-physical opportunity without assuming or reading future partner choices.
+physical opportunity, including mutual sight in fresh runs, without assuming
+or reading future partner choices. The mask and final birth checks do not
+depend on general target top-k selection.
 
 Same-step reproduction success ratios are reported as unavailable for persistent
 intent, since a birth can consume consent from a previous step. Use births,

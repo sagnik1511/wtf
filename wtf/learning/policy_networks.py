@@ -1,6 +1,7 @@
 """Independent categorical actor and critic networks with one storage contract."""
 
-from wtf.learning.ppo import MLP
+from wtf.learning.ppo import MLP, PhysicalMLP
+from wtf.learning.late_consequence import policy_input_width
 from wtf.native.kernels import gradient_zeros
 
 
@@ -14,11 +15,17 @@ class PolicyBundle:
         # pylint: disable=too-many-arguments
         # pylint: disable=too-many-positional-arguments
 
-        self.inputs = inputs
+        self.inputs = (
+            policy_input_width(config) if "late_consequence" in config else inputs
+        )
+        network_type = PhysicalMLP if "late_consequence" in config else MLP
+        inputs = self.inputs
         widths = config["network"]["hidden_layers"]
-        self.actor = MLP(widths, actions, seed, value_head=False, inputs=inputs)
+        self.actor = network_type(
+            widths, actions, seed, value_head=False, inputs=inputs
+        )
         self.critics = [
-            MLP(
+            network_type(
                 widths,
                 critic_outputs,
                 seed ^ (0xA341316C + i),

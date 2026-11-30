@@ -44,6 +44,13 @@ rather than loading every document or result into context.
   `competition.enabled: false`, old checkpoint menus and raw validation semantics.
   Default action/menu normalization must match Python and native genesis; V7
   signatures change with menus, so never silently pad saved weights.
+- Fresh paired reproduction requires reciprocal current visual range, heading
+  field, directional water credit and wall LOS through
+  `reproduction.require_mutual_visibility: true`. Apply the same rule to dedicated
+  mate cues, existing approach feedback, physical masks and final birth resolution;
+  general target top-k membership is irrelevant. Exact captured absence/false
+  retains legacy LOS semantics. Keep the checks RNG-free and read current state
+  after movement/turning; use `mate_not_visible` for reachable but unseen mates.
 - Animals learn independently. Birth requires an eligible same-species male/female
   pair consenting through `reproduce` (overlapping configured intent windows
   in fresh runs, preserved through rest, safe dry movement and turning) and mixes their parameters into an independent child with fresh training
@@ -79,15 +86,27 @@ rather than loading every document or result into context.
   default to 210 degrees. Preserve explicit angles and captured legacy omission
   as 360 on restore/import. Normalize only
   fresh config/genesis, not low-level geometry fallbacks or existing run chaining.
-- Maintained run presets use V7 compact numeric observations, three-step personal
-  history and blended scent; explicit legacy controls remain available. Preserve V1–V6 artifacts.
+- Maintained run presets use V7 compact numeric observations, optional personal
+  history disabled by default and blended scent; explicit legacy controls remain available. Preserve V1–V6 artifacts.
   Keep per-template ordered action contracts, explicit presence, sensed-only
   movement summaries and anonymous off-cell four-value scent. Late consequence
-  adapters support PPO/masked PPO: keep learned arrays private, snapshot evidence,
-  use final-policy log probabilities and reject both updates at the KL gate.
+  adapters support all 14 learners: keep learned arrays private and evidence
+  snapshots fixed. Train the final adjusted distribution/scores; synchronize Q
+  target and GRPO reference adapters, sum QR quantile gradients, keep recurrent
+  evidence outside cells and include TRPO adapters in its KL-constrained update.
+  Reject actor/adapter updates together at applicable KL gates.
   Never move evidence into the physical trunk or drop dynamically masked action
   knowledge; preserve archived inference/gradients and lifecycle parameter blocks.
-- Optional collective/consequence observations append after tracking/scent and
+- Fresh configurations enable general species/action consequence inputs and
+  persistent totals by default. Respect explicit global/per-brain opt-outs and
+  explicit context/both/publication controls. Apply defaults only at fresh Python
+  and native genesis, never raw validation or captured checkpoint restore/import.
+  Legacy omissions retain old off/context semantics and old signatures; never
+  silently pad weights. Fresh V7 consumers default to late_consequence {}; explicit
+  consequence_integration input with no adapter retains early inputs. Captured
+  adapter absence stays early on restore/chaining. Local witnessed observations
+  and auxiliary heads remain opt-in. See [collective learning](docs/social-learning.md).
+- Collective/consequence observations append after tracking/scent and
   enter model signatures. V7 consequence scopes context/species_action use four values per configured action;
   both concatenates general then context. Legacy canonical scopes use 48/96 values,
   while V6 expands memberships. Preserve independent confidence and
@@ -279,7 +298,7 @@ never bypass proximal mating radius or mutual consent. See docs/lifecycle.md.
 Bounded pursuit and per-cycle mating credit have been removed. Reject retired
 settings/checkpoint ledgers explicitly; retain historical replay event accounting,
 lifetime mating credit and auxiliary/late consequence mechanisms. Native lifecycle
-capability version 7 is required to avoid executing stale reward implementations.
+capability version 11 is required to avoid executing stale reward, mating-visibility or consent-aware approach implementations.
 
 Maintain docs/biological-feature-decisions.md when biological additions or
 biology-inspired learning aids have negative, mixed or insufficient evaluation.

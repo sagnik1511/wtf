@@ -55,7 +55,10 @@ class DiscreteSACBrain(PPOBrain):
             target.layers = copy.deepcopy(critic.layers)
 
     def action_probabilities(self, observation):
-        return policy_distribution(self.network.actor.predict(observation))[0]
+        logits = self.network.actor.predict(observation)
+        if hasattr(self, "late"):
+            logits = self.late.adjust_values(logits, observation)
+        return policy_distribution(logits)[0]
 
     def choose(self, observation, explore=True, random_baseline=False):
         if random_baseline:
@@ -92,6 +95,7 @@ class DiscreteSACBrain(PPOBrain):
         block = self.network.block
         batch = self.training_rng.sample(self.replay, c["batch_size"])
         gradients = self.network.zeros()
+        late_gradients = self.late.network.zeros() if hasattr(self, "late") else None
         actor_gradients = gradients[:block]
         critic_gradients = [
             gradients[(j + 1) * block : (j + 2) * block] for j in range(2)
@@ -100,9 +104,12 @@ class DiscreteSACBrain(PPOBrain):
         for step in batch:
             target = step.reward
             if not step.terminated:
-                p, logs = policy_distribution(
-                    self.network.actor.predict(step.next_observation)
-                )
+                next_logits = self.network.actor.predict(step.next_observation)
+                if late_gradients is not None:
+                    next_logits = self.late.adjust_values(
+                        next_logits, step.next_observation
+                    )
+                p, logs = policy_distribution(next_logits)
                 q = [
                     critic.predict(step.next_observation)
                     for critic in self.target_critics
@@ -118,13 +125,19 @@ class DiscreteSACBrain(PPOBrain):
                 critic.accumulate_gradient(tape, derivative, critic_gradients[j])
                 metrics["critic_loss"] += 0.5 * error * error
             logits, tape = self.network.actor.forward(step.observation)
+            if late_gradients is not None:
+                logits = self.late.adjust_values(logits, step.observation)
             # The two critic outputs fill first/second; Pylint cannot infer loop length.
             # pylint: disable-next=no-value-for-parameter
             loss, derivative, entropy = actor_objective(logits, *values, alpha)
             self.network.actor.accumulate_gradient(tape, derivative, actor_gradients)
+            if late_gradients is not None:
+                self.late.accumulate(step.observation, derivative, late_gradients)
             metrics["policy_loss"] += loss
             metrics["entropy"] += entropy
         self._adam_step(gradients, len(batch))
+        if late_gradients is not None:
+            self.late.apply(late_gradients, len(batch))
         tau = c["target_tau"]
         retained = 1 - tau
         for target, critic in zip(self.target_critics, self.network.critics):

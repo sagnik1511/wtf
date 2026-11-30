@@ -138,7 +138,7 @@ supported behavior and defaults, not one experiment's outcomes.
 
 When adding an action identifier, also review `wtf/simulation/social.py` and
 `viewer/social.mjs`: their stable action order, collective group mapping, context
-projection and input labels are part of the optional social/consequence model
+projection and input labels are part of the configured social/consequence model
 contract. Change the versioned contract and persistence validation when changing
 that layout. Never label hidden outcomes or copy another agent's reward/rollout
 into a private learner. See [collective learning](social-learning.md).

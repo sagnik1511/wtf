@@ -72,9 +72,13 @@ class ObservationV6Tests(unittest.TestCase):
             c6 = copy.deepcopy(c5)
             for b in c5["brains"].values():
                 b.pop("observation_actions", None)
+                b.pop("late_consequence", None)
+                b.pop("consequence_integration", None)
                 b["observation_version"] = 5
             for b in c6["brains"].values():
                 b.pop("observation_actions", None)
+                b.pop("late_consequence", None)
+                b.pop("consequence_integration", None)
                 b["observation_version"] = 6
             left, right = Experiment(c5), Experiment(c6)
             for _ in range(3):

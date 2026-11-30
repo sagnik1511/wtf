@@ -168,10 +168,13 @@ class SharedMatingContextChecks(unittest.TestCase):
                 )
             self.assertEqual(w.checkpoint(), before)
 
-    def test_action_mask_does_not_reuse_the_vision_limited_pair_flag(self):
+    def test_legacy_mask_does_not_reuse_the_vision_limited_pair_flag(self):
         c = load(Path("environments/maskable_ppo.json"))
         w = World(c, 100)
         w.obstacles.clear()
+        # Explicit legacy rules retain the old distinction; fresh mutual rules
+        # are covered by test_mutual_mating_visibility.
+        w.config["species"]["prey"]["reproduction"]["require_mutual_visibility"] = False
         w.config["species"]["prey"]["body"]["vision_radius"] = 1
         w.config["species"]["prey"]["reproduction"]["mate_radius"] = 3
         w.animals = {

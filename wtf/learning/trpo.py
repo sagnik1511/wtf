@@ -75,6 +75,55 @@ def split_direction(network, vector):
     return result
 
 
+class ConsequenceActor:
+    """TRPO actor view whose complete parameter vector includes the late branch."""
+
+    def __init__(self, actor, late):
+        self.actor, self.late = actor, late
+
+    @property
+    def layers(self):
+        """Flatten only actor and late weights; critic/Adam state stays separate."""
+        return self.actor.layers + self.late.network.layers
+
+    def zeros(self):
+        """Match the complete constrained actor parameter vector."""
+        return self.actor.zeros() + self.late.network.zeros()
+
+    def forward(self, observation):
+        """Record immutable evidence with the physical actor's tape."""
+        logits, tape = self.actor.forward(observation)
+        return self.late.scores(logits, observation), (tape, observation)
+
+    def predict(self, observation):
+        """Evaluate exactly the distribution checked by the trust-region gate."""
+        return self.late.scores(self.actor.predict(observation), observation)
+
+    def accumulate_gradient(self, tape, derivative, gradients):
+        """Backpropagate the final-policy derivative into both private branches."""
+        block = len(self.actor.layers)
+        self.actor.accumulate_gradient(tape[0], derivative, gradients[:block])
+        self.late.accumulate(tape[1], derivative, gradients[block:])
+
+    def tangent(self, tape, vector, directions):
+        """Combine the two exact parameter JVPs while holding evidence frozen."""
+        base = logit_tangent(self.actor, tape[0], vector, directions[:-1])
+        # Actor directions retain their established partition. The new branch's
+        # flat parameters follow its captured dictionary order, including a
+        # bias-first layer restored from sorted-key JSON.
+        cursor = sum(
+            len(values) for layer in self.actor.layers for values in layer.values()
+        )
+        layer = self.late.network.layers[0]
+        for key, values in layer.items():
+            if key == "weights":
+                weights = vector[cursor : cursor + len(values)]
+                break
+            cursor += len(values)
+        adjustment = self.late.tangent(tape[1], weights)
+        return [a + b for a, b in zip(base, adjustment)]
+
+
 def logit_tangent(network, tape, vector, directions=None):
     """J v, without perturbing/rounding live FP32 policy parameters."""
 
@@ -84,6 +133,8 @@ def logit_tangent(network, tape, vector, directions=None):
 
     if directions is None:
         directions = split_direction(network, vector)
+    if isinstance(network, ConsequenceActor):
+        return network.tangent(tape, vector, directions)
     tangent = [0.0] * len(tape[0])
     for layer_index, (layer, (dw, db)) in enumerate(zip(network.layers, directions)):
         x = tape[layer_index]
@@ -173,6 +224,8 @@ class TRPOBrain(PPOBrain):
 
         c = self.config
         actor = self.network.actor
+        if hasattr(self, "late"):
+            actor = ConsequenceActor(actor, self.late)
         critic = self.network.critics[0]
         block = self.network.block
         advantages, targets = advantages_and_returns(

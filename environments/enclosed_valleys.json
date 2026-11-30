@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "enclosed_valleys",
-  "description": "One elevated walled enclosure with two three-cell-wide gates; prey start inside, predators outside, food concentrated near both sides of the boundary; V7 compact sensing, visual movement history and blended scent.",
+  "description": "One elevated walled enclosure with two three-cell-wide gates; prey start inside, predators outside, food concentrated near both sides of the boundary; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -230,7 +230,7 @@
       "normalize_advantages": true,
       "target_kl": 0.03,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -244,7 +244,10 @@
         "swim",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     },
     "small_dqn": {
       "type": "q_network",
@@ -262,7 +265,7 @@
         "decay_per_decision": 0.999
       },
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -276,7 +279,10 @@
         "swim",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     }
   },
   "experiment": {
@@ -314,5 +320,12 @@
   "scent_trails": {
     "enabled": true,
     "lifetime_steps": 32
+  },
+  "consequence_learning": {
+    "enabled": true,
+    "max_contexts": 512,
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   }
 }

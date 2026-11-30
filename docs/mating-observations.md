@@ -17,12 +17,23 @@ automatic reproduction or access to hidden mate state.
 
 The redundant mate-distance field is omitted in V7. A hidden mate's state is not
 added just because it is physically nearby. Radius, directional field, water
-sight and walls govern visual mate cues; smell does not reveal a consenting mate.
+sight and walls govern visual mate cues; fresh runs require reciprocal sight
+from both current bodies. Dedicated mate/readiness/intent cues and approach
+feedback use that same check independently of general target top-k slots.
+Explicit `reproduction.require_mutual_visibility: false` and captured legacy
+omission retain one-way visual cues and the prior LOS birth gate. Smell does
+not reveal a consenting mate.
+Optional `mate_observation: "consenting"` ranks personally ready visible mates
+with active observed intent before other ready mates, then by distance and ID.
+It reuses these same cues, falls back to the nearest ready mate and never reads
+a future partner action. Fresh targeting remains `eligible`; explicit `nearest`
+retains nearest-any-readiness selection.
 Own maturity and cooldown expose current progress, not future RNG samples.
 Observation production does not advance reproduction clocks or consume RNG.
 
 Both parents must have active consent, same species/opposite sex, eligible
-health/energy/age/cooldown, dry reachable proximity and birth space/capacity.
+health/energy/age/cooldown, dry reachable proximity, mutual sight and birth
+space/capacity. See [mutual visual access](lifecycle.md#mutual-visual-access).
 `reproduce` grants or refreshes eligible consent. Fresh runs preserve its deadline
 through rest, safe dry movement and turning; unsafe actions cancel it. Window
 and youth constants are per species. See [lifecycle configuration](lifecycle.md). See

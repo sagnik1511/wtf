@@ -64,7 +64,14 @@ class Brain:
         self.actions = list(actions)
         self.action_indices = {action: i for i, action in enumerate(self.actions)}
         self.hidden = config["hidden_layers"][0]
-        self.inputs = observation_inputs(config)
+        # Import after the brain module has defined the observation contract.
+        # pylint: disable-next=import-outside-toplevel,cyclic-import
+        from wtf.learning.late_consequence import LateConsequence, policy_input_width
+
+        self.inputs = policy_input_width(config)
+        if "late_consequence" in config:
+            self.late = LateConsequence(config, actions)
+            self.target_late = copy.deepcopy(self.late)
         self.rng = random.Random(individual_seed)
         self.training_rng = random.Random(individual_seed ^ 0x5F3759DF)
         init = random.Random(base_seed)
@@ -92,6 +99,7 @@ class Brain:
         # equivalence tests.
         # pylint: disable=c-extension-no-member
 
+        observation = observation[: self.inputs]
         w1 = weights["w1"]
         hidden = self.hidden
         if kernels.native is not None and isinstance(w1, Float32):
@@ -108,7 +116,7 @@ class Brain:
             for j, bias in enumerate(weights["b1"])
         ]
 
-    def forward(self, observation, weights=None):
+    def forward(self, observation, weights=None, *, apply_late=True):
         """Evaluate the network and retain intermediates needed by backpropagation."""
 
         # The optional CPython API is checked by its wrapper and native/reference
@@ -119,12 +127,19 @@ class Brain:
         h = self._hidden(observation, w)
         w2, hidden = w["w2"], self.hidden
         if kernels.native is not None and isinstance(w2, Float32):
-            return h, kernels.native.affine(h, w2, w["b2"], False, 0, len(self.actions))
+            q = kernels.native.affine(h, w2, w["b2"], False, 0, len(self.actions))
+            if apply_late and hasattr(self, "late"):
+                head = self.target_late if w is self.target else self.late
+                q = head.adjust_values(q, observation)
+            return h, q
         # Preserve summation order for policies, diagnostics and target values.
         q = [
             bias + sum(map(mul, h, w2[a * hidden : (a + 1) * hidden]))
             for a, bias in enumerate(w["b2"])
         ]
+        if apply_late and hasattr(self, "late"):
+            head = self.target_late if w is self.target else self.late
+            q = head.adjust_values(q, observation)
         return h, q
 
     def choose(self, observation, explore=True, random_baseline=False):
@@ -163,6 +178,7 @@ class Brain:
             return
         gradients = {k: gradient_zeros(v) for k, v in self.weights.items()}
         gw1, gb1, gw2, gb2 = (gradients[k] for k in ("w1", "b1", "w2", "b2"))
+        late_gradients = self.late.network.zeros() if hasattr(self, "late") else None
         w2, hidden = self.weights["w2"], self.hidden
         for e in self.training_rng.sample(self.replay, c["batch_size"]):
             h = self._hidden(e.observation, self.weights)
@@ -176,15 +192,21 @@ class Brain:
                 else self.weights["b2"][a]
                 + sum(map(mul, h, w2[offset : offset + hidden]))
             )
+            if late_gradients is not None:
+                value += self.late.residuals(e.observation)[a]
             expected = e.reward
             if not e.terminated:
                 expected += c["discount_factor"] * max(
                     self.forward(e.next_observation, self.target)[1]
                 )
             delta = max(-1.0, min(1.0, value - expected))
+            if late_gradients is not None:
+                derivative = [0.0] * len(self.actions)
+                derivative[a] = delta
+                self.late.accumulate(e.observation, derivative, late_gradients)
             if kernels.native is not None and isinstance(w2, Float32):
                 kernels.native.q_backward(
-                    e.observation, h, w2, a, gw1, gb1, gw2, gb2, delta
+                    e.observation[: self.inputs], h, w2, a, gw1, gb1, gw2, gb2, delta
                 )
             else:
                 gb2[a] += delta
@@ -193,7 +215,7 @@ class Brain:
                     dh = delta * w2[a * hidden + j] * (1 - h[j] ** 2)
                     gb1[j] += dh
                     offset = j * self.inputs
-                    for i, x in enumerate(e.observation):
+                    for i, x in enumerate(e.observation[: self.inputs]):
                         gw1[offset + i] += dh * x
         scale = c["learning_rate"] / c["batch_size"]
         for k, gradient in gradients.items():
@@ -202,14 +224,26 @@ class Brain:
                 continue
             for i, value in enumerate(gradient):
                 self.weights[k][i] -= scale * value
+        if late_gradients is not None:
+            self.late.apply(late_gradients, c["batch_size"])
         self.updates += 1
         if self.updates % c["target_update_every_training_steps"] == 0:
             for key, values in self.weights.items():
                 self.target[key][:] = values
+            if late_gradients is not None:
+                self.target_late.network.layers = copy.deepcopy(
+                    self.late.network.layers
+                )
 
     def diagnostics(self, observation, include_activations=False):
         """Return predictions and optional activation samples for inspection."""
-        hidden, outputs = self.forward(observation)
+        if hasattr(self, "late"):
+            hidden, raw = self.forward(observation, apply_late=False)
+            late_info = self.late.diagnostic(raw, observation)
+            outputs = late_info["final_logits"]
+        else:
+            hidden, outputs = self.forward(observation)
+            late_info = None
         info = {
             "algorithm": "q_learning",
             "features": observation,
@@ -218,11 +252,13 @@ class Brain:
             "updates": self.updates,
             "replay_size": len(self.replay),
         }
+        if late_info is not None:
+            info["late_consequence"] = {**late_info, "output_kind": "q_values"}
         return activation_sample(info, [hidden]) if include_activations else info
 
     def checkpoint(self):
         """Serialize state required to resume this component."""
-        return {
+        state = {
             "precision": precision_of(self),
             "config": copy.deepcopy(self.config),
             "actions": self.actions[:],
@@ -250,6 +286,11 @@ class Brain:
             "rng_state": self.rng.getstate(),
             "training_rng_state": self.training_rng.getstate(),
         }
+
+        if hasattr(self, "late"):
+            state["late"] = self.late.checkpoint()
+            state["target_late"] = self.target_late.checkpoint()
+        return state
 
     @classmethod
     def restore(cls, state):

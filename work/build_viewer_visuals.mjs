@@ -44,6 +44,7 @@ import { speciesStyles } from '../viewer/species-style.mjs';
 import { drawTerrain, terrainView } from '../viewer/terrain.mjs';
 import { ObservationOverlay } from '../viewer/inspector-stats.mjs';
 import { inspectorGraphs } from '../viewer/inspector.mjs';
+import { lateConsequenceView } from '../viewer/late-consequence-view.mjs';
 import { CollectiveTotals } from '../viewer/collective-history.mjs';
 import { explanationCharts } from '../viewer/explainability.mjs';
 import {
@@ -622,6 +623,9 @@ class Node {
     this.textContent = '';
     this.open = false;
   }
+  replaceChildren(...children) {
+    this.children = [...children];
+  }
   append(...n) {
     this.children.push(...n);
   }
@@ -999,7 +1003,7 @@ sensoryBody +=
   `<style>.movement-heatmap-light{display:none}@media(prefers-color-scheme:light){.movement-heatmap-light{display:inline}.movement-heatmap-dark{display:none}}</style>`;
 const trackingSpecimen = sheet(
   'Inspector: movement memory and ground scent',
-  'Current inspector renderers · controlled illustrative observations, not an experiment outcome',
+  'Opt-in H=3 inspector specimen · maintained presets use H=0 · illustrative observations',
   1160,
   sensoryBody,
 );
@@ -1508,6 +1512,153 @@ const socialLearning = sheet(
     )
     .join(''),
 );
+// The chart and table values come from the actual shared UI component. The
+// surrounding static sheet reflows its HTML controls/table into portable SVG.
+const lateOptions = {
+  actions: ['rest', 'eat', 'reproduce', 'swim'],
+  policy: true,
+  mask: { swim: false },
+  target: 'eat',
+  late: {
+    base_logits: [2, 1, 0, -1],
+    adjustments: [-1, 1.5, 0, 0.8],
+    final_logits: [1, 2.5, 0, -0.2],
+  },
+  evidence: {
+    scope: 'both',
+    collective: [
+      { action: 'feed', confidence: 0.4, harm: 0.1, feeding: 0.8, birth: 0.05 },
+    ],
+    general_consequences: [
+      { action: 'eat', confidence: 0.9, harm: 0.15, feeding: 0.85, birth: 0.1 },
+    ],
+    consequences: [
+      { action: 'eat', confidence: 0, harm: 0, feeding: 0, birth: 0 },
+    ],
+  },
+};
+const lateView = lateConsequenceView(lateOptions),
+  lateNodes = walk(lateView),
+  lateChart = lateNodes.find(
+    (n) =>
+      n.attributes['aria-label'] ===
+      'Main-network logits, consequence markers, adjusted logits, and final probabilities',
+  ),
+  evidenceTable = lateNodes.find((n) => n.tagName === 'table'),
+  evidenceRows = evidenceTable.children.find(
+    (n) => n.tagName === 'tbody',
+  ).children,
+  focusedAction = lateNodes.find((n) => n.tagName === 'select').value,
+  preference = lateNodes.find((n) =>
+    n.className.includes('late-decision-summary'),
+  ).textContent;
+assert.equal(focusedAction, 'eat');
+assert.equal(preference, 'Top action: rest → eat');
+assert.equal(evidenceRows.length, 3);
+const evidenceDrawing = evidenceRows
+  .map((row, index) => {
+    const y = 632 + index * 35;
+    return (
+      text(48, y, row.children[0].textContent, 15) +
+      row.children
+        .slice(1)
+        .map((cell, col) => {
+          const x = 410 + col * 175,
+            gauge = cell.children.find((n) => n.attributes.role === 'meter');
+          return gauge
+            ? `<rect x="${x}" y="${y - 12}" width="48" height="5" rx="2" fill="#415569"/>` +
+                `<rect x="${x}" y="${y - 12}" width="${num(48 * Number(gauge.attributes['aria-valuenow']))}" height="5" rx="2" fill="#8ac8ff"/>` +
+                text(x + 59, y - 1, cell.children.at(-1).textContent, 14)
+            : text(x + 18, y - 1, cell.children[0].textContent, 16, '#a9bacc');
+        })
+        .join('')
+    );
+  })
+  .join('');
+const qView = lateConsequenceView({
+    actions: ['rest', 'swim'],
+    policy: false,
+    target: 'rest',
+    late: {
+      base_logits: [-2, -1],
+      adjustments: [3, -0.5],
+      final_logits: [1, -1.5],
+    },
+  }),
+  qChart = walk(qView).find(
+    (n) =>
+      n.attributes['aria-label'] ===
+      'Main-network Q values, consequence markers, adjusted Q values, and final returns',
+  );
+assert.ok(lateChart && qChart);
+const lateConsequences = sheet(
+  'How saved consequences change a decision',
+  'Actual shared viewer renderer · hypothetical values · static demonstration, not a captured experiment',
+  1035,
+  box(28, 95, 1144, 405) +
+    text(
+      48,
+      132,
+      'One aligned comparison in inspector and archived-brain explanations',
+      23,
+    ) +
+    text(48, 171, preference, 19, '#7de2bd', 'start', true) +
+    text(
+      48,
+      204,
+      'Raw main-net logit + signed consequence change = adjusted logit; only Prediction applies mask / softmax.',
+      15,
+      '#a9bacc',
+    ) +
+    component(lateChart, 48, 228, 1100, 235) +
+    text(
+      48,
+      481,
+      '▲ raises the score, ▼ lowers it, ● is neutral. Activate a marker to inspect evidence, including masked actions.',
+      14,
+      '#a9bacc',
+    ) +
+    box(28, 520, 1144, 235) +
+    text(48, 558, `Saved evidence for ${focusedAction}`, 23) +
+    `<rect x="818" y="536" width="324" height="34" rx="5" fill="#0b1118" stroke="#415569"/>` +
+    text(834, 559, `Inspect evidence for: ${focusedAction} ▾`, 15) +
+    ['Source', 'Confidence', 'Harm', 'Feeding', 'Birth']
+      .map((v, i) =>
+        text(
+          i ? 410 + (i - 1) * 175 : 48,
+          598,
+          v,
+          15,
+          '#e6edf3',
+          'start',
+          true,
+        ),
+      )
+      .join('') +
+    evidenceDrawing +
+    text(
+      48,
+      736,
+      'Zero confidence means unknown (—), not harm. These estimates are evidence, not causal shares of the adjustment.',
+      14,
+      '#a9bacc',
+    ) +
+    box(28, 775, 1144, 230) +
+    text(
+      48,
+      812,
+      'The same component keeps Q returns on their real scale',
+      23,
+    ) +
+    text(
+      48,
+      842,
+      'Main-net Q + signed consequence change = adjusted Q / final return; no softmax or probability conversion.',
+      15,
+      '#a9bacc',
+    ) +
+    component(qChart, 48, 863, 1100, 125),
+);
 const forwardBoards = ['North', 'East', 'South', 'West']
   .map((name, heading) => {
     const x = 28 + heading * 288;
@@ -1807,6 +1958,7 @@ const outputs = {
     explanationCharts,
     report: r,
   }),
+  'late-consequences.svg': lateConsequences,
   'social-learning.svg': socialLearning,
   'object-shadows.svg': shadows,
   'river-feeding.svg': riverFeeding,

@@ -5,6 +5,7 @@
 #include <memory>
 namespace wtfcore {
 class World;
+void consequence_defaults(Value &config);
 class ConsequenceModel {
     struct Impl;
     std::unique_ptr<Impl> impl_;

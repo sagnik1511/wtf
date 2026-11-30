@@ -45,13 +45,14 @@ class PresetSensingTests(unittest.TestCase):
                     self.assertEqual(
                         template["observation_actions"], spec["allowed_actions"]
                     )
-                    self.assertEqual(template["movement_history_steps"], 3)
+                    self.assertEqual(template["movement_history_steps"], 0)
                     self.assertEqual(
                         template["scent_observation"], {"mode": "blended", "radius": 2}
                     )
-                # Representation defaults must not silently enable a different objective.
+                # Fresh V7 consumers explicitly route evidence to the late branch.
                 for template in c["brains"].values():
-                    self.assertNotIn("late_consequence", template)
+                    if template.get("consequence_observation"):
+                        self.assertIn("late_consequence", template)
 
     def test_each_promoted_preset_predicts_and_restores_without_replay_changes(self):
         for path in promoted_presets():
@@ -92,7 +93,12 @@ class PresetSensingTests(unittest.TestCase):
                 )
 
     def test_legacy_brains_are_rejected_but_exact_old_checkpoints_restore(self):
-        legacy = Experiment(load("baseline"), mode="evaluate")
+        old_config = load("baseline")
+        old_config["consequence_learning"] = {"enabled": False}
+        for brain in old_config["brains"].values():
+            brain.pop("consequence_observation", None)
+            brain.pop("consequence_scope", None)
+        legacy = Experiment(old_config, mode="evaluate")
         upgraded = Experiment(load("dqn"), mode="evaluate")
         old = next(
             b

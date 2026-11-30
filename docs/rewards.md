@@ -59,7 +59,7 @@ must gain positive resource energy; eating at full energy is unsuccessful.
 Both same-species, opposite-sex parents must consent through `reproduce`: in the
 same step by default, or overlapping configured [mating-intent windows](mating-intent.md)
 while resting. Delayed-consent parents receive their birth feedback at birth.
-Distance, line of sight, dry terrain route, maturity, strict health threshold,
+Distance, mutual current sight in fresh runs, dry terrain route, maturity, strict health threshold,
 energy, cooldown, population capacity and a free reachable birth cell all remain
 required. Each parent can participate in one birth per step.
 
@@ -83,7 +83,7 @@ without this output cannot initialize the updated presets. Use fresh brains or
 an exactly compatible action list. Old checkpoints remain readable, but their
 old controllers cannot choose reproduction and will not reproduce automatically.
 Current presets use V7 with maturity, sex, cooldown, consent and opportunity
-cues, plus configured movement/scent and optional consequence inputs. Use the
+cues, plus configured movement/scent and fresh default general consequence inputs. Use the
 [complete V7 contract](learning/v7-observations.md); earlier layouts belong to
 [the historical reference](archive/observation-layouts.md).
 
@@ -100,9 +100,14 @@ effort, terrain costs and failed-action reward as forward walking.
 ## Ready-mate approach feedback
 
 Fresh reproduction settings give each animal a lifetime approach-reward budget
-(`mate_progress_reward`, default 0.5). New closest dry approaches to a visible,
-personally ready conspecific mate earn bounded progress credit only while both
-animals are ready. Repeated return to the same distance does not earn again.
+(`mate_progress_reward`, default 0.5). Distance-only progress remains the default. New minimum-cost dry actions toward
+a mutually visible, personally ready mate earn bounded credit only while both
+animals are ready. Optional `mate_progress_mode: "aligned"` adds heading error
+to distance and can also reward stationary voluntary turns; ordinary walks keep
+their existing event cause and aligned turns use `ready_alignment`. Repeated return to the same best distance/cost does not earn again; no consent
+cycle or target switch renews the lifetime budget. Aligned credit is interrupted
+by forced displacement, contest movement or drift in the same step, including
+after successful walking. Distance-mode behavior is unchanged.
 No consent is invented and no mating radius is widened. Nonzero `mate_progress`
 events carry the actual reward; zero or captured legacy omission disables it.
 See the [exact gates, formula and recovery ledger](lifecycle.md#learning-to-seek-a-ready-mate).

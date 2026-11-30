@@ -242,7 +242,8 @@
       "consequence_scope": "both",
       "auxiliary_consequence": {
         "coefficient": 0.1
-      }
+      },
+      "movement_history_steps": 0
     },
     "predator_ppo": {
       "type": "ppo",
@@ -273,7 +274,8 @@
       "consequence_scope": "both",
       "auxiliary_consequence": {
         "coefficient": 0.1
-      }
+      },
+      "movement_history_steps": 0
     }
   },
   "experiment": {

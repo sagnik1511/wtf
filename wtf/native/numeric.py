@@ -97,3 +97,7 @@ def restore_numeric(brain, state):
     ):
         if key in state:
             getattr(brain, attribute).layers = packed(state[key], precision)
+
+    for key in ("late", "target_late", "reference_late"):
+        if key in state:
+            getattr(brain, key).restore_state(state[key], precision)

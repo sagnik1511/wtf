@@ -243,7 +243,7 @@
       "auxiliary_consequence": {
         "coefficient": 0.1
       },
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -282,7 +282,7 @@
       "auxiliary_consequence": {
         "coefficient": 0.1
       },
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2

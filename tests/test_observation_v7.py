@@ -87,6 +87,9 @@ class ObservationV7Tests(unittest.TestCase):
 
     def test_compact_widths_and_optional_tails(self):
         c = config()
+        # Full-layout checks explicitly enable the optional history tail.
+        for template in c["brains"].values():
+            template["movement_history_steps"] = 3
         for name, expected in (("prey", 219), ("predator", 356)):
             t = c["brains"][c["species"][name]["brain"]]
             l = compact_layout(t)

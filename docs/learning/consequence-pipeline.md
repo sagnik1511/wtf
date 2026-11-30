@@ -7,6 +7,13 @@ empirical consequence estimates, and an animal's learned use of those estimates.
 A shared count table is not a shared brain. A displayed consequence rate is not
 an exact reward or a causal action-value estimate.
 
+Fresh configs default to general-only consequence inputs, durable species/action
+totals and continuous publication. Explicit context/both scopes, episode timing,
+persistence false and opt-outs remain supported. Local witnesses, auxiliary heads
+remain separate choices. Fresh V7 consumers use the learned late adapter by
+default, with explicit input routing retained. Exact captured configs retain old
+omission behavior; see [defaults and controls](../social-learning.md#fresh-defaults-and-explicit-controls).
+
 ## Three sources of evidence
 
 | Source | What it represents | Update boundary |
@@ -96,7 +103,7 @@ then; episode mode keeps it staged until the next episode starts. Death can clos
 it earlier. A late action with fewer than 16 observed steps left is not invented
 as a completed safe window at the time limit.
 
-Persistent species/action totals keep the general rows outside the bounded
+Fresh default persistent species/action totals keep general rows outside the bounded
 context LRU. Without that option, general knowledge is aggregated from the
 contexts still retained, so eviction can remove older evidence. Published/staged
 copies follow the same publication gate. Outcome exports may include completed
@@ -150,20 +157,21 @@ network predictions and gradients are recalculated at every accepted minibatch.
 Native batching preserves the established reduction order; preparation caches are
 bounded by one update and are not checkpointed. The PPO KL gate rejects actor,
 adapter and auxiliary updates together. Other learner families currently reject
-this head; see [supported options](../observations.md#algorithm-support-for-v7-and-consequence-handling).
+the auxiliary head (not the default late adapter); see [supported options](../observations.md#algorithm-support-for-v7-and-consequence-handling).
 
 ## Late consequence adjustment
 
-![Physical actor and private evidence adapter combine only at the action-logit boundary](../assets/diagrams/v7-late-consequence.svg)
+![Physical network and private evidence adapter combine at action logits or Q scores](../assets/diagrams/v7-late-consequence.svg)
 
-Only V7 ordinary PPO and masked PPO currently support this option. In late mode,
+All fourteen learners support this fresh V7 default in Python and native CPU
+execution. Explicit input integration remains available. In late mode,
 local/general/context evidence bypasses the physical actor/critic trunk. A
 private small adapter turns each action's saved evidence into a bounded residual:
 
 ```text
 features = confidence × outcome_rate × [1, hunger, health_deficit, own_readiness]
 residual[action] = bound × tanh(weighted_sum(features[action]))
-final_logit[action] = base_logit[action] + residual[action]
+final_score[action] = base_score[action] + residual[action]
 ```
 
 The adapter explicitly conditions on the animal's own needs, not every spatial
@@ -183,11 +191,19 @@ residuals `[0.0, 0.4, -0.2]` produce `[0.2, 0.3, -0.2]` before softmax. These
 are illustrative numbers, not recorded predictions. They show why the residual
 can change the preferred action without multiplying the whole policy by zero.
 
-PPO sampling, stored old log probabilities, objective ratios and KL tests all
-use the **final** distribution. Masked PPO applies its physical mask after the
-adjustment. Moving evidence to this branch changes the model architecture and
-signature; it is not a transparent optimization or a supported shortcut for
-DQN, A2C, GRPO or recurrent learners.
+Sampling, stored old log probabilities and categorical learning objectives use
+the **final** distribution. Masked PPO applies its physical mask after the
+adjustment. Value learners train adjusted Q predictions and synchronize private
+target adapters with their target networks. QR-DQN broadcasts an action residual
+to its quantiles and sums their gradients. GRPO freezes a matching reference
+adapter. Recurrent models keep evidence outside the cell and use the sampled
+evidence at each sequence step. TRPO includes adapter parameters in its Fisher
+product and KL-constrained line search. Discrete SAC adjusts its actor while
+twin critics remain physical. See the [algorithm matrix](../observations.md#algorithm-support-for-v7-and-consequence-handling).
+
+Moving evidence changes the architecture/signature. Old absent adapters remain
+absent on exact restore; choose `consequence_integration: input` with no adapter
+for compatible old full-input weights. No silent weight migration occurs.
 
 ## State across birth, episodes and restoration
 
@@ -210,7 +226,12 @@ Track both settings when interpreting apparent learning across episodes.
 2. Use its observation view for sensed target slots, personal movement and the V7 scent compass.
 3. Inspect consequence rows where enabled. The general/context distinction matters; the physical world changing does not force episode-published rows to change.
 4. Play through saved diagnostic ticks to watch probabilities and sampled hidden activations change.
-5. For late models, compare base probabilities, signed adjustments and final probabilities.
+5. For late models, follow each row from raw main-network logit/Q through its
+   signed consequence marker and adjusted score to the final prediction. Only
+   categorical final predictions apply mask/softmax. Activate a marker or use the
+   action selector to inspect saved local/general/context evidence, including
+   masked actions. The top action is the highest eligible prediction, not a
+   guarantee of the action selected under exploration. See the [shared panel specimen](../viewer-visual-reference.md#before-adjustment-and-after-late-consequences).
 6. Use the metrics dashboard for species-level cumulative witnessed/consequence trends.
 
 The species dashboard and inspector's cumulative consequence summaries describe

@@ -33,8 +33,10 @@ an automatic bonus for proximity. Optional contests configure effort/damage and 
 coefficients. See [reward rules](rewards.md) and [competition](competition.md).
 
 Consequence tables record physical outcome associations, not scalar rewards.
-Auxiliary prediction and late evidence placement are explicit PPO/masked-PPO
-options; they do not rewrite the world's accounting or copy foreign PPO actions.
+Auxiliary prediction remains an explicit PPO/masked-PPO objective. Late evidence
+placement is the fresh V7 default for all learners, with explicit input routing
+retained. These private learning objectives do not rewrite the world's reward
+accounting or copy foreign policy actions.
 V7 inputs expose current state, readiness, history and scent as configured. The
 [consequence pipeline](learning/consequence-pipeline.md) explains separate
 publication and private-learning schedules.

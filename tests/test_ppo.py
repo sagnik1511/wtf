@@ -28,7 +28,7 @@ from wtf.learning.ppo import (
 from wtf.storage.replay_io import load_chunk
 from wtf.storage.recording import Recorder
 from wtf.experiment.runner import Experiment
-from tests.test_simulation import config
+from tests.test_simulation import config, legacy_senses
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,8 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def ppo_settings():
     p = copy.deepcopy(load(ROOT / "environments/ppo.json")["brains"]["prey_ppo"])
     # Numerical fixtures deliberately retain the original 20-input contract.
-    for key in ("observation_actions", "movement_history_steps", "scent_observation"):
-        p.pop(key, None)
+    legacy_senses(p)
     p.update(observation_version=1, observation_top_k=1, entropy_coefficient=0.01)
     p["network"]["hidden_layers"] = [4, 3]
     p.update(rollout_steps=4, batch_size=2, epochs=2, target_kl=0)

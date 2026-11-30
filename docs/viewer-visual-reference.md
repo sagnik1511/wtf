@@ -210,7 +210,10 @@ between recorded brain samples, so compare the displayed sample timestamps.
 Inputs are normalized brain features, not necessarily physical units.
 
 **Watch animal brain** follows the selected animal's recorded inputs, outputs and
-sampled activations during playback. **Explain saved brain** instead evaluates
+sampled activations during playback. When its sample has valid late-consequence
+diagnostics, the expanded window uses the [same score/marker/prediction component](#before-adjustment-and-after-late-consequences)
+as the sidebar; otherwise its recorded prediction bars remain available.
+**Explain saved brain** instead evaluates
 an archived species/sex champion on those inputs. Colored action bars show that
 archive's inference; gray comparison bars show recorded scores. Masked actions
 are labeled. Value-based brains show action values rather than probabilities.
@@ -303,11 +306,60 @@ bearing/strength/freshness. Scent uses a compact body-relative compass beside
 strength/freshness gauges; redundant numerical-direction, motion-reliability and
 explanatory text rows are omitted. Channel captions and axis/gauge labels remain
 for interpretation, including multiple species/sex channels. A scent bearing does not identify a source animal or
-reconstruct alternative patches. The late-policy panel shows base action
-probabilities and signed learned logit residuals; the usual output chart contains
-final adjusted probabilities. All values are sampled at the diagnostic timestamp,
+reconstruct alternative patches. The late-policy panel uses one aligned
+main-network score / consequence marker / adjusted score / prediction comparison
+instead of separate unmatched charts. It replaces the duplicate final prediction chart for late models. All values are sampled at the diagnostic timestamp,
 not recomputed from a later world. The base network structure excludes evidence
-channels; archived local input attributions include the late branch. Base-network
+channels; archived local input attributions include the late branch. The first
+column counts only the physical prefix (128 for the current seaside predator),
+while a separate evidence → learned adjustment → action-score diagram shows
+where the remaining 32 recorded values join. The observation heading reports
+both widths; the full recorded-vector table remains available. Base-network
 edge drawings do not depict that branch's individual parameter routes. These
 controls use the existing light/dark palette and respect the loaded recording.
 See [V7 definitions and compatibility](observations.md#observation-version-7).
+
+
+<a id="before-adjustment-and-after-late-consequences"></a>
+
+## Main-network scores, consequence markers and predictions
+
+![Actual shared comparison renderer with hypothetical policy, Q and source-evidence values](assets/viewer/late-consequences.svg)
+
+This is a static, source-rendered demonstration with hypothetical values, not a
+saved experiment or evidence of learned improvement. The chart uses the same
+component as the agent inspector and archived-brain explanation. Its HTML table
+and action selector are reflowed into SVG for documentation; the viewer controls
+remain interactive.
+
+Each action keeps one row across **Main-net logit**, **Consequence**, **Adjusted
+logit** and **Prediction**. The main-network and adjusted logits are raw scores;
+only the final prediction is a probability after the recorded mask and softmax.
+The signed consequence change is in logit units, not percentage points. For value
+learners, **Main-net Q**, the change, **Adjusted Q** and **Final return** stay on
+their real Q-value scale without softmax.
+
+An upward triangle marks an increase, a downward triangle a decrease, and a circle
+a neutral adjustment. Click a marker, or focus it and press Enter/Space, to select
+that action's evidence. Masked markers remain selectable. After the evidence view
+redraws, focus returns to the action selector. A highlighted summary shows whether
+the highest eligible prediction changed; exploration may still choose another
+action.
+
+Select an action to inspect its saved local-witness, general species and context
+confidence/harm/feeding/birth estimates. Available sources depend on the saved
+contract. Zero-confidence outcomes display as unknown, not harmful. Masked
+actions remain selectable so evidence is not hidden by present eligibility.
+The focus persists within its inspector/explanation section while playback
+advances and resets when the explained target changes. Input interventions label
+the table **What-if evidence**. Tables and charts scroll within the panel on narrow screens,
+and use the existing light/dark palette. Keyboard users can focus both labeled
+horizontal-scroll regions, with a visible focus ring that follows the theme.
+No additional replay fields are stored.
+
+These are the evidence values for that sample, not causal contribution shares or
+the cumulative outcome averages elsewhere in the inspector/dashboard. In archived
+explanations, the separate archived-versus-recorded comparison remains explicitly
+named so it is not confused with the same model's main-score-to-prediction route.
+See [how the branch is trained](learning/consequence-pipeline.md#late-consequence-adjustment)
+and [saved-brain explanation limits](explainability.md#late-consequence-explanations).

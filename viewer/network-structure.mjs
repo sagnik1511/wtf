@@ -23,9 +23,12 @@ const svg = (tag, attrs = {}, text) => {
 export { inputLabels } from './input-layout.mjs';
 import { compactLayout, inputLabels } from './input-layout.mjs';
 
-export function inputInterpretation(diagnostic, template) {
-  const root = el('section', undefined, 'brain-input-meaning'),
-    o = observationView(diagnostic?.features, template);
+export function inputInterpretation(
+  diagnostic,
+  template,
+  o = observationView(diagnostic?.features, template),
+) {
+  const root = el('section', undefined, 'brain-input-meaning');
   root.append(el('h4', 'What the inputs describe'));
   if (!o) {
     root.append(
@@ -76,6 +79,89 @@ export function inputInterpretation(diagnostic, template) {
   );
   return root;
 }
+export function observationRouting(diagnostic, template = {}) {
+  const recorded = diagnostic?.features?.length ?? 0;
+  const late = Boolean(
+    template?.late_consequence || diagnostic?.late_consequence,
+  );
+  const main =
+    late && template?.observation_version === 7
+      ? compactLayout(template).physical
+      : recorded;
+  return {
+    recorded,
+    main,
+    evidence: recorded - main,
+    late: late && main < recorded,
+  };
+}
+
+export function archivedInputWidth(report) {
+  if (!report.late_consequence) return report.layers[0].size;
+  if (
+    Number.isInteger(report.policy_inputs) &&
+    report.policy_inputs > 0 &&
+    report.policy_inputs <= report.features.length
+  )
+    return report.policy_inputs;
+  // Older explanation servers report the complete record as their first layer.
+  // V7's canonical evidence labels identify the same physical/evidence boundary.
+  const firstEvidence = report.features.findIndex((f) =>
+    /^(Collective |Species action |Consequence )/.test(f.label),
+  );
+  return firstEvidence >= 0 ? firstEvidence : report.layers[0].size;
+}
+
+function lateBranch(description) {
+  const count = description.lateEvidence?.values.length;
+  if (!count) return null;
+  const root = el('section', undefined, 'network-late-evidence');
+  root.append(el('h4', `Late consequence branch · ${count} recorded values`));
+  const chart = svg('svg', {
+    viewBox: '0 0 660 76',
+    role: 'img',
+    'aria-label': `${count} consequence values bypass hidden layers and adjust action scores`,
+  });
+  for (const [i, name] of [
+    `Evidence · ${count}`,
+    'Learned adjustment',
+    'Action scores',
+  ].entries()) {
+    const x = 10 + i * 220;
+    chart.append(
+      svg('rect', {
+        x,
+        y: 10,
+        width: 190,
+        height: 42,
+        rx: 7,
+        fill: 'none',
+        stroke: visualColor('#8ac8ff'),
+      }),
+      svg('text', { x: x + 95, y: 36, 'text-anchor': 'middle' }, name),
+    );
+    if (i < 2)
+      chart.append(
+        svg('path', {
+          d: `M${x + 192} 31 H${x + 218} m-6 -5 l6 5 -6 5`,
+          fill: 'none',
+          stroke: visualColor('#8ac8ff'),
+        }),
+      );
+  }
+  chart.append(
+    svg(
+      'text',
+      { x: 330, y: 71, 'text-anchor': 'middle' },
+      'Joins after the main network · bypasses hidden layers',
+    ),
+  );
+  const scroll = el('div', undefined, 'network-structure-scroll');
+  scroll.append(chart);
+  root.append(scroll);
+  return root;
+}
+
 export function animalStructure(
   diagnostic,
   template = {},
@@ -107,6 +193,7 @@ export function animalStructure(
   if (widths.some((w) => !Number.isInteger(w) || w < 1) || !widths.length)
     return null;
   const labels = inputLabels(template, diagnostic.features.length),
+    routing = observationRouting(diagnostic, template),
     view = predictionView(diagnostic);
   const output = diagnostic.return_quantiles
     ? Object.entries(diagnostic.return_quantiles).flatMap(([action, values]) =>
@@ -122,17 +209,14 @@ export function animalStructure(
     output.push({ label: 'Value', value: diagnostic.state_value });
   return {
     rank: widths.length,
+    lateEvidence: routing.late
+      ? { values: diagnostic.features.slice(routing.main) }
+      : null,
     stages: [
       {
-        label: template.late_consequence
-          ? 'Physical input · consequence evidence joins after logits'
-          : 'Observation',
-        values: template.late_consequence
-          ? diagnostic.features.slice(0, compactLayout(template).physical)
-          : diagnostic.features,
-        labels: template.late_consequence
-          ? labels.slice(0, compactLayout(template).physical)
-          : labels,
+        label: routing.late ? 'Physical input' : 'Observation',
+        values: diagnostic.features.slice(0, routing.main),
+        labels: labels.slice(0, routing.main),
       },
       ...widths.map((size, i) => ({
         label:
@@ -154,18 +238,24 @@ export function animalStructure(
   };
 }
 export function archivedStructure(report) {
+  const physical = archivedInputWidth(report);
   return {
+    lateEvidence: report.late_consequence
+      ? { values: report.features.slice(physical).map((f) => f.value) }
+      : null,
     rank: Math.max(0, report.layers.length - 2),
     available: true,
     stages: report.layers.map((layer, i) => ({
-      label: layer.label,
-      values: i ? layer.values : report.features.map((f) => f.value),
+      label: !i && report.late_consequence ? 'Physical input' : layer.label,
+      values: i
+        ? layer.values
+        : report.features.slice(0, physical).map((f) => f.value),
       labels: i
         ? Array.from(
             { length: layer.size },
             (_, j) => layer.nodes.find((n) => n.index === j)?.label ?? `${j}`,
           )
-        : report.features.map((f) => f.label),
+        : report.features.slice(0, physical).map((f) => f.label),
       recurrent: layer.activation === 'gru',
     })),
   };
@@ -198,6 +288,8 @@ export function networkStructure(description, k = DEFAULT_NETWORK_RANK) {
         : `Input → output summary · rank ${plan.rank} > k ${plan.k}`,
     ),
   );
+  const evidence = lateBranch(description);
+  if (evidence) root.append(evidence);
   if (!plan.full) {
     root.append(
       el(

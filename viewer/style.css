@@ -145,7 +145,16 @@ textarea::placeholder {
   color: var(--muted);
   opacity: 1;
 }
-:where(button, select, input, textarea, summary):focus-visible {
+:where(
+    button,
+    select,
+    input,
+    textarea,
+    summary,
+    .late-comparison-scroll,
+    .late-evidence-scroll,
+    .late-consequence-marker
+  ):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1675,4 +1684,88 @@ footer {
 
 .competition-legend {
   color: var(--contest-text);
+}
+
+.late-consequence-view {
+  min-width: 0;
+}
+.late-consequence-view h3 {
+  margin-top: 0;
+}
+.late-decision-summary {
+  padding: 9px 12px;
+  border-left: 3px solid var(--muted);
+  background: var(--panel);
+  font-weight: 600;
+}
+.late-decision-summary.changed {
+  border-color: var(--accent);
+}
+.late-decision-flow {
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.late-action-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  margin: 8px 0;
+}
+.late-action-control select {
+  max-width: 100%;
+  font: inherit;
+}
+.late-comparison-scroll,
+.late-evidence-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.late-comparison-scroll svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+.late-consequence-view svg text {
+  font:
+    11px system-ui,
+    sans-serif;
+  fill: var(--text);
+}
+.late-evidence-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+.late-evidence-table th,
+.late-evidence-table td {
+  padding: 7px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.late-evidence-table th {
+  font-weight: 500;
+}
+.late-evidence-gauge {
+  display: block;
+  width: 48px;
+  height: 4px;
+  margin-bottom: 4px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.late-evidence-gauge > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.late-consequence-marker {
+  cursor: pointer;
 }

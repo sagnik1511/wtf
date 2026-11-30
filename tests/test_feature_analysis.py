@@ -81,6 +81,7 @@ class FeatureAnalysisTests(unittest.TestCase):
     def test_optional_v7_input_evidence_conditions_masks_and_xai(self):
         case = load("life_cycle")
         template = case["brains"][case["species"]["prey"]["brain"]]
+        template["movement_history_steps"] = 3  # Explicit optional evidence fixture.
         names = feature_names(template)
         sample = diagnostic(case)
         sample["features"][names.index("Scent blended any strength")] = 0.7

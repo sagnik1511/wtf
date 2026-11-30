@@ -21,8 +21,30 @@ from wtf.simulation.world import Animal, Resource, World
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def legacy_senses(template):
+    """Keep isolated numerical fixtures on their explicit non-social base inputs."""
+    for key in (
+        "late_consequence",
+        "consequence_integration",
+        "observation_actions",
+        "movement_history_steps",
+        "scent_observation",
+        "consequence_observation",
+        "consequence_scope",
+    ):
+        template.pop(key, None)
+    return template
+
+
 def config():
     c = load(ROOT / "environments/baseline.json")
+    # Isolated mechanics retain their legacy non-social observation contract.
+    c["consequence_learning"] = {"enabled": False}
+    for template in c["brains"].values():
+        template.pop("late_consequence", None)
+        template.pop("consequence_integration", None)
+        template.pop("consequence_observation", None)
+        template.pop("consequence_scope", None)
     c["recording"].update(encoding="delta", compression="gzip")
     for spec in c["species"].values():
         spec.pop("mutation", None)
@@ -40,6 +62,9 @@ def config():
         spec["champion_selection"] = {
             "criterion": "lifespan" if spec["diet"] == "resource" else "kills"
         }
+        # These baseline mechanics fixtures retain their captured legacy mating
+        # geometry; dedicated mutual-visibility tests exercise the fresh default.
+        spec["reproduction"]["require_mutual_visibility"] = False
         spec["reproduction"].update(mate_observation="nearest", mate_progress_reward=0)
         spec["reproduction"]["intent_steps"] = 1
         spec["reproduction"]["intent_persistence"] = "rest_only"

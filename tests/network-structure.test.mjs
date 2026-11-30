@@ -231,3 +231,75 @@ test('Multilayer scalar DQN/DDQN show three dense blocks and one Q output per ac
     assert.equal(animalStructure(diagnostic, template).available, false);
   }
 });
+
+test('Late predator evidence bypasses the 128-unit trunk in live and archived views', () => {
+  const actions = [
+    'move_forward',
+    'turn_left',
+    'turn_right',
+    'rest',
+    'attack',
+    'reproduce',
+    'swim',
+    'challenge',
+  ];
+  const template = {
+    type: 'maskable_ppo',
+    observation_version: 7,
+    observation_top_k: 10,
+    observation_actions: actions,
+    scent_observation: { mode: 'blended', radius: 2 },
+    consequence_observation: true,
+    consequence_scope: 'species_action',
+    late_consequence: {},
+    network: { hidden_layers: [64, 32] },
+  };
+  const diagnostic = {
+    algorithm: 'maskable_ppo',
+    features: Array(160).fill(0.2),
+    action_probabilities: Object.fromEntries(actions.map((a) => [a, 1 / 8])),
+    activations: {
+      version: 1,
+      layers: [Array(64).fill(0.1), Array(32).fill(0.2)],
+    },
+  };
+  const live = animalStructure(diagnostic, template);
+  assert.equal(live.stages[0].values.length, 128);
+  assert.equal(live.lateEvidence.values.length, 32);
+  assert(live.stages[0].labels.every((l) => !l.startsWith('Species action ')));
+  const features = inputLabels(template, 160).map((label, index) => ({
+    index,
+    label,
+    value: 0.2,
+  }));
+  const report = {
+    policy_inputs: 128,
+    late_consequence: {},
+    features,
+    layers: [
+      { label: 'Observation', size: 128, values: [], nodes: [] },
+      { label: 'Hidden 1', size: 64, values: Array(64).fill(0.1), nodes: [] },
+      { label: 'Hidden 2', size: 32, values: Array(32).fill(0.1), nodes: [] },
+      { label: 'Base logits', size: 9, values: Array(9).fill(0.1), nodes: [] },
+    ],
+  };
+  const archived = archivedStructure(report);
+  assert.equal(archived.stages[0].values.length, 128);
+  assert.equal(archived.lateEvidence.values.length, 32);
+  assert.equal(
+    structurePlan(archived).connections,
+    128 * 64 + 64 * 32 + 32 * 9,
+  );
+  for (const rank of [0, 2]) {
+    const rendered = text(networkStructure(archived, rank));
+    assert(rendered.includes('32 recorded values'));
+    assert(rendered.includes('bypasses hidden layers'));
+  }
+  // An already-running older explanation server still supplies enough canonical labels.
+  delete report.policy_inputs;
+  report.layers[0].size = 160;
+  assert.equal(archivedStructure(report).stages[0].values.length, 128);
+  assert.equal(report.features.length, 160);
+  delete report.late_consequence;
+  assert.equal(archivedStructure(report).stages[0].values.length, 160);
+});

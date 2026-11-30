@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "a2c",
-  "description": "Independent A2C agents; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Independent A2C agents; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -206,7 +206,7 @@
       "rollout_steps": 32,
       "normalize_advantages": true,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -219,7 +219,10 @@
         "eat",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     },
     "predator_small_a2c": {
       "network": {
@@ -237,7 +240,7 @@
       "rollout_steps": 32,
       "normalize_advantages": true,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -250,7 +253,10 @@
         "attack",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     }
   },
   "experiment": {
@@ -273,5 +279,12 @@
   "scent_trails": {
     "enabled": true,
     "lifetime_steps": 32
+  },
+  "consequence_learning": {
+    "enabled": true,
+    "max_contexts": 512,
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   }
 }

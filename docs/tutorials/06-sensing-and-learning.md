@@ -15,12 +15,20 @@ No GPU, notebook or external ML framework is required.
 | `senses` | V7 + history + blended scent | Existing ordinary PPO only |
 | `input` | Above + local/general/context evidence | Evidence is read as normal network inputs |
 | `auxiliary` | Same inputs as `input` | Additional private outcome-prediction head |
-| `late` | Same recorded evidence | Evidence bypasses physical trunk; private late adapter and auxiliary head enabled |
+| `late` | Same recorded evidence | Evidence bypasses physical trunk; private late adapter enabled |
 
-The last two profiles require ordinary PPO or masked PPO. Their objectives and
-model signatures differ from the first two; they are not alternative display
-settings. A2C, DQN, GRPO and the other learners can use the sensory/input features
-without acquiring an unsupported auxiliary/late head.
+Only the `auxiliary` profile requires ordinary PPO or masked PPO. The other
+profiles, including late routing, support all fourteen learners. Their model
+signatures differ; these are training architectures, not display settings.
+
+Current `ppo` already includes general consequences. The `senses` profile below
+is an explicit opt-out control; the other profiles deliberately choose richer
+local/both evidence and episode publication, rather than demonstrating the new
+general-only continuous default.
+
+All profiles below deliberately opt into a three-step history window for
+teaching. Maintained presets, including `tracking`, now use H=0; omit this
+opt-in when reproducing those current defaults.
 
 This example starts from `ppo`, keeping its learner, architecture, geography,
 health/energy costs, mating radii, mutual intent and rewards. Changing the profile
@@ -58,7 +66,7 @@ config["recording"].update(
 config["scent_trails"] = {"enabled": True, "lifetime_steps": 32}
 
 if PROFILE == "senses":
-    config.pop("consequence_learning", None)
+    config["consequence_learning"] = {"enabled": False}
 else:
     config["consequence_learning"] = {
         "enabled": True,
@@ -78,17 +86,20 @@ for template in config["brains"].values():
         "social_observation",
         "consequence_observation",
         "consequence_scope",
+        "consequence_integration",
         "auxiliary_consequence",
         "late_consequence",
     ):
         template.pop(key, None)
+    template["consequence_observation"] = False
     if PROFILE != "senses":
         template.update(
             social_observation={"history_steps": 4, "max_neighbors": 8},
             consequence_observation=True,
             consequence_scope="both",
+            consequence_integration="late" if PROFILE == "late" else "input",
         )
-    if PROFILE in {"auxiliary", "late"}:
+    if PROFILE == "auxiliary":
         if template["type"] not in {"ppo", "maskable_ppo"}:
             raise ValueError("This objective needs PPO or masked PPO")
         template["auxiliary_consequence"] = {"coefficient": 0.1}

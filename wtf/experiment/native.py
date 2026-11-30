@@ -42,7 +42,7 @@ def _engine_module():
     )
     if (
         any(not hasattr(engine, name) for name in required)
-        or getattr(engine, "lifecycle_version", 0) < 7
+        or getattr(engine, "lifecycle_version", 0) < 11
     ):
         raise RuntimeError(
             "The installed standalone C++ engine is outdated; rebuild it with "
@@ -124,6 +124,8 @@ def _policy_head_networks(brain):
     for field, expected in (
         ("auxiliary", AuxiliaryConsequence),
         ("late", LateConsequence),
+        ("target_late", LateConsequence),
+        ("reference_late", LateConsequence),
     ):
         head = getattr(brain, field, None)
         _require_native_owner(head, expected, "head")
@@ -265,7 +267,7 @@ def _pack_import_models(state):
             for field in fields:
                 if field in brain:
                     brain[field] = parameters(brain[field])
-            for head in ("auxiliary", "late"):
+            for head in ("auxiliary", "late", "target_late", "reference_late"):
                 if head in brain:
                     for field in ("network", "moments", "variances"):
                         brain[head][field] = parameters(brain[head][field])

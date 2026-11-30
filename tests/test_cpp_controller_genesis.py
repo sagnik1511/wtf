@@ -25,6 +25,8 @@ class NativeControllerGenesisTests(unittest.TestCase):
         for kind in KINDS:
             environment = load("baseline" if kind == "q_network" else "ppo")
             template = copy.deepcopy(next(iter(environment["brains"].values())))
+            template.pop("late_consequence", None)
+            template.pop("consequence_integration", None)
             template["type"] = kind
             for depth in ([3], [3, 4, 2], []):
                 if kind == "q_network" and not depth:
@@ -45,17 +47,22 @@ class NativeControllerGenesisTests(unittest.TestCase):
                             config.setdefault("exploration", {"initial": 1})
                             config.setdefault("group_size", 2)
                             config.setdefault("rollout_horizon", 2)
-                            if kind in ("ppo", "maskable_ppo") and version == 7:
+                            if version == 7:
                                 config["social_observation"] = {}
                                 config["consequence_scope"] = "both"
-                                config["late_consequence"] = {"bound": 1}
-                                config["auxiliary_consequence"] = {"coefficient": 0.1}
+                                config["late_consequence"] = {"max_adjustment": 1}
+                                if kind in ("ppo", "maskable_ppo"):
+                                    config["auxiliary_consequence"] = {
+                                        "coefficient": 0.1
+                                    }
                             actions = (
                                 config.get("observation_actions")
                                 or next(iter(environment["species"].values()))[
                                     "allowed_actions"
                                 ]
                             )
+                            if version == 7:
+                                config["observation_actions"] = list(actions)
                             expected = create_brain(
                                 config, actions, seed, seed + 456
                             ).checkpoint()

@@ -14,15 +14,19 @@ radius, readiness, consent or challenge eligibility. No sniff action is required
 ## Enable and configure
 
 The maintained [tracking preset](../environments/tracking.json) extends masked
-PPO with three previous steps of visual memory and automatic ground-scent
-sampling. Maintained run presets now enable these senses alongside V7;
-custom configurations can still omit either one. See [sensory defaults](configuration.md#v7-sensory-preset-defaults).
+PPO with automatic ground-scent sampling and general consequences. Like every
+maintained preset, it now sets movement history to zero. The history fragment
+below is an explicit opt-in for a copied configuration; it is not enabled by
+the `tracking` preset name. See [sensory defaults](configuration.md#v7-sensory-preset-defaults).
 
 ```sh
 .venv/bin/python -m wtf run tracking --runs 1 --seed 100 --progress
 .venv/bin/python -m wtf view --results results
 ```
 
+For an opt-in history example, set `movement_history_steps: 3` in the copied
+brain template and start with matching inputs/weights. The commands above run
+the unchanged H=0 preset and show scent without personal motion history.
 At the environment root, enable trail deposition and its lifetime:
 
 ```json
@@ -122,8 +126,10 @@ sex channels do not reveal individual identity, age, health or mating consent.
 
 V7 uses seven values per personal motion track, independent of the configured
 history length, plus four values per scent channel. One blended channel combines
-all species/sex groups anonymously. The maintained tracking preset has 106 prey
-and 267 predator inputs, using k=3/10 and H=3. The
+all species/sex groups anonymously. The maintained tracking preset has 104 prey
+and 155 predator inputs, using k=3/10 and H=0 plus fresh general consequences.
+Explicit H=3 restores the 146/295 example widths; exact old resumes retain H=3
+when captured. The
 [worked memory/scent guide](learning/memory-and-scent.md) explains fields,
 fading, reachability, mixture arithmetic and information loss.
 

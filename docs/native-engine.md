@@ -15,11 +15,21 @@ in the [release notes](releases/0.1.0.0.md) and [performance guide](performance.
 All built-in learners have differential correctness coverage; timing/RAM figures
 apply to the listed workloads.
 
-The current checkout also includes the pending [0.1.0.1 lifecycle changes](releases/0.1.0.1.md).
-It requires native lifecycle capability version 7: rebuild an older extension to
-avoid retired pursuit/cycle reward implementations and stale 210° geometry.
+The checkout includes the committed [0.1.0.1 lifecycle changes](releases/0.1.0.1.md)
+and pending [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
+[0.1.0.4 optional mate seeking](releases/0.1.0.4.md) and
+[0.1.0.5 fresh general consequences](releases/0.1.0.5.md).
+It requires native lifecycle capability version 11: rebuild an older extension to
+avoid retired pursuit/cycle rewards, stale 210° geometry and missing reciprocal
+mating sight, optional mate seeking or missing fresh general-consequence inputs.
 Compatible historical
 playbacks remain readable; [retired settings and ledgers reject explicitly](compatibility.md#retired-approach-feedback).
+
+Initial native genesis uses the same fresh consequence-default resolver as
+Python: missing general inputs/persistent totals are enabled, explicit controls
+are preserved. Exact native checkpoint/import paths do not call that resolver
+or alter captured layouts. Existing weights must match the complete input/scope
+contract; no automatic padding is performed.
 
 ## Build and select
 
@@ -50,11 +60,11 @@ not require these additional build tools. See [installation](../INSTALL.md).
 | Learners | Q-network, DQN, DDQN, QR-DQN, Discrete SAC, PPO, masked PPO, MAPPO, A2C, REINFORCE, GRPO, TRPO, recurrent PPO and LSTM PPO |
 | Numbers | FP32 model/optimizer storage; existing FP64 arithmetic and ordered reductions |
 | World | Closed maps, resources, obstacles, terrain/elevation, swimming/current drift, day/night, hunting, contests, effort, starvation and deaths |
-| Reproduction | Proximal mutual consent, configured intent and age/cooldown windows, parental inheritance and rare child mutation |
+| Reproduction | Proximal mutual consent and fresh reciprocal sight, configured intent and age/cooldown windows, parental inheritance and rare child mutation |
 | Inputs | V1–V7; configured top-k/FOV, personal movement history, scent, local witnesses and consequence scopes |
 | Approach feedback | Lifetime ready-mate approach credit with private recovery budgets; retired pursuit/cycle checkpoints reject explicitly |
 | Shared evidence | Species outcome tables, bounded contexts, optional persistent action totals and continuous/episode publication; private neural weights remain independent |
-| Optional heads | Auxiliary outcome prediction and late consequence adjustment for ordinary/masked PPO, matching their Python support |
+| Consequence heads | Fresh V7 late adjustment across all 14 learners; auxiliary outcome prediction remains ordinary/masked PPO only |
 | Species | Arbitrary configured names; independent species/sex champions and private animal controllers |
 | Modes | Training, evaluation, random baseline, frozen-brain evaluation and configured early stopping |
 | Inspection | Recorded observations, predictions and sampled activations from native controllers; existing archived-weight explanation remains read-only |
@@ -253,7 +263,12 @@ the seed/ID/age/health needed for exact continuation.
 
 Fresh lifecycle defaults require a rebuilt extension advertising the lifecycle
 capability. The wrapper rejects stale native binaries with the rebuild command
-instead of silently ignoring youth rewards or safe consent persistence.
+instead of silently ignoring youth rewards, safe consent persistence or fresh
+mutual mating visibility. Captured absence of the mutual-visibility flag retains
+legacy LOS behavior; exact restore does not inject the fresh true default.
+Optional consenting targeting/aligned progress run natively with the same
+nonrenewing lifetime budget. Omitted progress mode retains distance behavior;
+these options add no observation slots, signatures or ledger fields.
 
 ## Native artifact jobs from Python
 

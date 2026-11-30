@@ -70,6 +70,10 @@ class DQNBrain(QRDQNBrain):
             ):
                 for key, values in online.items():
                     target_layer[key][:] = values
+            if hasattr(self, "late"):
+                self.target_late.network.layers = copy.deepcopy(
+                    self.late.network.layers
+                )
         self.last_metrics = {"td_loss": total_loss / count}
 
     def _batch_loss(self, samples, gradients):
@@ -97,8 +101,11 @@ class DQNBrain(QRDQNBrain):
                 self.algorithm == "ddqn",
             )
         total_loss = 0.0
+        late_gradients = self.late.network.zeros() if hasattr(self, "late") else None
         for item in samples:
             outputs, tape = self.network.forward(item.observation)
+            if late_gradients is not None:
+                outputs = self.late.adjust_values(outputs, item.observation)
             target = item.reward
             if not item.terminated:
                 if item.next_observation is None:
@@ -110,6 +117,10 @@ class DQNBrain(QRDQNBrain):
             gradient = [0.0] * len(outputs)
             gradient[action] = derivative
             self.network.accumulate_gradient(tape, gradient, gradients)
+            if late_gradients is not None:
+                self.late.accumulate(item.observation, gradient, late_gradients)
+        if late_gradients is not None:
+            self.late.apply(late_gradients, len(samples))
         return total_loss
 
     def _native_batchable(self):
@@ -149,6 +160,13 @@ class DQNBrain(QRDQNBrain):
             outputs, layers = self.network.forward(observation)
         else:
             outputs = self.network.predict(observation)
+        late_info = (
+            self.late.diagnostic(outputs, observation)
+            if hasattr(self, "late")
+            else None
+        )
+        if late_info is not None:
+            outputs = late_info["final_logits"]
         info = {
             "algorithm": self.algorithm,
             "features": observation,
@@ -158,6 +176,8 @@ class DQNBrain(QRDQNBrain):
             "replay_size": len(self.replay),
             "training_metrics": self.last_metrics.copy(),
         }
+        if late_info is not None:
+            info["late_consequence"] = {**late_info, "output_kind": "q_values"}
         return activation_sample(info, layers[1:-1]) if include_activations else info
 
 
@@ -170,4 +190,7 @@ class DDQNBrain(DQNBrain):
         """Evaluate the online-greedy next action with the target network."""
         values = self.values(observation)
         best = max(range(len(values)), key=values.__getitem__)
-        return self.target_network.predict_range(observation, best, best + 1)[0]
+        value = self.target_network.predict_range(observation, best, best + 1)[0]
+        if hasattr(self, "target_late"):
+            value += self.target_late.residuals(observation)[best]
+        return value

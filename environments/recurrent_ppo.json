@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "recurrent_ppo",
-  "description": "Independent GRU PPO with bounded sequence training and lifespan champions; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Independent GRU PPO with bounded sequence training and lifespan champions; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -212,7 +212,7 @@
       "recurrent_size": 16,
       "sequence_length": 8,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -225,7 +225,10 @@
         "eat",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     },
     "predator_recurrent_ppo": {
       "type": "recurrent_ppo",
@@ -249,7 +252,7 @@
       "recurrent_size": 32,
       "sequence_length": 8,
       "observation_version": 7,
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -262,7 +265,10 @@
         "attack",
         "reproduce",
         "challenge"
-      ]
+      ],
+      "consequence_observation": true,
+      "consequence_scope": "species_action",
+      "late_consequence": {}
     }
   },
   "experiment": {
@@ -285,5 +291,12 @@
   "scent_trails": {
     "enabled": true,
     "lifetime_steps": 32
+  },
+  "consequence_learning": {
+    "enabled": true,
+    "max_contexts": 512,
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   }
 }

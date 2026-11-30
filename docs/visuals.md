@@ -169,6 +169,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Day night (SVG)](visual-previews/viewer/day-night-svg.md) | [day-night.svg](assets/viewer/day-night.svg) |
 | [Environment objects (SVG)](visual-previews/viewer/environment-objects-svg.md) | [environment-objects.svg](assets/viewer/environment-objects.svg) |
 | [Forward vision (SVG)](visual-previews/viewer/forward-vision-svg.md) | [forward-vision.svg](assets/viewer/forward-vision.svg) |
+| [Late consequences (SVG)](visual-previews/viewer/late-consequences-svg.md) | [late-consequences.svg](assets/viewer/late-consequences.svg) |
 | [Object shadows (SVG)](visual-previews/viewer/object-shadows-svg.md) | [object-shadows.svg](assets/viewer/object-shadows.svg) |
 | [Observation v5 v6 (SVG)](visual-previews/viewer/observation-v5-v6-svg.md) | [observation-v5-v6.svg](assets/viewer/observation-v5-v6.svg) |
 | [Observation v5 (SVG)](visual-previews/viewer/observation-v5-svg.md) | [observation-v5.svg](assets/viewer/observation-v5.svg) |

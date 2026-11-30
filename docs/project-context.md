@@ -71,6 +71,18 @@ witnesses, publication, auxiliary targets, late policy routing and replay averag
 Keep those pages consistent with source and link them rather than duplicating
 partial feature descriptions in releases or the README.
 
+## Fresh general consequences
+
+Fresh configs enable missing general species/action consequences and persistent
+totals; missing timing stays continuous, contexts 512 and horizon 16. Explicit
+root/brain opt-outs, context/both scopes, episode timing and persistence false
+remain authoritative. Raw validation and exact restore/import keep old omissions
+off/context/nonpersistent. Changed input contracts require fresh or matching
+brains; native genesis uses capability 11. This requested modeling default is
+not evidence of higher births. Local witnesses and auxiliary objectives remain
+opt-in. Fresh V7 consumers use late routing, while `consequence_integration: input`
+with no adapter preserves early inputs. See [defaults and controls](social-learning.md#fresh-defaults-and-explicit-controls).
+
 ## Optional private consequence auxiliary objective
 
 `consequence_learning.persistent_action_totals` keeps 48 species-owned general
@@ -118,9 +130,9 @@ The priorities established during development are:
 - Optional editable geography maps add swim-only rivers, fractional currents
   and elevation costs. Legacy V1 flat brains use 20 features; terrain V2 uses 32.
   Optional version 3 uses 42 inputs including local mating readiness. Current
-  maintained run presets instead select compact V7, three-step personal history
-  and blended scent; baseline/archive and named comparison controls retain
-  their earlier contracts. [Mating observations](mating-observations.md)
+  maintained run presets instead select compact V7, no personal history by
+  default and blended scent; baseline/archive and named comparison controls retain
+  their base observation versions. [Mating observations](mating-observations.md)
   describes compatibility and guarded lineage promotion. Configurable
   [top-k observations](observations.md) add 12 canonical inputs per extra slot
   in V1–V5; V6/V7 and optional histories have their own documented widths;
@@ -338,8 +350,8 @@ the setup; [Ubuntu coverage](linux.md) must distinguish configured CI from passe
 ## Optional tracking senses
 
 [Visual memory and ground scent](tracking.md) are independent controls. Maintained
-run presets select three-step history and blended scent, while minimal and explicit
-legacy controls retain their documented layouts. Per-brain
+run presets select H=0 (history off) and blended scent. Positive history windows
+remain opt-in; exact saved configs retain their documented layouts. Per-brain
 `movement_history_steps` retains only personally selected sightings, with
 identity matching, missing-step masks and fading last-seen estimates. Root
 `scent_trails` owns sparse merged cell/species/sex deposits; per-brain
@@ -368,7 +380,7 @@ Never replace exact optimizer/buffer/RNG state with warm-start weights.
 
 ## Collective sensing and persistent outcome estimates
 
-Optional [collective learning](social-learning.md) adds 24 pooled witnessed
+Optional local [collective observations](social-learning.md) add 24 pooled witnessed
 same-species action/outcome inputs and V7 consequence blocks of four values per
 configured action after tracking/scent. Keep all policy weights, optimizers, exploration streams and
 rollout/replay buffers independent. Local cues require visibility at both ends;
@@ -376,7 +388,8 @@ never infer death from an out-of-view disappearance or expose numerical rewards.
 The shared empirical predictor pools own physical outcomes per exact species,
 including both sexes and unsuccessful animals. Templates may set
 `consequence_scope: "species_action"` to read published action-level aggregates
-regardless of current state/mask; omission/`context` preserves context lookup.
+regardless of current state/mask; this is the fresh default. Captured legacy
+omission and explicit `context` retain context lookup.
 Keep scope in model compatibility. V7 single-source modes use `4A` inputs for A configured actions; `both`
 concatenates general then context for `8A`. Canonical legacy layouts use 48/96;
 V6 additionally expands memberships. Preserve separate confidence, no
@@ -443,8 +456,8 @@ distances, retain explicit presence, summarize personally seen motion and encode
 four-value anonymous scent bearings. V7 action order is resolved/validated per
 brain template; unlike dynamic masks, it removes only unconfigured actions.
 History paths and alternate scent directions are deliberately summarized.
-`late_consequence.py` owns each PPO animal's neutral-initialized bounded residual
-and Adam state. Saved evidence bypasses the physical trunk, then adjusts actor
+`late_consequence.py` owns each animal's neutral-initialized bounded residual
+and private training state across all fourteen learners. Saved evidence bypasses the physical trunk, then adjusts actor
 logits before final probabilities/masking. Training and sampled diagnostics must
 use that same final policy; never query live evidence for an old rollout. Preserve
 KL rejection atomicity, auxiliary target exclusion, birth/private ownership,
@@ -475,8 +488,10 @@ Native state never retains a `PyObject` during execution. Each learner owns
 typed parameters, optimizer/target/reference state, RNGs and temporal buffers.
 Species consequence evidence is shared according to its publication schedule;
 neural weights, losses and private replay/rollouts are independent. Auxiliary
-and late-consequence heads remain limited to ordinary/masked PPO, matching the
-reference feature contract rather than being enabled for all algorithms.
+outcome heads remain limited to ordinary/masked PPO. Late-consequence routing
+supports all fourteen learners, including target/reference adapters, recurrent
+physical-only cells and TRPO's constrained adapter parameters. CUDA accelerator
+qualification excludes late heads so it cannot bypass their final predictions.
 
 Observation-phase occupancy, mating eligibility, spatial/scent lookups and
 visibility caches are rebuilt at decision boundaries. Template layouts and
@@ -509,6 +524,25 @@ lineage via explicit `lineage_qualification: "legacy"`, or select other criteria
 in configuration. Version-2 rank metadata and compact feeding/offspring ledgers
 are separate from neural inputs, rewards and physical mating. Exact old restores
 must not inject fresh selection defaults.
+
+## Mutual mating sight
+
+Fresh reproduction requires both parents to see each other from their current
+body, range and heading, with independent wall/water/night rules. Dedicated
+mate cues, approach feedback, physical masks and final birth resolution share
+this reciprocal gate independently of general target top-k. Explicit false or
+captured omission retains prior LOS/one-way-cue behavior. No brain width,
+signature or artifact format changes; native execution needs capability 11.
+See [lifecycle semantics](lifecycle.md#mutual-visual-access).
+
+## Optional mate-seeking controls
+
+`mate_observation: "consenting"` prioritizes ready visible mates with observed
+active intent, then distance/ID. `mate_progress_mode: "aligned"` adds heading
+cost and credits voluntary stationary turns as well as own dry walking under
+the same lifetime budget. Defaults stay eligible/distance; captured omission
+retains distance. No consent, extra slots or per-cycle renewal is introduced.
+See [targeting and progress](lifecycle.md#learning-to-seek-a-ready-mate).
 
 ## Retired approach feedback
 

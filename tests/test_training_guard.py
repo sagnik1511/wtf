@@ -186,7 +186,7 @@ class MatingObservationTests(unittest.TestCase):
         others = {i: b.checkpoint() for i, b in e.brains.items() if i != focal}
         group = collect_group(e.world, e.brains, focal)
         self.assertEqual([len(t) for t in group], [16] * 4)
-        self.assertTrue(all(len(s.observation) == 61 for t in group for s in t))
+        self.assertTrue(all(len(s.observation) == 79 for t in group for s in t))
         self.assertEqual(e.world.checkpoint(), before)
         self.assertEqual(
             {i: b.checkpoint() for i, b in e.brains.items() if i != focal}, others

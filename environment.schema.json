@@ -512,7 +512,7 @@
                     "type": "integer",
                     "enum": [150, 180, 210, 360],
                     "default": 150,
-                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes; not scent or physical action eligibility."
+                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes. Mutual mating visibility also gates reproduction action eligibility and births when required; scent and ordinary movement eligibility remain independent of this visual field."
                   }
                 },
                 "required": [
@@ -592,7 +592,7 @@
                     "type": "integer",
                     "enum": [150, 180, 210, 360],
                     "default": 210,
-                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes; not scent or physical action eligibility."
+                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes. Mutual mating visibility also gates reproduction action eligibility and births when required; scent and ordinary movement eligibility remain independent of this visual field."
                   }
                 },
                 "required": [
@@ -925,16 +925,27 @@
               },
               "mate_observation": {
                 "type": "string",
-                "enum": ["nearest", "eligible"],
+                "enum": ["nearest", "eligible", "consenting"],
                 "default": "eligible",
-                "description": "Fresh runs target the nearest visible personally ready opposite-sex conspecific in existing mate slots. Explicit nearest and legacy captured omission preserve nearest-of-any-readiness semantics. Does not expand vision or change mating radius/consent; brain dimensions stay identical."
+                "description": "Mate target choice: nearest visible opposite-sex conspecific, nearest personally eligible mate, or consenting (personally eligible mates with visible active intent first, then nearest). Mutual visibility applies when required; no top-k truncation or automatic consent."
               },
               "mate_progress_reward": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 10,
                 "default": 0.5,
-                "description": "Maximum ready-mate approach reward per lifetime. Requires both animals ready before and after own dry walking and the target visible at both ends. Shared credit caps retargeting. Zero or legacy omission disables shaping; private ledger is absent from replay animal fields."
+                "description": "Maximum ready-mate approach reward per lifetime. Requires both animals ready before and after the actor's permitted dry approach action and the target visible at both ends. Distance mode credits walking; aligned mode can also credit voluntary turning. Shared credit caps retargeting. Zero or legacy omission disables shaping; private ledger is absent from replay animal fields."
+              },
+              "require_mutual_visibility": {
+                "type": "boolean",
+                "default": true,
+                "description": "Require both parents to be in each other\u2019s current visual range, heading field and unobstructed sight for mate cues, reproduction masks and births. Fresh runs default to true; exact legacy restores with this field absent retain line-of-sight-only mating. Independent of nearest-k truncation and never substitutes for mutual consent."
+              },
+              "mate_progress_mode": {
+                "type": "string",
+                "enum": ["distance", "aligned"],
+                "default": "distance",
+                "description": "Bounded private approach feedback: distance preserves existing successful dry-walk credit; aligned also credits voluntary dry turns that improve distance-plus-heading cost toward an eligible visible mate. Aligned mode rejects the whole step if the actor is displaced or drifts, even after walking. Both reuse one nonrenewing lifetime credit budget, require personal readiness and configured mutual sight, and never force actions or consent. Captured omission retains distance."
               }
             },
             "required": [
@@ -1298,14 +1309,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -1438,7 +1449,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -1463,7 +1480,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -1681,14 +1706,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "auxiliary_consequence": {
                 "type": "object",
@@ -1835,7 +1860,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -1862,7 +1893,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -2056,14 +2095,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -2196,7 +2235,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -2220,7 +2265,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -2408,14 +2461,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -2548,7 +2601,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -2571,7 +2630,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -2791,14 +2858,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -2931,7 +2998,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -2958,7 +3031,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -3188,14 +3269,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -3328,7 +3409,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -3357,7 +3444,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -3575,14 +3670,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "auxiliary_consequence": {
                 "type": "object",
@@ -3729,7 +3824,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -3756,7 +3857,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -3985,14 +4094,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -4125,7 +4234,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -4153,7 +4268,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -4386,14 +4509,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -4526,7 +4649,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -4554,7 +4683,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -4784,14 +4921,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -4924,7 +5061,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -4953,7 +5096,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -5201,14 +5352,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -5341,7 +5492,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -5374,7 +5531,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -5576,14 +5741,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -5716,7 +5881,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -5741,7 +5912,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -5968,14 +6147,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -6108,7 +6287,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -6136,7 +6321,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -6363,14 +6556,14 @@
               },
               "consequence_observation": {
                 "type": "boolean",
-                "default": false,
-                "description": "Append consequence knowledge inputs: 48 for context or species_action scope, 96 for both. Each action has confidence, harm, feeding and birth estimates. Requires consequence_learning.enabled."
+                "default": true,
+                "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
               },
               "consequence_scope": {
                 "type": "string",
                 "enum": ["context", "species_action", "both"],
-                "default": "context",
-                "description": "Consequence inputs: context provides 48 state-matched estimates (legacy); species_action provides 48 published same-species action estimates independent of state/mask; both concatenates 48 general then 48 context inputs, each with confidence, allowing learned neural relevance. Requires consequence_observation=true; participates in model compatibility."
+                "default": "species_action",
+                "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
               },
               "soft_categories": {
                 "type": "object",
@@ -6503,7 +6696,13 @@
                     "description": "Maximum absolute learned consequence residual added to each action logit."
                   }
                 },
-                "description": "Optional V7 PPO/masked-PPO private learned late logit adjustment. Published evidence bypasses the physical input trunk and stays frozen in each rollout sample."
+                "description": "V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route."
+              },
+              "consequence_integration": {
+                "type": "string",
+                "enum": ["input", "late"],
+                "default": "late",
+                "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
               }
             },
             "required": [
@@ -6531,7 +6730,15 @@
                   "required": ["consequence_observation"],
                   "properties": {
                     "consequence_observation": {
-                      "const": true
+                      "const": true,
+                      "default": true,
+                      "description": "Fresh runs append consequence knowledge by default; explicit false opts out. General species_action estimates are the fresh default; context and both remain explicit alternatives. V1-V5 numeric layouts use 48 values per scope, V6 expands soft memberships, and V7 uses four values per configured action. Captured legacy omission stays disabled and existing signatures are never padded. Requires consequence_learning.enabled."
+                    },
+                    "consequence_scope": {
+                      "type": "string",
+                      "enum": ["context", "species_action", "both"],
+                      "default": "species_action",
+                      "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
                   }
                 }
@@ -6834,13 +7041,14 @@
     },
     "consequence_learning": {
       "type": "object",
-      "description": "Optional bounded species-level predictor of physical consequences, retained across episodes and recovery checkpoints. Individual policy parameters remain independent.",
+      "description": "Species consequence knowledge enabled for fresh runs by default, with independent animal policies and explicit opt-outs. Captured legacy omission stays off.",
       "required": ["enabled"],
       "additionalProperties": false,
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Enable training and persistent storage of consequence outcome frequencies; evaluation reads without training."
+          "description": "Enable training and persistent storage of consequence outcome frequencies; evaluation reads without training.",
+          "default": true
         },
         "max_contexts": {
           "type": "integer",
@@ -6864,8 +7072,8 @@
         },
         "persistent_action_totals": {
           "type": "boolean",
-          "default": false,
-          "description": "Retain species/action outcome totals independently of bounded context eviction; publication follows update_schedule. Legacy imports bootstrap from available context counts."
+          "default": true,
+          "description": "Fresh runs retain general species/action totals independently of bounded context eviction by default. Explicit false preserves context-derived totals; captured legacy omission retains false. Publication follows update_schedule."
         }
       }
     }

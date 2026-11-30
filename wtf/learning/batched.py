@@ -3,7 +3,7 @@
 from types import FunctionType
 from wtf.native import kernels
 from wtf.native.numeric import Float32
-from wtf.learning.ppo import MLP, PPOBrain
+from wtf.learning.ppo import MLP, PhysicalMLP, PPOBrain
 from wtf.learning.policy_gradients import A2CBrain, ReinforceBrain, GRPOBrain
 from wtf.learning.contextual_ppo import (
     LocalMLP,
@@ -67,7 +67,7 @@ def choose_actions(
             continue
         network = brain.network
         if (
-            type(network) not in (MLP, LocalMLP, CentralNetwork)
+            type(network) not in (MLP, PhysicalMLP, LocalMLP, CentralNetwork)
             or "predict" in vars(network)
             or not isinstance(type(network).predict, FunctionType)
             or type(network).predict.__module__
@@ -88,9 +88,10 @@ def choose_actions(
                 continue
             packed = tuple(observation) + brain.context if explore else observation
             index = len(jobs)
-            jobs.append((network.actor.layers, tuple(observation)))
+            jobs.append((network.actor.layers, tuple(observation[: network.inputs])))
             if explore:
-                jobs.append((network.critic.layers, packed))
+                critic_inputs = tuple(observation[: network.inputs]) + brain.context
+                jobs.append((network.critic.layers, critic_inputs))
             prepared[identity] = packed, index, 2 if explore else 0
         else:
             packed = (
@@ -137,7 +138,7 @@ def policy_plan(brains):
             continue
         network = brain.network.actor if type(brain) is MAPPOBrain else brain.network
         if (
-            type(network) not in (MLP, LocalMLP)
+            type(network) not in (MLP, PhysicalMLP, LocalMLP)
             or "predict" in vars(network)
             or not isinstance(type(network).predict, FunctionType)
             or type(network).predict.__module__

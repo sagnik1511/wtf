@@ -1673,11 +1673,12 @@ unchanged. The separately requested inspector cleanup removes verbose V7 text
 and uses a small scent compass; it does not change recorded observations.
 
 
-This new late-adapter CPU kernel is specific to `ppo` and `maskable_ppo`. Compact
-V7 observations and ordinary consequence-input mode support all fourteen
-algorithms. The [algorithm matrix](observations.md#algorithm-support-for-v7-and-consequence-handling)
-distinguishes those capabilities and explains why each other learner needs its
-own loss/target/recurrent integration before late placement can be enabled.
+This specialized late-adapter minibatch kernel remains specific to `ppo` and
+`maskable_ppo`. The complete native CPU engine and Python learners now integrate
+late routing across all fourteen algorithms, including their target, reference,
+recurrent and trust-region objectives. The [algorithm matrix](observations.md#algorithm-support-for-v7-and-consequence-handling)
+distinguishes that integration from this measured fused-PPO kernel. The historic
+benchmark above is unchanged and does not measure the newer learner extensions.
 
 
 ## V7 data flow and auxiliary batching
@@ -1787,3 +1788,39 @@ flag also invalidates the perception indexes when the normal observation pass
 next synchronizes them. Mate-only preparation cannot consume that invalidation.
 Scratch and dirty flags never enter checkpoints/replays and are discarded during
 trial reset; the existing private progress-credit recovery ledger is unchanged.
+
+
+## Late-evidence metadata reuse
+
+Private late adapters share a bounded LRU of at most 128 immutable offset plans.
+The key contains the complete compact layout, local-witness setting and scope;
+a changed contract selects another entry. The cache holds field offsets only,
+never observations, published rates, weights or gradients. Per-animal adapters,
+optimizers, Q target copies and GRPO reference copies remain independent.
+
+An isolated CPython helper benchmark assembled the same three-action,
+three-source evidence rows 20,000 times per repetition, across seven repetitions.
+Median time changed from 0.155873 s to 0.124998 s (1.247× for this helper).
+Sixty-four compatible heads shared one metadata plan while retaining 64 distinct
+learned weight arrays. This is not an end-to-end training or GPU speedup claim.
+Physical trunks also avoid multiplying the evidence tail through every hidden
+unit; changing the architecture changes learning, so it is not compared as an
+identical-trajectory speed optimization against early-input models.
+
+
+## Replay brain-window input reuse
+
+The expanded **Watch animal brain** panel uses one `observationView` result for
+both its input interpretation and the shared late-consequence evidence table.
+`inputInterpretation` accepts that already decoded observation; other callers
+retain its normal decode-on-demand behavior. This avoids decoding the same saved
+feature vector again to assemble the second part of one render.
+
+The decoded view lives only for that render. It is never retained across samples,
+animals, seeks or run changes. Independent network-structure validation still
+checks its input vector: the regression counts one observation-decode scan plus
+that separate validation scan, and verifies the saved diagnostic is unchanged.
+The shared chart uses existing recorded scores/evidence; older or incomplete
+late diagnostics keep the prediction-bar fallback. The compact sidebar does not
+receive a duplicate copy of this expanded chart. This is an operation/call-count
+improvement; no timing, RAM or training-speed gain is claimed.

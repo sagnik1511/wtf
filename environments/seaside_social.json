@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "seaside_social",
-  "description": "Coastal PPO with collective visible outcomes and bounded persistent species consequence learning; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Coastal PPO with collective visible outcomes and bounded persistent species consequence learning; V7 compact sensing, blended scent; movement history is optional and off by default.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -240,7 +240,7 @@
       },
       "consequence_observation": true,
       "consequence_scope": "species_action",
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -257,7 +257,8 @@
         "reproduce",
         "swim",
         "challenge"
-      ]
+      ],
+      "late_consequence": {}
     },
     "predator_ppo": {
       "type": "ppo",
@@ -286,7 +287,7 @@
       },
       "consequence_observation": true,
       "consequence_scope": "species_action",
-      "movement_history_steps": 3,
+      "movement_history_steps": 0,
       "scent_observation": {
         "mode": "blended",
         "radius": 2
@@ -300,7 +301,8 @@
         "reproduce",
         "swim",
         "challenge"
-      ]
+      ],
+      "late_consequence": {}
     }
   },
   "experiment": {
@@ -336,7 +338,9 @@
   "consequence_learning": {
     "enabled": true,
     "max_contexts": 512,
-    "horizon_steps": 16
+    "horizon_steps": 16,
+    "update_schedule": "continuous",
+    "persistent_action_totals": true
   },
   "scent_trails": {
     "enabled": true,

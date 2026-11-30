@@ -83,6 +83,9 @@ class NativeSensingTests(unittest.TestCase):
 
     def test_history_compensated_path_missing_sighting_and_same_tick(self):
         config = configuration()
+        # This test deliberately opts into the optional personal-history block.
+        for brain in config["brains"].values():
+            brain["movement_history_steps"] = 3
         # Keep the target visible while isolating compensated history arithmetic.
         for species in config["species"].values():
             species["body"]["field_of_view_degrees"] = 360

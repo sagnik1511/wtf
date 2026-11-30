@@ -222,3 +222,50 @@ test('Recorded view keeps input/output visible, summarizes deeper brains and def
   assert(text($('brain-content')).includes('rank 3 ≤ k 3'));
   $('brain-close').onclick();
 });
+
+test('Replay brain window updates the recorded late-consequence breakdown', () => {
+  const view = new AnimalBrainView();
+  const first = diagnostic(10);
+  first.late_consequence = {
+    base_logits: [1, 0],
+    adjustments: [-2, 2],
+    final_logits: [-1, 2],
+  };
+  $('brain-dialog').open = true;
+  view.update(context(first));
+  assert(
+    text($('brain-content')).includes('How consequences change the decision'),
+  );
+  assert(text($('brain-content')).includes('Top action: rest → eat'));
+  const next = diagnostic(20);
+  next.late_consequence = {
+    base_logits: [0, 1],
+    adjustments: [2, -2],
+    final_logits: [2, -1],
+  };
+  view.update(context(next));
+  assert(text($('brain-content')).includes('Top action: eat → rest'));
+  assert(!text($('brain-content')).includes('Top action: rest → eat'));
+  assert(
+    !text(activationPanel(first)).includes(
+      'How consequences change the decision',
+    ),
+  );
+});
+
+test('Expanded brain view decodes observations once and leaves saved inputs intact', () => {
+  const d = diagnostic(30);
+  let scans = 0;
+  const every = d.features.every;
+  Object.defineProperty(d.features, 'every', {
+    value(...args) {
+      scans++;
+      return every.apply(this, args);
+    },
+  });
+  const saved = JSON.stringify(d);
+  activationPanel(d, { observation_version: 1 }, { compact: false });
+  // One scan in observationView, one independent structure validation scan.
+  assert.equal(scans, 2);
+  assert.equal(JSON.stringify(d), saved);
+});

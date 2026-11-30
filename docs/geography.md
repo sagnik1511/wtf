@@ -42,7 +42,7 @@ Optional presets cover several map layouts, keeping one prey species and one pre
 `enclosed_valleys.json` uses **DQN for prey and PPO for predators**. The
 `river_crossing_ppo.json` preset uses PPO for both; `river_crossing.json` and
 `highlands.json` use Q networks. Maintained terrain presets now use V7 compact
-observations, three-step visual history and blended scent. Earlier terrain
+observations, history off and blended scent. Earlier terrain
 observation versions remain supported. Keep complete observation/action contracts
 when switching templates; see [observation versions](observations.md).
 Enclosed-valley prey can load matching terrain Q/DQN weights; predators need
@@ -62,8 +62,8 @@ Two enhanced river presets share the same map, top-k inputs and predator sight:
 
 The separate `_deep` JSON keeps the configured two-/four-hidden-layer networks
 available without replacing the earlier architecture. Both use version-7
-observations with `observation_top_k: 4`, three-step visual history and blended
-scent (130 inputs each). Predator sight is 14
+observations with `observation_top_k: 4`, history off and blended
+scent/general consequences (106 inputs each). Predator sight is 14
 plus up to 6 across water; prey sight remains 6 plus up to 3. PPO training settings
 match `river_crossing_ppo.json`, including the predator learning-rate multiplier
 of 1.25. See the [observation layout](observations.md).
@@ -171,7 +171,7 @@ long-term population balance and reproduction have not been calibrated.
 
 These six 40 × 28 presets start from the current `ppo.json` ecology: 64 prey,
 6 predators, ordinary PPO for both, 1,500 steps and version-7 observations with
-three-step visual history and blended scent.
+history off and blended scent/general consequences.
 They keep prey top-k=3, predator top-k=10, proximal mating radii 2/3 and the
 baseline's reproduction, health, reward and recording settings. They add
 explicit map-defined obstacles and the established swim/climb locomotion costs.
@@ -456,7 +456,13 @@ local cliff limits.
 
 ## Terrain observations and model compatibility
 
-Flat observation version 1 retains its 20 features. Version 2 appends 12 values:
+At top-k 1, flat observation V1 has a 20-feature base block; V2 appends 12 values below,
+before configured history/scent/evidence. Fresh general consequences add 48
+inputs to these V1–V5 numeric layouts. To keep strict legacy 20/32-input models
+in a fresh run, explicitly disable population consequence learning and each
+consuming brain flag, removing its scope and dependent auxiliary/late heads.
+See [the explicit opt-out recipe](social-learning.md#fresh-defaults-and-explicit-controls).
+Exact old resume keeps its captured settings.
 
 | Indices | Meaning |
 | --- | --- |

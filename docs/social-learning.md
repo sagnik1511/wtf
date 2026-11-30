@@ -6,7 +6,8 @@ The [consequence pipeline handbook](learning/consequence-pipeline.md) provides
 worked rates, publication timing, learning branches and a playback checklist.
 Use [Tutorial 6](tutorials/06-sensing-and-learning.md) for complete configurations.
 
-Two independent opt-ins add social information while keeping every animal's
+Fresh experiments enable general species/action consequence inputs by default;
+local witnessed observations remain opt-in. Both keep every animal's
 policy parameters, optimizer, exploration and learning experiences independent.
 Local collective observations pool visible same-species behavior. A separate
 bounded species predictor retains population experience across episodes. Neither
@@ -24,12 +25,62 @@ reward, remain unchanged.
 
 The editable [environment](../environments/seaside_social.json) uses ordinary PPO
 for both species on the existing [seaside map](../maps/seaside.json). It retains
-the seaside ecology, action sets and proximal mating radii. Only the two optional
-input blocks and consequence settings are enabled. Its `compact` recording profile
+the seaside ecology, action sets and proximal mating radii. It explicitly adds local witnesses alongside the general consequence inputs
+now used by fresh defaults. Its `compact` recording profile
 retains world playback with a diagnostic interval of at least 50 steps (plus
 chunk-start samples) and omits
 activation traces. Use `--recording-profile full` for the preset's normal configured
-diagnostic/activation cadence. Existing presets stay opted out.
+diagnostic/activation cadence. Other presets now enable general consequences
+while retaining explicit opt-outs, context/both scopes and publication timing.
+
+## Fresh defaults and explicit controls
+
+Fresh loaders/experiment constructors resolve missing consequence settings before
+validation, for Python and initial native genesis alike:
+
+- Population learning enabled; `max_contexts: 512`, `horizon_steps: 16`,
+  `update_schedule: "continuous"` and `persistent_action_totals: true` when omitted.
+- Consuming brain templates default to `consequence_observation: true` and
+  `consequence_scope: "species_action"` (general only).
+- Fresh V7 consumers default to `late_consequence: {}`. Their complete observation
+  retains the evidence, but only physical/sensory values enter the main network.
+  Set `consequence_integration: input` and omit the adapter for the earlier route.
+- Explicit context/both scopes, episode publication, persistent totals false and
+  individual brain opt-outs remain authoritative. Local witnesses and auxiliary
+  heads remain separate opt-ins.
+
+A root `consequence_learning.enabled: false` prevents fresh injection; a true
+consumer still requires enabled learning. To disable inputs on a loaded template,
+set `consequence_observation: false` and remove its `consequence_scope`,
+`consequence_integration` and any
+dependent auxiliary/late heads. The strict validator rejects disabled consumers
+with a scope. Species using that disabled template neither consume nor collect
+consequence evidence; other consuming species continue. All-false templates
+without a root block also retain the opted-out setup.
+
+For an explicit fresh opt-out after loading an enabled preset:
+
+```python
+from wtf import load_config
+from wtf.config import validate
+
+config = load_config("ppo")
+config["consequence_learning"]["enabled"] = False
+for template in config["brains"].values():
+    template["consequence_observation"] = False
+    for key in ("consequence_scope", "consequence_integration", "auxiliary_consequence", "late_consequence"):
+        template.pop(key, None)
+validate(config)
+```
+
+This changes the input contract and needs fresh or matching brains; it does not
+modify an existing checkpoint.
+
+Raw `validate`, low-level `World`/layout construction, exact checkpoint restore
+and native checkpoint/import paths retain old omission behavior: off, context
+scope and nonpersistent totals. Fresh defaults do not rewrite captured rules.
+Input/scope changes require fresh or matching brains; there is no weight padding.
+This is a requested modeling default, not a demonstrated survival or birth gain.
 
 ## Local collective observations
 
@@ -74,21 +125,24 @@ state **unknown** rather than presenting it as evidence of safety.
 
 ## Persistent consequence predictor
 
-Enable a top-level population-learning block:
+Fresh runs resolve this population-learning block when settings are missing;
+write it explicitly for a portable configuration:
 
 ```json
 "consequence_learning": {
   "enabled": true,
   "max_contexts": 512,
   "horizon_steps": 16,
-  "update_schedule": "continuous"
+  "update_schedule": "continuous",
+  "persistent_action_totals": true
 }
 ```
 
 Then add this to every consuming brain template:
 
 ```json
-"consequence_observation": true
+"consequence_observation": true,
+"consequence_scope": "species_action"
 ```
 
 The first implementation is a compact empirical outcome table, not another
@@ -122,8 +176,8 @@ Choose which consequence sources each consuming brain receives:
 
 | `consequence_scope` | V1–V5 numeric inputs | Meaning |
 | --- | ---: | --- |
-| `context` (default) | 48 | Current physical context, preserving the legacy lookup |
-| `species_action` | 48 | General action knowledge across the species' retained contexts |
+| `context` (explicit / legacy fallback) | 48 | Current physical context, preserving the legacy lookup |
+| `species_action` (fresh default) | 48 | General published species/action knowledge; durable totals by default |
 | `both` | 96 | General 48 first, then context 48; independent confidence per action/source |
 
 V7 uses `4 × configured_action_count` values per source; V6 uses its expanded
@@ -138,12 +192,13 @@ context does not erase known general evidence. The two sources are correlated
 summaries of the same experience, not independent trials; enabling both does not
 collect or count an event twice.
 
-By default, `species_action` aggregates published outcome counts for each action across the
-species' retained contexts. It supplies the same general knowledge to all
+With `persistent_action_totals: false`, `species_action` aggregates published
+outcome counts across retained contexts. Fresh default persistent totals instead
+keep general action counts independently of context eviction. It supplies the same general knowledge to all
 consuming animals of that exact species, regardless of sex, current health,
 energy, position, chosen action or dynamic action mask. Every supported action's
-knowledge remains present when that action is unavailable. Unsupported actions
-remain zero-filled. The regular body, terrain, target and mating inputs stay
+knowledge remains present when that action is unavailable. Canonical layouts
+zero-fill unsupported actions; V7 omits permanently unconfigured actions. The regular body, terrain, target and mating inputs stay
 alongside this vector, so each independent network can learn when and how the
 knowledge is useful. No hard-coded hunting/mating mode or automatic preference
 is introduced, and useful behavior is not guaranteed merely by adding inputs.
@@ -156,14 +211,13 @@ execution for maskable policies, and physical checks still apply for all policie
 
 Only real attempted actions and observed physical outcomes update the tables.
 Masked or unchosen actions do not create fictional successes/failures, and
-numerical rewards are not shared. Rates are count-weighted across retained
-contexts, rather than a mean of context percentages. They remain associations
-within the configured outcome horizon, not causal action values. Context
-capacity/eviction and counter rescaling still bound the available evidence;
-this is not unlimited lifetime memory.
+numerical rewards are not shared. Rates weight outcome counts, rather than averaging context percentages. They remain associations
+within the configured outcome horizon, not causal action values. Context capacity bounds detailed evidence; persistent general totals survive
+eviction and use fixed-size counters with rescaling, rather than full histories.
 
-Omitting `consequence_scope`, or setting `context`, preserves the previous
-context-matched lookup. In that mode a new physical context can be unknown even
+Captured legacy scope omission and explicit `context` retain the previous
+context-matched lookup. Fresh consuming templates with missing scope resolve to
+`species_action`. In that mode a new physical context can be unknown even
 when the action has evidence elsewhere. In legacy numeric layouts, each single-source mode keeps 48 inputs;
 `both` adds another 48. V7 instead uses four inputs per configured action per
 source, while V6 expands its soft categories. Non-default scopes are explicit model-signature distinctions: use fresh matching
@@ -172,24 +226,27 @@ exchanged across different scopes, including the wider combined layout. The phys
 consequence export can be reused across scopes when its physical/horizon
 contract matches, since the stored counts have not changed.
 
-The maintained `seaside_social` example uses `species_action`; the local seaside
-DQN scent/day-night configuration uses `both`. Other presets retain their existing
-mode. Publication remains independent: with `update_schedule: "episode"`, new
+Maintained presets explicitly enable general inputs unless they contain an
+existing opt-out or an explicit context/both choice. `seaside_social` uses
+`species_action`; richer collective references retain `both`. Publication remains independent: with `update_schedule: "episode"`, new
 knowledge first becomes visible at the next episode. A fresh single episode has
 no earlier published evidence to expose.
 
 General summaries use a derived species-owned cache, invalidated by continuous
 learning or publication. Staged episode evidence never enters it. Cache size is
 bounded by species × action count, and summaries are rebuilt after restoration.
-No new checkpoint version, top-level replay fields or extra persistent count
-table is required. The combined mode does store 48 more values per recorded
-diagnostic vector and increases model first-layer/replay-buffer memory; it is
-not a storage-saving setting. Cached immutable general rates reuse float objects
+Changing scope alone does not duplicate outcome collection or add world-frame
+fields. Durable general totals use the existing logical-v3 table when enabled;
+the checkpoint codec is unchanged. Combined scope adds another source block:
+`4A` recorded inputs in V7, 48 in V1–V5, with soft expansion in V6. It increases
+first-layer/replay-buffer memory rather than saving storage. Cached immutable general rates reuse float objects
 across live observations until publication changes them. Recorded samples, model feature labels and viewer notes identify the
 scope; cumulative chart behavior remains as described below.
 
-Each of the twelve stable action identifiers contributes confidence and three
-outcome rates per source: **48 inputs**, or **96 for `both`**. Unsupported actions have zero-filled slots.
+In V1–V5 numeric layouts, twelve stable action identifiers each contribute
+confidence and three outcome rates: **48 inputs** per source, or **96 for both**,
+with zero-filled unsupported slots. V7 instead includes only configured actions
+(`4A` per source); V6 expands soft memberships.
 Unknown lookups also have zero confidence. The predictor supplies information;
 it does not force an action, change action masks, issue a reward or merge policy
 weights. Each learner decides how to use the estimates through its own algorithm.
@@ -203,10 +260,10 @@ episodes; the species tables survive independently of champion selection and
 
 ## Persistent species/action totals
 
-Enable `consequence_learning.persistent_action_totals: true` to retain general
-physical-outcome counts independently of the bounded context LRU. The default is
-`false`, preserving the older retained-context aggregation and trajectories when
-the new option is omitted.
+Fresh runs default `consequence_learning.persistent_action_totals` to true,
+retaining general physical-outcome counts independently of the bounded context
+LRU. Explicit false and captured legacy omission preserve older retained-context
+aggregation. Raw validation and exact restoration never inject the fresh true value.
 
 There are twelve action rows per exact species. Each row stores count, harm,
 feeding and birth totals: **48 numbers per species**, rather than episodes or
@@ -327,8 +384,14 @@ Keep an unchanged source snapshot outside tracked source, then run:
 For a controlled comparison on the 180° preset, use `--baseline .` with
 `--environment environments/land_bridge_collective.json`. The current source's
 legacy arm disables durable totals and the auxiliary head while keeping the same
-forward-vision physics. A source snapshot predating forward vision cannot read
-that new body setting; use its matching 360° configuration instead.
+forward-vision physics. With a source that has the fresh-default resolver, the
+helper explicitly pins captured missing consumer flags to false and enabled
+missing scopes to context before applying persistence/auxiliary treatments.
+Explicit observation scopes and consumer flags stay unchanged. Thus a legacy-vs-persistent comparison
+does not accidentally become a context-vs-general or opt-out-vs-enabled input
+comparison. Older source snapshots retain their original omission semantics.
+A source snapshot predating forward vision cannot read that new body setting;
+use its matching 360° configuration instead.
 
 Each trained species/sex lifespan champion is evaluated greedily in identical
 held-out worlds with learning, mutation and crossover disabled. Its retained
@@ -405,12 +468,14 @@ Exact `--resume` uses its checkpoint's own model and rejects `--consequences-fro
 ## Input and storage compatibility
 
 These blocks append **after** existing observation, movement-history and scent
-inputs. Local witnesses plus one consequence source add 72 inputs; the
-maintained example has 141 prey inputs and 225 predator inputs. Local witnesses
-plus both consequence sources add 120 inputs. The local seaside DQN scent/day-night
-setup has 198 prey inputs and 282 predator inputs with combined consequences. The optional fields enter model signatures. Old weights without
-the blocks cannot initialize these wider policies; unchanged presets and legacy
-checkpoints retain their original layouts and behavior.
+inputs. V1–V5 numeric local witnesses plus one consequence source add 72 values;
+both sources add 120. V7 instead adds 24 local values plus `4A` per consequence
+source, for A configured actions. The maintained `seaside_social` example has
+133 prey / 184 predator inputs with local witnesses and general knowledge;
+ordinary seaside has 109 / 160 without local witnesses. Both now use H=0.
+Explicit H=3 gives the earlier 175/324 and 151/300 widths, respectively. These fields enter
+model signatures. Old weights without the blocks cannot initialize wider policies;
+explicit opt-outs and exact legacy checkpoints retain their captured layouts.
 
 Tables retain at most `max_contexts` entries (16–8192) per participating species,
 using deterministic update-order LRU eviction. There are no unlimited experience
@@ -508,20 +573,22 @@ training reward. More cautious behaviour alone does not establish improvement.
 
 ## Late policy adjustment in V7
 
-The optional [V7 adapter](observations.md#opt-in-late-consequence-policy) moves
-local/general/context evidence out of the physical input trunk and into a small
-private learned action-logit residual. Published evidence is an input snapshot,
-not frozen neural weights. It uses final adjusted probabilities for PPO ratios,
-keeps existing masks separate, and commits its private Adam update only after the
-actor KL gate accepts the minibatch. This changes the architecture and needs
-matching new weights; it is not an optimization claiming identical trajectories.
-The inspector displays base probabilities, signed residuals and final
-probabilities. Counts remain species-shared; policy and adapter weights do not.
+The [V7 adapter](observations.md#opt-in-late-consequence-policy) is the fresh
+V7 default for every learner. It moves configured local/general/context evidence
+out of the physical input trunk and into a private learned action-score residual.
+Published evidence is a saved input snapshot, not frozen neural weights. Counts
+remain species-shared; policy and adapter weights do not.
 
+Categorical objectives use the final adjusted distribution. Q learners use
+adjusted predictions with independent target adapters; GRPO keeps a frozen
+reference adapter. QR-DQN shifts each action's quantiles together and sums their
+derivatives. TRPO includes the adapter in its constrained policy update. The
+inspector shows base scores, signed adjustments and final predictions: actual
+Q returns for value learners, probabilities for categorical policies.
 
-Late placement is a separate capability from consequence inputs. All fourteen
-learners support the existing input-feature mode and compact V7. Only ordinary
-PPO and masked PPO currently support the learned late adapter/native batch.
-The [support matrix](observations.md#algorithm-support-for-v7-and-consequence-handling)
-lists remaining work for each learner; adding the residual only at action
-selection would leave its training objective inconsistent.
+Set `consequence_integration: input` and remove `late_consequence` to keep the
+earlier input-feature mode on a fresh V7 setup. Exact old checkpoints retain
+captured routing without conversion; warm starts need a matching signature.
+Changing routes changes the architecture and is not an optimization claiming
+identical trajectories or improved survival. The [support matrix](observations.md#algorithm-support-for-v7-and-consequence-handling)
+distinguishes full learner integration from the specialized PPO minibatch kernel.

@@ -43,7 +43,8 @@ Other supported native kernels remain available.
 
 V7 includes own consent, observed mate consent and consenting-pair cues inside
 the twelve-field mating block. They describe current intent, not a partner's
-future choice, and never bypass radius, visibility, health/energy or birth-space
+future choice, and never bypass radius, reciprocal current sight in fresh runs,
+health/energy or birth-space
 rules. See [current mating inputs](mating-observations.md) and
 [exact V7 offsets](learning/v7-observations.md).
 

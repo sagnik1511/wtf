@@ -15,7 +15,10 @@ for additions to leave disabled, limited benefits and retirement criteria.
 ## Current sensory defaults
 
 New runs from the maintained scenario and algorithm presets use **V7 compact
-observations, three-step personal visual history and blended scent**. Smell
+observations and blended scent, with movement history off (H=0)**, with
+general species/action consequence inputs and durable totals by default.
+Explicit opt-outs, richer scopes and publication timing remain authoritative.
+This is the requested modeling choice; no birth/survival gain is established. Smell
 radius is two dry-cell steps; the field retains the preset's existing lifetime,
 or 32 steps where scent is newly enabled. History records personally visible
 movement, while scent remains anonymous and does not reveal a target identity.
@@ -30,8 +33,8 @@ does not establish a reliable benefit over 150° or 180°.
 
 This is the adopted sensory starting point. Forty presets were promoted to V7;
 the minimal `baseline`, archived-brain `champion_lineage` example and explicit
-`seaside_150_v5`/`seaside_150_v6` comparison controls retain their observation
-contracts. This distinction concerns inputs, not visual-angle defaults: baseline
+`seaside_150_v5`/`seaside_150_v6` comparison controls retain their base observation
+versions; the separate general-consequence default can still add model inputs. This distinction concerns inputs, not visual-angle defaults: baseline
 and champion-lineage presets also use predator 210° and prey 150° fields.
 `seaside_150_v7` remains the separate late-adapter/auxiliary reference. V1–V6
 remain supported for custom configurations and exact saved-state restoration.
@@ -45,9 +48,10 @@ mate-finding and energy balance remain separate calibration concerns; keep
 proximal mating radii and mutual consent.
 
 Changing observation/scent/history contracts requires fresh or matching brains.
-Exact checkpoint resume keeps its captured old configuration. Optional social,
-auxiliary and late-consequence objectives are not newly enabled by this rollout;
-existing enabled settings and their learner restrictions remain intact. See
+Exact checkpoint resume keeps its captured old configuration. Local witnessed
+observations and auxiliary objectives remain separate opt-ins. Fresh V7 consumers
+now use late consequence routing for every learner; explicit input routing remains
+available. This is a requested modeling default, not an evaluated fitness gain. See
 [preset migration](configuration.md#v7-sensory-preset-defaults).
 
 ## Current survival-oriented flat-world profile
@@ -68,7 +72,7 @@ remain local and are not package presets.
 | Prey mating radius | 2 cells | Retain proximal pairing |
 | Predator kill energy | 60 | Improve feeding support, subject to the existing 120-energy cap |
 | Observation top-k | Predator 10, prey 3 | Keep the existing visible-target budgets; V7 requires matching new weights |
-| Observation and controller | Version 7, masked PPO; three-step history and blended scent | Compact sensed cues and private tracking; physical action masks remain |
+| Observation and controller | Version 7, masked PPO; H=0, blended scent and general consequences | Compact current cues; history remains opt-in and physical action masks remain |
 | Escape actions | Existing prey backward/sideways actions | Provide learned evasion without automatic escape |
 | Child inheritance | Existing scalar crossover | A reliable ecological advantage from whole-parent copying is not established |
 | Mutation | Rare child-only mutation, probability 0.0001 | Preserve the existing exploration mechanism without treating it as proven improvement |
@@ -130,8 +134,10 @@ The smaller world, larger prey buffer and energy budgets change ecological
 support as well as learning incentives. Keep these factors explicit in comparisons;
 more births or survival alone are not evidence of learning.
 
-The templates now have 106 inputs/ten actions for prey and 267 inputs/seven
-actions for predators, including movement history and blended scent. Stock legacy 20-input PPO banks cannot initialize them. Start fresh or
+The templates now have 104 inputs/ten actions for prey and 155 inputs/seven
+actions for predators, including blended scent and general consequence inputs
+without movement history. This requested preset choice is not a measured
+survival/reproduction improvement. Stock legacy 20-input PPO banks cannot initialize them. Start fresh or
 load compatible ordinary-PPO V7 weights. Body/reward settings alone do not
 change the sensory signature, but this V7/scent promotion does. Exact checkpoints and recordings keep
 their captured configuration, so resuming an older campaign does not apply this
@@ -141,6 +147,39 @@ The preset makes bounded recovery/best-brain retention explicit. Full-detail
 capture selects the final two scheduled training episodes; the global selector
 default remains -1. Disable that selection with `--record-last-episodes -1` to
 inspect all episodes. See [the current PPO preset](configuration.md#current-ordinary-ppo-preset).
+
+## Optional prey-maturity profile
+
+For warm-start **A2C prey and masked-PPO predators on seaside**, the best supported
+of the current single-factor survival controls is to disable unprovoked prey
+aggression while retaining food/path challenges:
+
+```json
+"competition": {
+  "enabled": true,
+  "damage": 5.0,
+  "energy_cost": 1.0,
+  "food": true,
+  "blocked_path": true,
+  "aggression": false
+}
+```
+
+Apply this to the resource-eating species only; predator competition is unchanged.
+The objective is survival to maturity with breeding reserves, **not** demonstrated
+sustainable reproduction. Keep the tested control's other parameters fixed:
+prey health 40, strict breeding health >32, minimum energy 30, predator damage
+40, proximal mating radii 2/3, reciprocal current sight and mutual consent.
+Use eligible mate targets and distance-only progress; alignment stays off.
+This is an optional calibration, not a change to maintained presets or evidence
+for fresh/random brains, ordinary PPO, other maps or general ecological fitness.
+
+More mature prey did not yield more births or productive descendants, and predator
+recruitment was lower. Food/path contests can still injure prey. A damage-25
+attack is nonlethal to a full-health prey but leaves 15 HP, below breeding health;
+without recovery, less lethal hunting alone need not preserve reproduction.
+Do not promote that damage control as a breeding fix or interpret a single
+mature offspring as sustained replacement. See the [decision evidence](biological-feature-decisions.md#prey-maturity-and-preserved-health).
 
 ## Terrain-specific settings
 
@@ -163,9 +202,11 @@ subsidy explicit when interpreting survival, rather than crediting it to learnin
 
 - **Energy:** food-energy coverage, starving animal-step fraction and starvation
   deaths per animal-step. Initial stores and newborn grants are separate inputs.
-- **Predation:** prey survival to maturity, predator kill rate and feeding
-  distribution. More efficient hunting can still deplete the prey population.
-- **Reproduction:** age/health/energy eligibility, proximal mate opportunities,
+- **Predation:** prey survival to each captured randomized maturity deadline,
+  predator kill rate and feeding distribution. More efficient hunting can still deplete the prey population.
+- **Reproduction:** health strictly above the breeding threshold, sufficient
+  energy and dry position at first observed randomized maturity, followed by
+  actual age/cooldown eligibility and proximal mate opportunities,
   mutual consent, birth space, offspring that become parents and lineage depth.
 - **Persistence:** both species' populations, censoring at the horizon and
   repeated-seed consistency. Raw births alone are insufficient.
@@ -197,8 +238,8 @@ copy a flat-world result into unrelated algorithm/terrain presets without eviden
 Keep superseded controls local; small test fixtures may retain old input/action
 contracts solely for regression coverage.
 
-The maintained masked-PPO profile uses version-7 observations with personal
-three-step visual history and blended scent, prey k=3 and
+The maintained masked-PPO profile uses version-7 observations with history off
+and blended scent, prey k=3 and
 predator k=10, with prey escape actions. Old nearest-only/version-1 weight banks
 are incompatible with those signatures. Start fresh or load compatible weights;
 exact checkpoints and recordings continue using their captured configurations.
@@ -237,11 +278,13 @@ flags and hardware/workload limits, and the
 timing and host RAM. Do not transfer these optimizer-placement recommendations to
 other learners or treat two available GPUs as a measured dual-GPU speedup.
 
-## Optional collective prediction
+<a id="optional-collective-prediction"></a>
+
+## Collective prediction and optional objectives
 
 Persistent species/action totals preserve general evidence across context-cache
-eviction. Enable `consequence_learning.persistent_action_totals` when that
-retention is desired; contextual capacity still bounds detailed memory.
+eviction. Fresh runs enable `consequence_learning.persistent_action_totals`
+by default; explicit false and captured legacy omission retain older aggregation; contextual capacity still bounds detailed memory.
 
 Private PPO/masked-PPO auxiliary outcome prediction is an experimental objective,
 not an adopted survival or reproduction calibration. The `0.1` coefficient in

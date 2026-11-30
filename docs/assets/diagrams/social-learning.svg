@@ -9,7 +9,7 @@ svg{--figure-bg:#0b131c;--figure-panel:#162632;--figure-line:#647d8b;--figure-sh
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="arrow" d="M0 0L8 4L0 8Z"/></marker></defs>
 <rect class="bg" width="1200" height="760" rx="14"/>
 <text class="heading" x="30" y="42">Collective information, independent decisions</text>
-<text class="small" x="30" y="69">Local sensing and an optional population-level training abstraction are separate information paths.</text>
+<text class="small" x="30" y="69">Optional local sensing and fresh default general knowledge are separate information paths.</text>
 <rect class="box" x="30" y="112" width="310" height="140" rx="12"/>
 <text class="label" x="50" y="143">Visible same-species neighbours</text>
 <text class="small" x="50" y="174">Action plus visible harm / feeding / birth</text>
@@ -24,8 +24,8 @@ svg{--figure-bg:#0b131c;--figure-panel:#162632;--figure-line:#647d8b;--figure-sh
 <rect class="policy" x="818" y="112" width="352" height="342" rx="12"/>
 <text class="label" x="840" y="146">Each animal owns its policy</text>
 <rect class="box" x="838" y="169" width="312" height="75" rx="8"/>
-<text class="small" x="854" y="199">Body + targets + optional summaries</text>
-<text class="small" x="854" y="222">NN learns relevance of shared estimates</text>
+<text class="small" x="854" y="199">Physical prefix → own main network</text>
+<text class="small" x="854" y="222">Saved evidence → learned output adapter</text>
 <path class="edge" d="M742 182H810"/>
 <path class="edge" d="M995 250V279"/>
 <text class="label" x="850" y="309">Own action → own reward</text>
@@ -40,12 +40,12 @@ svg{--figure-bg:#0b131c;--figure-panel:#162632;--figure-line:#647d8b;--figure-sh
 <text class="small" x="50" y="447">Includes unsuccessful animals and deaths</text>
 <rect class="shared" x="402" y="316" width="340" height="200" rx="12"/>
 <text class="label" x="422" y="348">Persistent tables per exact species</text>
-<text class="small" x="422" y="374">Published context counts; bounded memory</text>
+<text class="small" x="422" y="374">Context LRU + durable general totals</text>
 <rect class="box" x="420" y="385" width="144" height="44" rx="6"/>
-<text class="small" x="433" y="412">Context lookup</text>
+<text class="small" x="433" y="412">Context (opt-in)</text>
 <rect class="box" x="578" y="385" width="146" height="44" rx="6"/>
-<text class="small" x="591" y="412">Species / action</text>
-<text class="small" x="422" y="452">48 inputs per source; both = 96</text>
+<text class="small" x="591" y="412">General (default)</text>
+<text class="small" x="422" y="452">V7: 4A per source; V1–V5: 48</text>
 <text class="small" x="422" y="477">Both sexes; evaluation never updates</text>
 <text class="small" x="422" y="502">Both: general then context, no blending</text>
 <path class="edge dash" d="M340 410H394"/>

@@ -1,4 +1,5 @@
 #include "actor_policy.hpp"
+#include "late_consequence.hpp"
 #include <functional>
 #include <numeric>
 namespace wtfcore {
@@ -167,6 +168,7 @@ struct ActorPolicy::Impl {
     std::string kind;
     std::vector<std::string> actions;
     DenseNetwork network, critic, reference;
+    std::unique_ptr<LateAdapter> late, reference_late;
     std::vector<std::vector<float>> moments, variances;
     std::vector<Sample> rollout;
     Sample pending;
@@ -178,7 +180,7 @@ struct ActorPolicy::Impl {
     std::unique_ptr<Random> group_generator;
     Vector hidden;
     bool recurrent = false, lstm = false, bundle = false, value_head = false;
-    std::size_t h = 0, inputs = 0;
+    std::size_t h = 0, inputs = 0, observation_inputs = 0;
     std::vector<float> wx, wh, bias;
     struct RecurrentTape {
         Vector x, old, a, b, c, d, e;
@@ -195,9 +197,9 @@ struct ActorPolicy::Impl {
           kind(s.text("algorithm")), steps(s.at("steps").i64()),
           update_count(s.at("updates").i64()),
           rollout_updates(s.at("rollout_updates").i64()) {
-        if (s.contains("auxiliary") || s.contains("late"))
-            throw std::runtime_error(
-                "Native actor adapters require the augmented PPO family");
+        if (s.contains("auxiliary"))
+            throw std::runtime_error("Native actor auxiliary heads require the "
+                                     "augmented PPO family");
         if (s.text("precision") != "float32")
             throw std::runtime_error(
                 "Native actor requires FP32 stored arrays");
@@ -266,6 +268,15 @@ struct ActorPolicy::Impl {
             group_generator->restore(s.at("group_rng_state"));
             last_group_step = s.at("last_group_step").i64();
         }
+        if (s.contains("late")) {
+            late = std::make_unique<LateAdapter>(config, s.at("late"), actions);
+            if (inputs != late->physical_width())
+                throw std::runtime_error("Late actor physical input mismatch");
+            if (kind == "grpo")
+                reference_late = std::make_unique<LateAdapter>(
+                    config, s.at("reference_late"), actions);
+        }
+        observation_inputs = late ? late->observation_width() : inputs;
         if (s.contains("baseline"))
             baseline = s.num("baseline");
         rng.restore(s.at("rng_state"));
@@ -358,7 +369,8 @@ struct ActorPolicy::Impl {
         for (const char *key :
              {"network", "moments", "variances", "rollout", "trajectory",
               "pending", "reference_network", "rng_state", "training_rng_state",
-              "group_rng_state", "last_metrics", "hidden"})
+              "group_rng_state", "last_metrics", "hidden", "late",
+              "reference_late"})
             if (base.contains(key))
                 base[key] = Value{};
     }
@@ -376,7 +388,7 @@ struct ActorPolicy::Impl {
         return p;
     }
     void validate(const Sample &s) const {
-        if (s.observation.size() != inputs || s.action < 0 ||
+        if (s.observation.size() != observation_inputs || s.action < 0 ||
             std::size_t(s.action) >= actions.size() ||
             (recurrent && s.hidden.size() != (lstm ? 2 * h : h)))
             throw std::runtime_error("Invalid native actor sample");
@@ -487,6 +499,9 @@ struct ActorPolicy::Impl {
         if (config.flag("normalize_advantages"))
             normalize(adv);
     }
+    Vector physical(const Vector &obs) const {
+        return late ? late->physical(obs) : obs;
+    }
     Prediction predict(const Vector &obs, const Vector *memory = nullptr,
                        bool value_only = false, bool tape = false);
     Vector recurrent_backward(const RecurrentTape &tape,
@@ -499,20 +514,26 @@ struct ActorPolicy::Impl {
         Vector adv, targets;
         advantages(adv, targets);
         auto g = zeros(parameters());
+        auto lg = late ? late->zeros() : Gradient{};
         double pl = 0, vl = 0, ent = 0;
         for (std::size_t i = 0; i < rollout.size(); ++i) {
-            auto tape = network.forward(rollout[i].observation);
-            auto out = tape.back();
+            auto prediction = predict(rollout[i].observation);
+            const auto &tape = prediction.dense;
+            const auto &out = prediction.output;
             auto a = actor_loss(logits_of(out, true), rollout[i].action, adv[i],
                                 config.num("entropy_coefficient"));
             double error = out.back() - targets[i];
             a.gradient.push_back(config.num("value_coefficient") * error);
             backward(network, tape, a.gradient, g);
+            if (late)
+                late->accumulate(rollout[i].observation, a.gradient, lg);
             pl += a.policy;
             ent += a.entropy;
             vl += 0.5 * error * error;
         }
         adam(g, rollout.size());
+        if (late)
+            late->apply(lg, rollout.size());
         last_metrics = object({{"policy_loss", pl / rollout.size()},
                                {"value_loss", vl / rollout.size()},
                                {"entropy", ent / rollout.size()}});
@@ -537,17 +558,23 @@ struct ActorPolicy::Impl {
         if (config.flag("normalize_advantages"))
             normalize(adv);
         auto g = zeros(parameters());
+        auto lg = late ? late->zeros() : Gradient{};
         double pl = 0, ent = 0;
         for (std::size_t i = 0; i < rollout.size(); ++i) {
-            auto tape = network.forward(rollout[i].observation);
-            auto a = actor_loss(tape.back(), rollout[i].action, adv[i],
+            auto prediction = predict(rollout[i].observation);
+            const auto &tape = prediction.dense;
+            auto a = actor_loss(prediction.output, rollout[i].action, adv[i],
                                 config.num("entropy_coefficient"));
             backward(network, tape, a.gradient, g);
+            if (late)
+                late->accumulate(rollout[i].observation, a.gradient, lg);
             pl += a.policy;
             ent += a.entropy;
         }
         std::size_t n = rollout.size();
         adam(g, 1);
+        if (late)
+            late->apply(lg, 1);
         double decay = config.num("baseline_decay");
         baseline = decay * baseline + (1 - decay) * mean;
         last_metrics = object({{"policy_loss", pl / n},
@@ -614,23 +641,30 @@ struct ActorPolicy::Impl {
             training_rng.shuffle(indices);
             for (std::size_t offset = 0; offset < count; offset += size) {
                 clear(g);
+                auto lg = late ? late->zeros() : Gradient{};
                 double kl = 0;
                 std::size_t end = std::min(offset + size, count);
                 for (std::size_t i = offset; i < end; ++i) {
                     const auto &w = samples[indices[i]];
                     const auto &s = *w.sample;
-                    auto tape = network.forward(s.observation);
+                    auto prediction = predict(s.observation);
+                    const auto &tape = prediction.dense;
                     Vector ref;
-                    if (config.num("kl_coefficient"))
-                        ref = reference.predict(s.observation);
-                    auto a = actor_loss(tape.back(), s.action, w.advantage,
-                                        config.num("entropy_coefficient"),
-                                        &s.logp, config.num("clip_ratio"),
-                                        ref.empty() ? nullptr : &ref,
-                                        config.num("kl_coefficient"));
+                    if (config.num("kl_coefficient")) {
+                        ref = reference.predict(physical(s.observation));
+                        if (reference_late)
+                            ref = reference_late->adjusted(ref, s.observation);
+                    }
+                    auto a = actor_loss(
+                        prediction.output, s.action, w.advantage,
+                        config.num("entropy_coefficient"), &s.logp,
+                        config.num("clip_ratio"), ref.empty() ? nullptr : &ref,
+                        config.num("kl_coefficient"));
                     for (auto &x : a.gradient)
                         x *= w.weight;
                     backward(network, tape, a.gradient, g);
+                    if (late)
+                        late->accumulate(s.observation, a.gradient, lg);
                     kl += a.kl;
                 }
                 double gate = config.num("target_kl", 0.03);
@@ -639,6 +673,8 @@ struct ActorPolicy::Impl {
                     return;
                 }
                 adam(g, end - offset);
+                if (late)
+                    late->apply(lg, end - offset);
             }
         }
     }
@@ -681,6 +717,10 @@ struct ActorPolicy::Impl {
             s["group_rng_state"] = group_generator->checkpoint();
             s["last_group_step"] = last_group_step;
         }
+        if (late)
+            s["late"] = late->checkpoint();
+        if (reference_late)
+            s["reference_late"] = reference_late->checkpoint();
         if (bundle)
             s["policy_updates"] = policy_updates;
         if (recurrent)
@@ -688,11 +728,12 @@ struct ActorPolicy::Impl {
         return s;
     }
 };
-ActorPolicy::Impl::Prediction ActorPolicy::Impl::predict(const Vector &obs,
-                                                         const Vector *memory,
-                                                         bool value_only,
-                                                         bool tape) {
+ActorPolicy::Impl::Prediction
+ActorPolicy::Impl::predict(const Vector &observation, const Vector *memory,
+                           bool value_only, bool tape) {
     (void)tape;
+    const Vector sliced = late ? late->physical(observation) : Vector{};
+    const Vector &obs = late ? sliced : observation;
     Prediction out;
     if (!recurrent && value_only) {
         out.output = {bundle ? critic.value(obs) : network.value(obs)};
@@ -705,6 +746,8 @@ ActorPolicy::Impl::Prediction ActorPolicy::Impl::predict(const Vector &obs,
             out.output.push_back(critic.value(obs));
         else if (value_only)
             out.output = {out.output.back()};
+        if (late && !value_only)
+            out.output = late->adjusted(out.output, observation);
         return out;
     }
     const auto &old = memory ? *memory : hidden;
@@ -760,6 +803,8 @@ ActorPolicy::Impl::Prediction ActorPolicy::Impl::predict(const Vector &obs,
         out.output = out.dense.back();
         t.head = out.dense;
     }
+    if (late && !value_only)
+        out.output = late->adjusted(out.output, observation);
     return out;
 }
 Vector ActorPolicy::Impl::recurrent_backward(const RecurrentTape &t,
@@ -861,6 +906,7 @@ void ActorPolicy::Impl::update_recurrent() {
         for (std::size_t offset = 0; offset < sequences.size();
              offset += per_batch) {
             clear(g);
+            auto lg = late ? late->zeros() : Gradient{};
             std::array<double, 5> metrics{};
             std::size_t count = 0;
             for (std::size_t si = offset;
@@ -880,6 +926,8 @@ void ActorPolicy::Impl::update_recurrent() {
                     double error = out.back() - targets[i];
                     a.gradient.push_back(config.num("value_coefficient") *
                                          error);
+                    if (late)
+                        late->accumulate(s.observation, a.gradient, lg);
                     tapes.push_back({std::move(prediction.recurrent),
                                      std::move(a.gradient)});
                     Vector p, logs;
@@ -906,6 +954,8 @@ void ActorPolicy::Impl::update_recurrent() {
                 break;
             }
             adam(g, count);
+            if (late)
+                late->apply(lg, count);
             samples += count;
             for (std::size_t k = 0; k < 5; ++k)
                 totals[k] += metrics[k];
@@ -930,6 +980,7 @@ void ActorPolicy::Impl::update_trpo() {
     std::vector<DenseNetwork::Tape> tapes;
     std::vector<Vector> probabilities, oldlogs;
     auto actor_gradient = zeros(dense_blocks(network));
+    auto late_gradient = late ? late->zeros() : Gradient{};
     double before = 0;
     double entropy_coefficient = config.num("entropy_coefficient");
     auto objective = [&](const Vector &logits, const Sample &s,
@@ -950,17 +1001,21 @@ void ActorPolicy::Impl::update_trpo() {
         return ratio * advantage + entropy_coefficient * entropy;
     };
     for (std::size_t i = 0; i < count; ++i) {
-        auto tape = network.forward(rollout[i].observation);
+        auto prediction = predict(rollout[i].observation);
+        auto tape = std::move(prediction.dense);
         Vector p, logs, d;
-        categorical_distribution(tape.back(), p, logs);
-        before += objective(tape.back(), rollout[i], adv[i], &d);
+        const auto logits = logits_of(prediction.output, true);
+        categorical_distribution(logits, p, logs);
+        before += objective(logits, rollout[i], adv[i], &d);
         backward(network, tape, d, actor_gradient);
+        if (late)
+            late->accumulate(rollout[i].observation, d, late_gradient);
         tapes.push_back(std::move(tape));
         probabilities.push_back(std::move(p));
         oldlogs.push_back(std::move(logs));
     }
     before /= count;
-    auto flatten = [&](const Gradient &g) {
+    auto flatten = [&](const Gradient &g, const Gradient &lg) {
         Vector v;
         for (std::size_t j = 0; j < network.layers.size(); ++j) {
             std::size_t first = 2 * j + (network.layers[j].bias_first ? 1 : 0);
@@ -968,13 +1023,20 @@ void ActorPolicy::Impl::update_trpo() {
             v.insert(v.end(), g[first].begin(), g[first].end());
             v.insert(v.end(), g[second].begin(), g[second].end());
         }
+        if (late) {
+            bool bias_first = late->network.layers[0].bias_first;
+            for (std::size_t block :
+                 {bias_first ? 1U : 0U, bias_first ? 0U : 1U})
+                v.insert(v.end(), lg[block].begin(), lg[block].end());
+        }
         return v;
     };
-    Vector gradient = flatten(actor_gradient);
+    Vector gradient = flatten(actor_gradient, late_gradient);
     for (auto &v : gradient)
         v /= count;
     auto fisher = [&](const Vector &direction) {
         auto g = zeros(dense_blocks(network));
+        auto lg = late ? late->zeros() : Gradient{};
         std::vector<std::pair<Vector, Vector>> directions;
         std::size_t cursor = 0;
         for (const auto &layer : network.layers) {
@@ -1009,13 +1071,21 @@ void ActorPolicy::Impl::update_trpo() {
                 }
                 tangent = std::move(next);
             }
+            if (late) {
+                Vector ld(direction.begin() + cursor, direction.end());
+                auto branch = late->tangent(rollout[sample].observation, ld);
+                for (std::size_t i = 0; i < tangent.size(); ++i)
+                    tangent[i] += branch[i];
+            }
             double mean = dot(probabilities[sample], tangent);
             Vector d(tangent.size());
             for (std::size_t i = 0; i < d.size(); ++i)
                 d[i] = probabilities[sample][i] * (tangent[i] - mean);
             backward(network, tape, d, g);
+            if (late)
+                late->accumulate(rollout[sample].observation, d, lg);
         }
-        auto out = flatten(g);
+        auto out = flatten(g, lg);
         for (std::size_t i = 0; i < out.size(); ++i)
             out[i] = out[i] / count + config.num("cg_damping") * direction[i];
         return out;
@@ -1042,7 +1112,23 @@ void ActorPolicy::Impl::update_trpo() {
         rr = following;
     }
     double curvature = dot(direction, fisher(direction));
-    Vector base_parameters = network.parameters();
+    const auto actor_parameter_count = network.parameters().size();
+    auto actor_parameters = [&]() {
+        Vector v = network.parameters();
+        if (late) {
+            auto branch = late->parameters();
+            v.insert(v.end(), branch.begin(), branch.end());
+        }
+        return v;
+    };
+    auto set_actor_parameters = [&](const Vector &v) {
+        network.set_parameters(
+            Vector(v.begin(), v.begin() + actor_parameter_count));
+        if (late)
+            late->set_parameters(
+                Vector(v.begin() + actor_parameter_count, v.end()));
+    };
+    Vector base_parameters = actor_parameters();
     bool accepted = false;
     double kl = 0, improvement = 0;
     if (curvature > 0 && std::isfinite(curvature)) {
@@ -1057,11 +1143,12 @@ void ActorPolicy::Impl::update_trpo() {
             Vector candidate(base_parameters.size());
             for (std::size_t i = 0; i < candidate.size(); ++i)
                 candidate[i] = base_parameters[i] + fraction * full[i];
-            network.set_parameters(candidate);
+            set_actor_parameters(candidate);
             double value = 0;
             kl = 0;
             for (std::size_t i = 0; i < count; ++i) {
-                auto out = network.predict(rollout[i].observation);
+                auto out =
+                    logits_of(predict(rollout[i].observation).output, true);
                 Vector p, logs;
                 categorical_distribution(out, p, logs);
                 value += objective(out, rollout[i], adv[i], nullptr);
@@ -1082,7 +1169,7 @@ void ActorPolicy::Impl::update_trpo() {
             }
         }
         if (!accepted) {
-            network.set_parameters(base_parameters);
+            set_actor_parameters(base_parameters);
             kl = 0;
             improvement = 0;
         }
@@ -1100,7 +1187,7 @@ void ActorPolicy::Impl::update_trpo() {
             std::size_t end = std::min(offset + batch, count);
             for (std::size_t j = offset; j < end; ++j) {
                 std::size_t i = indices[j];
-                auto tape = critic.forward(rollout[i].observation);
+                auto tape = critic.forward(physical(rollout[i].observation));
                 double error = tape.back()[0] - targets[i];
                 backward(critic, tape,
                          {config.num("value_coefficient") * error}, g,
@@ -1223,10 +1310,13 @@ void ActorPolicy::learn(const Vector &observation, const std::string &action,
 Value ActorPolicy::checkpoint() { return impl_->checkpoint(); }
 Value ActorPolicy::model_state() {
     auto &b = *impl_;
-    return object({{"precision", "float32"},
-                   {"network", b.network_value()},
-                   {"config", b.config},
-                   {"updates", b.update_count}});
+    Value out = object({{"precision", "float32"},
+                        {"network", b.network_value()},
+                        {"config", b.config},
+                        {"updates", b.update_count}});
+    if (b.late)
+        out["late"] = object({{"network", b.late->network.checkpoint()}});
+    return out;
 }
 std::int64_t ActorPolicy::updates() const { return impl_->update_count; }
 void ActorPolicy::use_world_inputs() { impl_->world_inputs = true; }
@@ -1353,6 +1443,17 @@ Value ActorPolicy::diagnostics(const Vector &observation, bool activations) {
             info["activations"]["recurrent_prior"] =
                 Value::float_array(std::move(prior));
         }
+    }
+    if (b.late) {
+        const auto &base_outputs = prediction.dense.back();
+        Vector base_logits(base_outputs.begin(),
+                           base_outputs.begin() + b.actions.size());
+        Vector final_logits(prediction.output.begin(),
+                            prediction.output.begin() + b.actions.size());
+        info["late_consequence"] =
+            object({{"base_logits", values(base_logits)},
+                    {"adjustments", values(b.late->residuals(observation))},
+                    {"final_logits", values(final_logits)}});
     }
     if (b.bundle) {
         info["critic_separate"] = true;

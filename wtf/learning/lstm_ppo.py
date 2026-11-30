@@ -8,8 +8,8 @@ from array import array
 import math
 import random
 from wtf.native import kernels
-from wtf.learning.brain import observation_inputs
-from wtf.learning.ppo import MLP, policy_distribution
+from wtf.learning.late_consequence import policy_input_width
+from wtf.learning.ppo import MLP
 from wtf.learning.recurrent_ppo import GRUNetwork, RecurrentPPOBrain, sigmoid
 from wtf.learning.activation_diagnostics import activation_sample
 from wtf.native.numeric import Float32, packed
@@ -25,7 +25,7 @@ class LSTMNetwork(GRUNetwork):
         # pylint: disable=super-init-not-called
 
         self.hidden_size = h = config["recurrent_size"]
-        self.inputs = observation_inputs(config)
+        self.inputs = policy_input_width(config)
         rng = random.Random(seed ^ 0x6A09E667)
         self.cell = packed(
             {
@@ -53,6 +53,8 @@ class LSTMNetwork(GRUNetwork):
         # sees only its empty initializer.
         # pylint: disable=unbalanced-tuple-unpacking
 
+        if len(observation) > self.inputs:
+            observation = observation[: self.inputs]
         h = self.hidden_size
         if len(hidden) != 2 * h:
             raise ValueError("LSTM memory must contain hidden and cell state")
@@ -211,7 +213,7 @@ class LSTMPPOBrain(RecurrentPPOBrain):
             )
         else:
             outputs, current = self.network.step(observation, self.hidden)
-        p, logs = policy_distribution(outputs[:-1])
+        p, logs, late_info = self._diagnostic_distribution(outputs, observation)
         h = self.config["recurrent_size"]
         info = {
             "algorithm": self.algorithm,
@@ -229,6 +231,8 @@ class LSTMPPOBrain(RecurrentPPOBrain):
             "cell_norm": math.sqrt(sum((v * v for v in self.hidden[h:]))),
             "training_metrics": self.last_metrics.copy(),
         }
+        if late_info is not None:
+            info["late_consequence"] = late_info
         return (
             activation_sample(info, [current[:h]] + list(tape[-1][1:-1]), self.hidden)
             if include_activations

@@ -260,7 +260,8 @@ struct AugmentedPPO::Impl {
             context = numbers(s.at("context"));
             next_context = numbers(s.at("next_context"));
             if (context.size() != 16 || next_context.size() != 16 ||
-                critic.layers.front().inputs != inputs + 16 ||
+                critic.layers.front().inputs !=
+                    (has_late ? layout.physical_width : inputs) + 16 ||
                 critic.layers.back().bias.size() != 1 ||
                 network.layers.back().bias.size() != actions.size())
                 throw std::runtime_error("Invalid centralized PPO shape");
@@ -282,7 +283,7 @@ struct AugmentedPPO::Impl {
             validate_mask(mask);
         }
         if (has_late) {
-            if (central || layout.version != 7 ||
+            if (layout.version != 7 ||
                 !config.flag("consequence_observation") ||
                 layout.actions != actions)
                 throw std::runtime_error(
@@ -416,6 +417,15 @@ struct AugmentedPPO::Impl {
             out.push(masked ? Value(obs[i] != 0) : Value(obs[i]));
         return out;
     }
+    Vector central_logits(const Vector &obs) const {
+        auto logits = network.predict(physical(obs));
+        if (has_late) {
+            const auto adjustment = residuals(obs);
+            for (std::size_t i = 0; i < logits.size(); ++i)
+                logits[i] += adjustment[i];
+        }
+        return logits;
+    }
     Vector physical(const Vector &obs) const {
         return Vector(obs.begin(), obs.begin() + policy_inputs);
     }
@@ -423,16 +433,22 @@ struct AugmentedPPO::Impl {
         Vector out;
         DenseNetwork::Tape actor, critic;
     };
+    Vector critic_inputs(const Vector &obs) const {
+        if (!has_late)
+            return obs;
+        auto out = physical(obs);
+        out.insert(out.end(), obs.begin() + inputs, obs.end());
+        return out;
+    }
     Prediction predict(const Vector &obs, bool only_value = false) const {
         Prediction p;
         if (central) {
             if (only_value) {
-                p.out = {critic.value(obs)};
+                p.out = {critic.value(critic_inputs(obs))};
                 return p;
             }
-            p.actor =
-                network.forward(Vector(obs.begin(), obs.begin() + inputs));
-            p.critic = critic.forward(obs);
+            p.actor = network.forward(physical(obs));
+            p.critic = critic.forward(critic_inputs(obs));
             p.out = p.actor.back();
             p.out.push_back(p.critic.back()[0]);
         } else if (only_value)
@@ -835,8 +851,7 @@ std::string AugmentedPPO::choose(const Vector &observation, bool training,
     if (b.central && !training) {
         if (observation.size() < b.inputs)
             throw std::runtime_error("Invalid centralized observation width");
-        auto logits = b.network.predict(
-            Vector(observation.begin(), observation.begin() + b.inputs));
+        auto logits = b.central_logits(observation);
         Vector p, logs;
         categorical_distribution(logits, p, logs);
         return b.actions[std::max_element(p.begin(), p.end()) - p.begin()];
@@ -947,8 +962,7 @@ std::vector<double> AugmentedPPO::policy_logits(const Vector &observation) {
     if (b.central) {
         if (observation.size() < b.inputs)
             throw std::runtime_error("Invalid centralized observation width");
-        return b.network.predict(
-            Vector(observation.begin(), observation.begin() + b.inputs));
+        return b.central_logits(observation);
     }
     auto packed = b.pack(observation);
     auto prediction = b.predict(packed);
@@ -968,8 +982,7 @@ std::string AugmentedPPO::trial_action(const Vector &observation,
     if (b.central) {
         if (observation.size() < b.inputs)
             throw std::runtime_error("Invalid centralized observation width");
-        auto logits = b.network.predict(
-            Vector(observation.begin(), observation.begin() + b.inputs));
+        auto logits = b.central_logits(observation);
         Vector p, logs;
         categorical_distribution(logits, p, logs);
         return b.actions[sample_action(p, external_rng)];

@@ -410,6 +410,8 @@ export function compactPolicyVisual({
   const spec = config.species.prey,
     template = {
       ...config.brains[spec.brain],
+      // This controlled teaching specimen deliberately opts into history.
+      movement_history_steps: 3,
       observation_actions: spec.allowed_actions,
     };
   const layout = compactLayout(template),
@@ -449,7 +451,7 @@ export function compactPolicyVisual({
   const residual = walk(tree).find(
     (n) =>
       n.attributes?.['aria-label'] ===
-      'Signed consequence adjustments to action logits',
+      'Main-network logits, consequence markers, adjusted logits, and final probabilities',
   );
   assert.ok(residual);
   const compass = walk(tree).find(
@@ -458,7 +460,7 @@ export function compactPolicyVisual({
   assert.ok(compass);
   return sheet(
     'Compact V7 and late consequence decisions',
-    'Controlled viewer specimen · authored values, not learned outcomes or benchmark results',
+    'Opt-in H=3 viewer specimen · presets use H=0 · authored values, not learned results',
     940,
     box(28, 95, 545, 810) +
       text(48, 132, `One saved observation: ${layout.width} values`, 23) +
@@ -511,7 +513,7 @@ export function compactPolicyVisual({
           'V1–V6 retain their original layouts and artifacts.',
           'V7 requires matching new model weights.',
           'Ordinary PPO remains unmasked.',
-          'Scent and history remain optional.',
+          'History is opt-in; this specimen deliberately uses H=3.',
         ],
         16,
       ) +
@@ -533,8 +535,8 @@ export function compactPolicyVisual({
         623,
         735,
         [
-          'Green raises a logit; red lowers it.',
-          'These illustrative bars come from the viewer component.',
+          'Main-net score → consequence → prediction, per action.',
+          '▲ raises the score; ▼ lowers it; ● is neutral.',
           'Zero evidence gives an exact zero residual.',
           'No fixed rule says feeding/birth must win over harm.',
           'The actor KL gate commits or rejects both updates.',

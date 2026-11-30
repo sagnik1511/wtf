@@ -94,6 +94,8 @@ class NativeNumericSafetyTests(unittest.TestCase):
         for index, animal in enumerate(reference.world.animals.values()):
             animal.x, animal.y = ((5, 5), (6, 5), (20, 20), (21, 20))[index]
             animal.sex = "female" if index % 2 == 0 else "male"
+            # These genetics/ownership fixtures need mutually facing founders.
+            animal.heading = 1 if index % 2 == 0 else 3
         reference.observations = reference.world.observe_all()
         force_reproduction(reference)
         native = NativeExperiment.from_experiment(reference)

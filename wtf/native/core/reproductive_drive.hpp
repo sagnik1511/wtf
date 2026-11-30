@@ -14,6 +14,19 @@ inline void lifecycle_defaults(Value &config) {
         if (!spec.contains("reproduction"))
             continue;
         auto &rules = spec["reproduction"];
+        if (!rules.contains("require_mutual_visibility"))
+            rules["require_mutual_visibility"] = true;
+        else if (!std::holds_alternative<bool>(
+                     rules.at("require_mutual_visibility").data))
+            throw std::runtime_error(
+                "reproduction.require_mutual_visibility must be boolean");
+        std::string observation = rules.text("mate_observation", "nearest");
+        if (observation != "nearest" && observation != "eligible" &&
+            observation != "consenting")
+            throw std::runtime_error("Invalid mate_observation");
+        std::string progress = rules.text("mate_progress_mode", "distance");
+        if (progress != "distance" && progress != "aligned")
+            throw std::runtime_error("Invalid mate_progress_mode");
         if (!rules.contains("intent_steps"))
             rules["intent_steps"] = 5;
         if (!rules.contains("mate_radius"))

@@ -28,6 +28,48 @@ could never work. Conversely, an experimental result is not proof that every
 component of a combined treatment failed individually. **Remove candidate** is a
 concrete cleanup recommendation; **Removed** is reserved for code actually deleted.
 
+
+## Removal candidates: decision outstanding
+
+### R2 — Optional aligned mate progress
+
+**State:** removal candidate, pending user decision; still implemented as an
+opt-in control. **Objective:** useful mating orientation, productive descendant
+recruitment and sustainable generations. Eligible targeting and distance-only
+lifetime progress remain the common controls.
+
+A corrected ten-seed, four-arm same-bank comparison isolated consent priority
+from alignment. Consenting-only matched baseline predator outcomes. Aligned-only
+and combined each reduced predator births 25→18, descendant parents 8→4,
+generation-2 episodes 5→4 and generation-3 episodes 1→0. The paired birth change
+was −0.7 per episode (exploratory 95% paired-seed bootstrap interval −1.4 to −0.1).
+Predator extinction fell from 10/10 to 9/10 with alignment, but prey extinction
+remained 10/10 and productive recruitment did not improve. This one fixed bank
+does not establish universal harm.
+
+Both aligned arms were rerun after correcting same-step forced-motion credit;
+unaffected distance controls were reused. The corrected outcomes matched the
+prototype aggregates, so that defect was not exercised by these seeds. All 88
+births in the final four-arm comparison passed reciprocal-current-sight and
+radius audit; correctness is separate from benefit. See [the consolidated family](experimentation.md#biology-behavior-and-geography).
+
+The corrected result does not justify promoting alignment. Do not silently
+remove it as documentation maintenance, or retain it indefinitely without a
+decision. Obtain the user's removal decision; if cleanup is chosen, use the
+following boundary:
+
+| Removal boundary | Required handling if removal is chosen |
+| --- | --- |
+| Runtime and configuration | Remove the optional aligned scoring/turn-credit branches and active `mate_progress_mode: "aligned"` choice in Python/native code, schema and guides. Retain eligible/distance behavior, mutual sight, ordinary consent and the nonrenewing lifetime budget. Consent-priority targeting is a separate decision. |
+| Recovery | Do not silently reinterpret an aligned best-cost ledger as distance. Reject captured aligned checkpoints with archived-runtime guidance, or offer an explicit new-experiment migration; preserve exact distance/omitted-mode recovery. |
+| Models and playback | Preserve normal compatible brain loading and historical `mate_progress` / `ready_alignment` event decoding and reward accounting. Do not change archived data merely to remove an active branch. |
+| Checks | Retain distance-control equivalence and artifact rejection tests; remove tests only for deleted active behavior, then verify Python/native parity and current documentation. |
+
+**Reopen only for:** a concrete new hypothesis or different starting-bank/context
+that justifies a bounded comparison with productive descendants as an endpoint.
+No new experiment is authorized by this register. Defaults and calibration are
+unchanged while the decision is outstanding.
+
 ## Completed removals
 
 ### R1 — Unadopted pursuit and per-cycle mating feedback bundle
@@ -73,6 +115,9 @@ consequence heads and late policy adjustment remain supported, as requested.
 | Feature | Supported or useful purpose | What is not established |
 | --- | --- | --- |
 | [Adjacent opposite-sex founders](species.md#adjacent-founder-pairs) | Increased birth frequency in the tested sparse-predator setup; useful as an encounter/spawn control. | Durable descendant recruitment or stable populations. Starting close does not keep animals close after maturity. |
+| Wider predator mating radius | A ten-seed matched warm-start seaside screen with mutual sight/consent gave 25→32 predator births at radius 3→5; 15 radius-5 births used distances above 3. | Descendant parents fell 8→7 and both species went extinct in every world. The paired birth interval includes zero. Keep the radius configurable for controls; do not promote 5 as a sustainability improvement. |
+| Prey aggression disabled, with food/path contests retained | In the matched warm-start seaside screen, 211/640 prey founders reached maturity versus 155/640, and 91 versus 54 retained breeding health/energy on dry land at that point. Competition deaths fell 83→8. | Prey births stayed at one; only one offspring matured and none reproduced. Predator descendant parents fell 8→1. Keep this a narrow survival calibration, not a global default or coexistence claim. |
+| Wider prey mating radius | At predator damage 7/radius 3, ten paired seaside seeds gave one prey birth at radius 4 versus none at radius 2; the parents were 2.83 cells apart. Mutual sight/consent were retained. | No prey offspring matured or reproduced; all prey went extinct. Mature founders and reserves were identical. Keep radius 4 as a local encounter-range control; do not promote it as a sustainability improvement. [Scope and measurement](#wider-prey-mating-radius-under-low-predator-damage). |
 | Existing control modes for comparative work | Reproduce a stated baseline or isolate a supported mechanism. | A reason to retain every rejected implementation or public preset forever. |
 
 Optional status must name a continuing use. If that use disappears, move the
@@ -83,8 +128,9 @@ feature to a scoped removal candidate rather than preserving a dead branch.
 | Addition or candidate | Objective and evidence assessment | Decision | What would justify reconsideration? |
 | --- | --- | --- | --- |
 | [Wider predator visual field](observations.md#forward-visual-field) | A matched ten-seed seaside comparison of 150°/180°/210° with prey held at 150° found no convincing kill advantage and predator extinction in every episode. See the [aggregate evidence](experimentation.md#biology-behavior-and-geography). | **Needs evidence.** Keep angle support and requested predator 210°/prey 150° fresh defaults; do not claim superior ecological calibration. | Longer matched evaluations or a new hypothesis showing repeatable hunting and descendant-survival benefits. |
-| [Collective observations and shared consequence estimates](social-learning.md) | Working information exchange and retained evidence do not establish that policies use them beneficially. Current calibration guidance does not establish a reliable general survival/reproduction gain. | **Needs evidence.** Keep the existing research use explicit; decide keep/remove after an isolated evaluation instead of expanding adoption. | Matched enabled/zeroed-input checks and held-out evaluations showing better decisions and population outcomes. |
-| [Auxiliary consequence prediction and late policy adjustment](social-learning.md#auxiliary-outcome-prediction-for-private-ppo-brains) | Prediction accuracy, loss reduction or changed logits alone do not establish useful hunting, mating or descendant survival. These remain experimental learning objectives. | **Needs evidence.** Retain the observation-only control for the decision; automatic promotion is not justified. | Isolated tests showing that the extra objective improves useful behavior without harming feeding, reproduction or training stability. |
+| Observed-consent mate priority | In the same ten-seed fixed-bank ablation, consenting-only matched baseline predator births (25), descendant parents (8) and generation outcomes; prey births also matched (1). | **No demonstrated benefit in this bank.** Unpromoted opt-in control; keep separate from the aligned-feedback removal decision. | A distinct, bounded hypothesis/context showing useful response and productive recruitment rather than merely changing target identity. |
+| [Collective observations and shared consequence estimates](social-learning.md) | Working information exchange and retained evidence do not establish a reliable survival/reproduction gain. Earlier local configs inherited a nonsocial baseline; their opt-outs are not evidence of consequence harm. | **Benefit needs evidence.** General knowledge and persistent totals are fresh modeling defaults by request; local witnesses and richer objectives remain explicit choices. Evaluate efficacy separately from that modeling decision. | Matched enabled/zeroed-input checks and held-out evaluations showing better decisions and population outcomes. |
+| [Auxiliary consequence prediction and late policy adjustment](social-learning.md#auxiliary-outcome-prediction-for-private-ppo-brains) | Prediction accuracy, loss reduction or changed logits alone do not establish useful hunting, mating or descendant survival. These remain experimental learning objectives. | **Needs fitness evidence.** Late routing is the requested fresh V7 default, not an experimentally established fitness gain. Keep explicit input routing as a matched control; auxiliary prediction remains optional. | Isolated tests showing that the extra objective improves useful behavior without harming feeding, reproduction or training stability. |
 | [Whole-parent inheritance instead of weight crossover](calibration.md#current-survival-oriented-flat-world-profile) | Earlier comparisons were mixed; a reliable overall ecological advantage over current crossover is not established. This is an experimental alternative, not a claim that a supported runtime selector exists. | **Do not adopt as the replacement.** Remove a trial-only implementation if it has no continuing research purpose; retain current crossover. | Parent/newborn frozen-policy comparisons on identical worlds, followed by consistent improvements in productive descendants. |
 | [Youth drive, eligible-mate targeting and consent persistence](lifecycle.md) | These common controls implement motivation/eligibility semantics. Their isolated contribution to durable population replacement is not established by the recent pursuit/spawn comparisons. | **Needs an isolated causal test.** Existing common behavior is outside R1; do not remove or intensify it by association. | Isolated comparisons preserving radius, consent, food and learner settings, with readiness-time encounters and productive offspring as endpoints. |
 | [Rare birth mutation](mutation.md) | Its exploration role is not established by a small number of births. Very low mutation probability gives little exposure in short screens. | **Needs sufficient exposure.** Existing exploration semantics are outside R1; trials with few/no mutations do not settle a fitness decision. | Sufficient mutation exposure, matched controls and descendant evaluation over an appropriate horizon. |
@@ -148,6 +194,100 @@ without an endpoint.
 Detailed local evidence is in the corresponding `comparison.json`,
 `protocol.json` and `feedback_evidence.json` files under the ignored rolling-hills
 comparison directories in `results/`. Those local files are not website assets.
+
+### Prey maturity and preserved health
+
+Ten matched world seeds, one fixed A2C-prey/masked-PPO-predator starting bank,
+up to 1,500 steps and no champion chaining compared three single-factor arms.
+Alignment was off; mating radii stayed prey 2/predator 3 with reciprocal current
+visibility and mutual consent. Existing learners, spawns, resources and all other
+settings were held fixed. All 30 playbacks remain local; all 63 births passed
+reciprocal-sight/radius audit. Reproduction's consent implementation was unchanged.
+
+| Measure | Current | Predator damage 25 | Prey unprovoked aggression off |
+| --- | ---: | ---: | ---: |
+| Founders alive at randomized maturity, of 640 prey | 155 | 173 | 211 |
+| Founders above breeding health at maturity | 79 | 81 | 132 |
+| Founders healthy, energetic and dry at maturity | 54 | 56 | 91 |
+| Prey births | 1 | 0 | 1 |
+| Prey offspring reaching maturity | 0 | 0 | 1 |
+| Prey descendants becoming parents | 0 | 0 | 0 |
+| Prey competition deaths | 83 | 124 | 8 |
+| Prey predation deaths | 482 | 426 | 516 |
+| Prey starvation deaths | 59 | 63 | 92 |
+| Predator births | 25 | 16 | 20 |
+| Predator descendants becoming parents | 8 | 2 | 1 |
+| Predator starving animal-steps | 4.40% | 3.79% | 3.53% |
+| Predator extinction episodes, of 10 | 10 | 9 | 10 |
+
+All prey went extinct in every arm. Maturity uses each first captured randomized
+deadline, not nominal age 300; health is strictly >32, energy >=30 and >parent
+cost, and dry position is checked separately. Post-step first-maturity measures
+do not establish partner availability, consent, space or capacity. Offspring
+maturity is censored at the horizon; the sole mature offspring in the aggression-
+off arm lacked combined reserves/dryness at maturity and never reproduced.
+
+**Narrow useful result:** aggression off improved first-maturity reserves by
+3.7 founders per episode (exploratory paired-world-seed 95% bootstrap interval
+1.8 to 5.8). It retains food/path contests and all predator rules. More survival
+did not increase births; lower predator recruitment prevents a general
+sustainability recommendation. Keep it optional for the stated objective.
+
+**Unpromoted control:** damage 25 barely changed mature founders with reserves
+(54→56; paired +0.2 per episode, exploratory interval -1.8 to 2.0), while births
+fell. A full-health 40-HP prey hit for 25 is left at 15 HP, below the strict >32
+breeding threshold; existing physics has no recovery. Reduced lethality can
+shift death causes and leave survivors reproductively ineligible. This mechanism
+is not proof of every downstream behavioral cause. No new branch is needed or
+retired: attack damage remains an ordinary supported configuration field.
+
+These results are conditional on one starting bank, with both species learning
+within episodes. They do not prove better learned policies, cold-start fitness,
+or effects on other maps/algorithms. Do not transfer them to ordinary PPO by
+association. Keep common presets unchanged and do not add another biological
+mechanism solely because a calibration screen failed to sustain generations.
+
+### Wider prey mating radius under low predator damage
+
+A separate ten-paired-seed seaside screen compared prey radius 2 versus 4,
+keeping predator radius 3 and damage 7 in both arms. Mutual current visibility,
+mutual consent, eligible mate cues and distance-only feedback were unchanged;
+alignment was off. Both species retained aggression and food/path contests.
+Each episode started from the same saved A2C-prey/masked-PPO-predator bank,
+with learning enabled and no champion chaining, up to 1,500 steps. This is not
+a controlled test of damage 7 versus 25/40 or an independent-policy-bank study.
+
+| Measure | Prey radius 2 | Prey radius 4 |
+| --- | ---: | ---: |
+| Prey births | 0 | 1 |
+| Prey births with parent distance above 2 | 0 | 1 |
+| Prey founders alive at randomized maturity, of 640 | 206 | 206 |
+| Prey founders healthy, energetic and dry at maturity | 67 | 67 |
+| Prey offspring reaching maturity / becoming parents | 0 / 0 | 0 / 0 |
+| Prey extinction episodes, of 10 | 10 | 10 |
+| Predator births / descendants becoming parents | 16 / 4 | 16 / 4 |
+| Predator extinction episodes, of 10 | 10 | 9 |
+
+The additional birth used parent separation 2.83 cells and valid reciprocal
+sight/consent. The child starved at age 324, before its own recorded maturity
+age 325. A nominal age-300 cutoff would misclassify that outcome. The paired
+mean birth gain was 0.1 per episode (exploratory paired-world-seed bootstrap
+95% interval 0 to 0.3); nine pairs had no birth change. No sustained recruitment
+is established. One surviving predator at the horizon is not viable coexistence.
+
+Saved post-step mate-opportunity prediction samples rose 2→12, with reproduce
+probability roughly 9.1%→9.3%, close to the overall 9.2%. These sparse diagnostics
+do not establish causal policy responsiveness or action-time probabilities.
+Wider proximity cannot replace health, energy, view alignment and consent.
+First observed maturity health/energy/dryness uses each captured randomized
+deadline and remains distinct from full physical pairing eligibility.
+
+All founder bodies/resources and initial model provenance matched, effective
+configurations differed only in prey radius, and all 33 births across both arms
+and species passed reciprocal-current-sight/radius replay audit. All 20 playbacks
+are retained locally. Keep common radii 2/3 and current calibration unchanged;
+radius 4 remains a separate local comparison, not a promoted default. No new
+runtime branch needs retaining or removing: radius is an existing parameter.
 
 ## Current controls after removal
 

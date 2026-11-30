@@ -5,10 +5,10 @@ import random
 from wtf.learning.activation_diagnostics import activation_sample
 from wtf.native.numeric import packed, plain, precision_of, restore_numeric
 from wtf.native import kernels
-from wtf.learning.brain import observation_inputs
+from wtf.learning.late_consequence import LateConsequence, policy_input_width
 from wtf.learning.brain import Experience
 from wtf.learning.optimization import AdamOptimizer
-from wtf.learning.ppo import MLP
+from wtf.learning.ppo import MLP, PhysicalMLP
 
 
 def quantile_huber(predictions, targets, kappa):
@@ -60,14 +60,18 @@ class QRDQNBrain(AdamOptimizer):
         self.actions = list(actions)
         self.action_indices = {a: i for i, a in enumerate(actions)}
         self.quantiles = config["num_quantiles"]
-        self.network = MLP(
+        network_type = PhysicalMLP if "late_consequence" in config else MLP
+        self.network = network_type(
             config["network"]["hidden_layers"],
             len(actions) * self.quantiles,
             base_seed,
             value_head=False,
-            inputs=observation_inputs(config),
+            inputs=policy_input_width(config),
         )
         self.target_network = copy.deepcopy(self.network)
+        if "late_consequence" in config:
+            self.late = LateConsequence(config, actions)
+            self.target_late = copy.deepcopy(self.late)
         self.moments, self.variances = packed(self.network.zeros()), packed(
             self.network.zeros()
         )
@@ -80,7 +84,11 @@ class QRDQNBrain(AdamOptimizer):
 
     def values(self, observation, network=None):
         """Return expected action values from the predicted quantiles."""
-        values = (network or self.network).predict(observation)
+        selected = network or self.network
+        values = selected.predict(observation)
+        if hasattr(self, "late"):
+            head = self.target_late if selected is self.target_network else self.late
+            values = head.adjust_values(values, observation, self.quantiles)
         return self._mean_values(values)
 
     def _mean_values(self, values):
@@ -99,7 +107,9 @@ class QRDQNBrain(AdamOptimizer):
 
         # Keep this ordered phase and its shared state together; splitting it only to
         # meet a count obscures the contract.
-        # pylint: disable=too-many-locals
+        # Replay eligibility, terminal targets and adapter synchronization retain
+        # one ordered update so online/target losses cannot diverge.
+        # pylint: disable=too-many-locals,too-many-branches
 
         c = self.config
         if len(self.replay) < c["replay_capacity"]:
@@ -118,9 +128,12 @@ class QRDQNBrain(AdamOptimizer):
         ):
             return
         gradients, total_loss = self.network.zeros(), 0.0
+        late_gradients = self.late.network.zeros() if hasattr(self, "late") else None
         n = self.quantiles
         for e in self.training_rng.sample(self.replay, c["batch_size"]):
             outputs, tape = self.network.forward(e.observation)
+            if late_gradients is not None:
+                outputs = self.late.adjust_values(outputs, e.observation, n)
             start = self.action_indices[e.action] * n
             targets = [e.reward] * n
             if not e.terminated:
@@ -133,6 +146,9 @@ class QRDQNBrain(AdamOptimizer):
                 bootstrap = self.target_network.predict_range(
                     e.next_observation, best * n, (best + 1) * n
                 )
+                if late_gradients is not None:
+                    residual = self.target_late.residuals(e.next_observation)[best]
+                    bootstrap = [value + residual for value in bootstrap]
                 targets = [e.reward + c["discount_factor"] * v for v in bootstrap]
             loss, derivative = quantile_huber(
                 outputs[start : start + n], targets, c["huber_threshold"]
@@ -141,11 +157,21 @@ class QRDQNBrain(AdamOptimizer):
             gradient = [0.0] * len(outputs)
             gradient[start : start + n] = derivative
             self.network.accumulate_gradient(tape, gradient, gradients)
+            if late_gradients is not None:
+                action_gradient = [0.0] * len(self.actions)
+                action_gradient[self.action_indices[e.action]] = sum(derivative)
+                self.late.accumulate(e.observation, action_gradient, late_gradients)
         self._adam_step(gradients, c["batch_size"])
+        if late_gradients is not None:
+            self.late.apply(late_gradients, c["batch_size"])
         if self.updates % c["target_update_every_training_steps"] == 0:
             for target, online in zip(self.target_network.layers, self.network.layers):
                 for key, values in online.items():
                     target[key][:] = values
+            if late_gradients is not None:
+                self.target_late.network.layers = copy.deepcopy(
+                    self.late.network.layers
+                )
         self.last_metrics = {"quantile_loss": total_loss / c["batch_size"]}
 
     def diagnostics(self, observation, include_activations=False):
@@ -154,6 +180,9 @@ class QRDQNBrain(AdamOptimizer):
             outputs, layers = self.network.forward(observation)
         else:
             outputs = self.network.predict(observation)
+        base_outputs = outputs
+        if hasattr(self, "late"):
+            outputs = self.late.adjust_values(outputs, observation, self.quantiles)
         n = self.quantiles
         info = {
             "algorithm": self.algorithm,
@@ -167,6 +196,13 @@ class QRDQNBrain(AdamOptimizer):
             "replay_size": len(self.replay),
             "training_metrics": self.last_metrics.copy(),
         }
+        if hasattr(self, "late"):
+            info["late_consequence"] = {
+                "base_logits": self._mean_values(base_outputs),
+                "adjustments": self.late.residuals(observation),
+                "final_logits": self._mean_values(outputs),
+                "output_kind": "q_values",
+            }
         return activation_sample(info, layers[1:-1]) if include_activations else info
 
     def checkpoint(self):
@@ -176,7 +212,7 @@ class QRDQNBrain(AdamOptimizer):
         # preserve their exact contracts.
         # pylint: disable=duplicate-code
 
-        return {
+        state = {
             "algorithm": self.algorithm,
             "precision": precision_of(self),
             "config": copy.deepcopy(self.config),
@@ -194,6 +230,11 @@ class QRDQNBrain(AdamOptimizer):
             "rng_state": self.rng.getstate(),
             "training_rng_state": self.training_rng.getstate(),
         }
+
+        if hasattr(self, "late"):
+            state["late"] = self.late.checkpoint()
+            state["target_late"] = self.target_late.checkpoint()
+        return state
 
     @classmethod
     def restore(cls, state):

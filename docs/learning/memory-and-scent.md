@@ -17,7 +17,8 @@ identity of an animal that is currently hidden.
 | V7 payload | Seven values per track | Four values total for one blended channel |
 | What is lost | Exact intermediate route and turns | Other patches/directions, identity and exact distance |
 
-New main presets normally enable H=3 and blended radius=2. Their vision angles,
+Maintained presets use H=0 (movement history off) and blended radius=2.
+The worked H=3 examples below are explicit opt-in configurations, not defaults. Their vision angles,
 water sight bonuses and top-k values remain preset-specific. A 150° visual field
 does not turn smell into a 150° cone.
 
