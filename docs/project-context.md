@@ -86,8 +86,11 @@ reject this setting. Auxiliary PPO training falls back to CPU; see
 
 ## Optional forward vision
 
-Fresh species bodies default to `field_of_view_degrees: 150`; explicit 180/360
-remain available. Exact old restore/import retains captured absence as 360°. Filter fresh targets, mates, visual history updates and local witnesses
+Fresh species bodies default by diet to 150° for resource eaters and 210° for
+prey eaters; explicit 150/180/210/360 remain available. The 210° field includes
+15° behind each side. Common presets, including seaside, use predator 210° and
+prey 150°; named 150°/180° comparison controls keep their explicit fields. Exact old restore/import retains captured
+absence as 360°. Filter fresh targets, mates, visual history updates and local witnesses
 consistently; preserve nonvisual scent/memory, local physical affordances and
 mating radius/consent. Top-k cache keys must include heading and angle for a directional field.
 Existing native selectors receive filtered candidates without a new kernel ABI.

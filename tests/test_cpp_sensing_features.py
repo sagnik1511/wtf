@@ -63,6 +63,26 @@ class NativeSensingFeatureTests(unittest.TestCase):
                             }
                         )
 
+    def test_reflex_social_mating_memory_and_step_parity(self):
+        config = load("land_bridge_collective")
+        for spec in config["species"].values():
+            spec["body"]["field_of_view_degrees"] = 210
+        world = World(config, 100)
+        rng = random.Random(17)
+        for _ in range(16):
+            world = self.assert_sensing(world.checkpoint())
+            actions = {
+                a.id: rng.choice(config["species"][a.species]["allowed_actions"])
+                for a in world.animals.values()
+            }
+            before = copy.deepcopy(world.checkpoint())
+            expected = world.step(actions)
+            actual = _engine.world_step(before, actions)
+            self.assertEqual(encoded(world.checkpoint()), encoded(actual["world"]))
+            self.assertEqual(
+                encoded([vars(e) for e in expected.events]), encoded(actual["events"])
+            )
+
     def test_circadian_tick_boundaries_and_nonempty_consequence_memory(self):
         for name in ("day_night", "land_bridge_collective"):
             for version in (5, 6, 7):

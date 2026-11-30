@@ -58,14 +58,14 @@ function radar(observation, baseFraction, fieldOfView = 360) {
       stroke: visualColor('#415569'),
     }),
   );
-  if ([150, 180].includes(fieldOfView)) {
+  if ([150, 180, 210].includes(fieldOfView)) {
     const angle = Math.atan2(observation.heading[1], observation.heading[0]);
     const half = (fieldOfView * Math.PI) / 360;
     const start = angle - half,
       end = angle + half;
     chart.append(
       svg('path', {
-        d: `M ${cx} ${cy} L ${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A ${r} ${r} 0 0 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)} Z`,
+        d: `M ${cx} ${cy} L ${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A ${r} ${r} 0 ${fieldOfView > 180 ? 1 : 0} 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)} Z`,
         fill: visualColor('#8ac8ff22'),
         stroke: visualColor('#8ac8ff88'),
         'data-visual-field': String(fieldOfView),
@@ -148,7 +148,7 @@ function radar(observation, baseFraction, fieldOfView = 360) {
     svg(
       'text',
       { x: cx, y: 190, 'text-anchor': 'middle' },
-      [150, 180].includes(fieldOfView)
+      [150, 180, 210].includes(fieldOfView)
         ? `Blue sector = front ${fieldOfView}° sight`
         : 'Heading shown · circle = maximum sight',
     ),

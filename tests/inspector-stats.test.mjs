@@ -318,7 +318,7 @@ from wtf.config import load
 from wtf.simulation.world import World
 from wtf.simulation.vision import in_field
 cases=[]
-for name, degrees in ((n,d) for n in ('land_bridge_collective','enclosed_valleys','river_crossing_strong_predator') for d in (150,180)):
+for name, degrees in ((n,d) for n in ('land_bridge_collective','enclosed_valleys','river_crossing_strong_predator') for d in (150,180,210)):
  c=load('environments/'+name+'.json')
  for spec in c['species'].values():spec['body']['field_of_view_degrees']=degrees
  w=World(c,100);w._observation_context()

@@ -34,7 +34,9 @@ def _difference(bounds, overlap):
     yield from _cells((middle_left, middle_right, max(top, ob + 1), bottom))
 
 
-def _front_points(points, x, y, direction, cosine_squared):
+# Keep scalar query fields aligned with native selection without a wrapper object.
+# pylint: disable-next=too-many-arguments
+def _front_points(points, x, y, direction, cosine_squared, *, reflex=False):
     """Filter once before the existing native range/occlusion/top-k kernel."""
     if direction is None:
         return points
@@ -44,8 +46,14 @@ def _front_points(points, x, y, direction, cosine_squared):
         for point in points:
             dx, dy = point[2] - x, point[3] - y
             dot = dx * hx + dy * hy
-            if dot >= 0 and (
-                not cosine_squared or dot * dot >= (dx * dx + dy * dy) * cosine_squared
+            if (
+                dot >= 0 or dot * dot <= (dx * dx + dy * dy) * cosine_squared
+                if reflex
+                else dot >= 0
+                and (
+                    not cosine_squared
+                    or dot * dot >= (dx * dx + dy * dy) * cosine_squared
+                )
             ):
                 yield point
 
@@ -199,6 +207,7 @@ class SpatialIndex:
                     ay,
                     getattr(range_check, "_native_sight_heading", None),
                     getattr(range_check, "_native_sight_cosine_squared", 0.0),
+                    reflex=getattr(range_check, "_native_sight_reflex", False),
                 ),
                 ax,
                 ay,
@@ -306,6 +315,7 @@ class SpatialIndex:
                     ay,
                     getattr(range_check, "_native_sight_heading", None),
                     getattr(range_check, "_native_sight_cosine_squared", 0.0),
+                    reflex=getattr(range_check, "_native_sight_reflex", False),
                 ),
                 ax,
                 ay,

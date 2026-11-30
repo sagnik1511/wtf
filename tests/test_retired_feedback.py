@@ -87,7 +87,7 @@ class RetiredFeedbackTests(unittest.TestCase):
             world = World.restore(world.checkpoint())
 
     def test_stale_native_engine_requires_rebuild(self):
-        engine = Mock(lifecycle_version=5)
+        engine = Mock(lifecycle_version=6)
         with patch(
             "wtf.experiment.native.importlib.import_module", return_value=engine
         ):

@@ -11,7 +11,8 @@ void vision_defaults(Value &config) {
     for (auto &entry : config["species"].fields()) {
         auto &body = entry.second["body"];
         if (!body.contains("field_of_view_degrees"))
-            body["field_of_view_degrees"] = 150;
+            body["field_of_view_degrees"] =
+                entry.second.text("diet") == "prey" ? 210 : 150;
     }
 }
 
@@ -311,7 +312,10 @@ struct ObservationPhase {
             int dot = dx * directions[observer.heading][0] +
                       dy * directions[observer.heading][1];
             double c = spec.field_degrees == 180 ? 0 : (2 - std::sqrt(3.0)) / 4;
-            field = dot >= 0 && (!c || dot * dot >= (dx * dx + dy * dy) * c);
+            field =
+                spec.field_degrees == 210
+                    ? dot >= 0 || dot * dot <= (dx * dx + dy * dy) * c
+                    : dot >= 0 && (!c || dot * dot >= (dx * dx + dy * dy) * c);
         }
         int range =
             spec.radius +

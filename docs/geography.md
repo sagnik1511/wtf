@@ -23,7 +23,7 @@ Optional presets cover several map layouts, keeping one prey species and one pre
 | [land_bridge_collective.json](../environments/land_bridge_collective.json) | Same behavior-rich bridge with durable species/action totals and private PPO auxiliary outcome heads |
 | [lake_islands.json](../environments/lake_islands.json) | PPO still-water lake, shallow shores, deeper basin and three dry islands |
 | [grasslands.json](../environments/grasslands.json) | PPO for both species; open dry plain, sparse rocky outcrops and a low knoll |
-| [seaside.json](../environments/seaside.json) | PPO for both species; coastline, shallow shore, deeper water and an alongshore current |
+| [seaside.json](../environments/seaside.json) | PPO for both species; predator 210°/prey 150° sight, coastline, shallow shore, deeper water and an alongshore current |
 | [seaside_150_v6.json](../environments/seaside_150_v6.json) | Same ordinary-PPO collective coast as V5, using opt-in soft semantic observations |
 | [seaside_150_v5.json](../environments/seaside_150_v5.json) | Same collective PPO coast as seaside_150, with V5 body-relative inputs and immediate opportunities |
 | [seaside_150.json](../environments/seaside_150.json) | PPO coast with 150° vision, visible social outcomes, persistent collective consequences and private auxiliary heads; evidence published between episodes |

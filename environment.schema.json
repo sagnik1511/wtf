@@ -510,9 +510,9 @@
                   },
                   "field_of_view_degrees": {
                     "type": "integer",
-                    "enum": [150, 180, 360],
+                    "enum": [150, 180, 210, 360],
                     "default": 150,
-                    "description": "Visual angular field around heading: fresh default 150 (\u00b175 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility."
+                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes; not scent or physical action eligibility."
                   }
                 },
                 "required": [
@@ -590,9 +590,9 @@
                   },
                   "field_of_view_degrees": {
                     "type": "integer",
-                    "enum": [150, 180, 360],
-                    "default": 150,
-                    "description": "Visual angular field around heading: fresh default 150 (\u00b175 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility."
+                    "enum": [150, 180, 210, 360],
+                    "default": 210,
+                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes; not scent or physical action eligibility."
                   }
                 },
                 "required": [

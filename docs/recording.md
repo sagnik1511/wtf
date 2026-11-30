@@ -23,7 +23,8 @@ for controlled examples of board appearance on three map types.
 
 Click a living animal on the board. **Show selected animal’s sight on board**
 highlights its current visible cells using recorded body/map settings, wall
-occlusion and directional water bonuses. The configured 150°/180° visual field follows heading; 360° remains available.
+occlusion and directional water bonuses. The configured 150°/180°/210° visual
+field follows heading (210° includes 15° behind each side); 360° remains available.
 Elevation and other animals do not occlude sight under the current rules.
 The highlighted area is current-frame geometry, not a replayed older input.
 

@@ -106,7 +106,8 @@ credit; enabling the bonus does not increase the range equally in every directio
 Dry rays retain the base radius. Walls block line of sight even across water.
 Elevation currently changes movement cost but does **not** occlude sight; other
 animals also do not occlude it. These illustrated cases use a 360° field. Current species can instead configure
-150°/180° front-facing fields; turning then changes visible targets. Range is
+150°/180° forward fields or 210° fields extending 15° behind each side; turning
+then changes visible targets. Range is
 Euclidean distance; occlusion and water credit follow integer Bresenham rays.
 
 ![Prey and predator visibility at the same target distance](assets/physics/visibility-species.svg)
@@ -131,8 +132,9 @@ versions have their own input layouts; see [animal observations](observations.md
 With the water bonus enabled on a wet map, target vectors are normalized by the
 maximum possible radius. See [the detailed rule](geography.md#directional-sight-across-water).
 
-Fresh vision defaults to a ±75° forward sector (150° total). Explicit 180°/360°
-configurations and captured old circular worlds remain supported; see
+Fresh vision defaults by diet to ±75° (150° total) for resource eaters and ±105°
+(210° total) for prey eaters. Explicit 150°/180°/210°/360° configurations and
+captured old circular worlds remain supported; see
 [forward fields](observations.md#forward-visual-field).
 
 ## Walking, swimming and currents

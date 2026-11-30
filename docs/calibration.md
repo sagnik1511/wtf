@@ -19,11 +19,20 @@ observations, three-step personal visual history and blended scent**. Smell
 radius is two dry-cell steps; the field retains the preset's existing lifetime,
 or 32 steps where scent is newly enabled. History records personally visible
 movement, while scent remains anonymous and does not reveal a target identity.
-Top-k, vision radius/angle, geography and physical eligibility are unchanged.
+These sensory defaults do not themselves change top-k, vision radius/angle,
+geography or physical eligibility.
 
-This is the adopted sensory starting point. Forty presets were promoted; the
-minimal `baseline`, archived-brain `champion_lineage` example and explicit
-`seaside_150_v5`/`seaside_150_v6` comparison controls retain their contracts.
+The ordinary `seaside` preset explicitly uses predator 210° and prey 150° vision;
+fresh defaults and common presets likewise use predator 210° and prey 150°,
+resolved by diet. Named 150°/180° comparison presets retain their explicit fields.
+This is the requested modeling choice, not a validated superior calibration. The [directional-visibility comparison](experimentation.md#biology-behavior-and-geography)
+does not establish a reliable benefit over 150° or 180°.
+
+This is the adopted sensory starting point. Forty presets were promoted to V7;
+the minimal `baseline`, archived-brain `champion_lineage` example and explicit
+`seaside_150_v5`/`seaside_150_v6` comparison controls retain their observation
+contracts. This distinction concerns inputs, not visual-angle defaults: baseline
+and champion-lineage presets also use predator 210° and prey 150° fields.
 `seaside_150_v7` remains the separate late-adapter/auxiliary reference. V1–V6
 remain supported for custom configurations and exact saved-state restoration.
 

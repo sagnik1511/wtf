@@ -293,7 +293,7 @@ export function visibilityCells(
         dy = y - animal.y;
       const squared = dx ** 2 + dy ** 2;
       if (squared > max * max) continue;
-      if ([150, 180].includes(body.field_of_view_degrees)) {
+      if ([150, 180, 210].includes(body.field_of_view_degrees)) {
         const [hx, hy] = [
           [0, -1],
           [1, 0],
@@ -302,9 +302,13 @@ export function visibilityCells(
         ][animal.heading];
         const dot = dx * hx + dy * hy;
         const cosineSquared =
-          body.field_of_view_degrees === 150 ? (2 - Math.sqrt(3)) / 4 : 0;
-        if (dot < 0 || (cosineSquared && dot * dot < squared * cosineSquared))
-          continue;
+          body.field_of_view_degrees === 180 ? 0 : (2 - Math.sqrt(3)) / 4;
+        const inField =
+          body.field_of_view_degrees === 210
+            ? dot >= 0 || dot * dot <= squared * cosineSquared
+            : dot >= 0 &&
+              (!cosineSquared || dot * dot >= squared * cosineSquared);
+        if (!inField) continue;
       }
       const sight = ray([animal.x, animal.y], [x, y], blocked, wet),
         allowed = base + Math.min(bonus, sight.wet);
@@ -338,7 +342,9 @@ export class ObservationOverlay {
       body?.vision_radius,
       body?.water_vision_bonus,
       body?.field_of_view_degrees ?? 360,
-      [150, 180].includes(body?.field_of_view_degrees) ? animal.heading : null,
+      [150, 180, 210].includes(body?.field_of_view_degrees)
+        ? animal.heading
+        : null,
       state.width,
       state.height,
       state.obstacles,

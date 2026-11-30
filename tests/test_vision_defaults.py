@@ -26,26 +26,61 @@ class VisionDefaultTests(unittest.TestCase):
         self.assertEqual(c, original)
         self.assertEqual(fresh_config(result), result)
         for spec in result["species"].values():
-            self.assertEqual(spec["body"]["field_of_view_degrees"], 150)
-        for angle in (150, 180, 360):
+            self.assertEqual(
+                spec["body"]["field_of_view_degrees"],
+                210 if spec["diet"] == "prey" else 150,
+            )
+        for angle in (150, 180, 210, 360):
             c["species"]["prey"]["body"]["field_of_view_degrees"] = angle
             result = fresh_config(c)
             self.assertEqual(
                 result["species"]["prey"]["body"]["field_of_view_degrees"], angle
             )
             self.assertEqual(
-                result["species"]["predator"]["body"]["field_of_view_degrees"], 150
+                result["species"]["predator"]["body"]["field_of_view_degrees"], 210
             )
+
+    def test_arbitrary_species_names_resolve_defaults_by_diet(self):
+        c = config()
+        c["species"] = {
+            "gazelle": c["species"]["prey"],
+            "lynx": c["species"]["predator"],
+        }
+        for spec in c["species"].values():
+            spec["body"].pop("field_of_view_degrees", None)
+        resolved = fresh_config(c)
+        self.assertEqual(
+            resolved["species"]["gazelle"]["body"]["field_of_view_degrees"], 150
+        )
+        self.assertEqual(
+            resolved["species"]["lynx"]["body"]["field_of_view_degrees"], 210
+        )
 
     def test_shipped_presets_are_explicit_and_keep_the_180_comparison(self):
         root = Path(__file__).resolve().parents[1]
         for name in json.loads((root / "packaging_assets.json").read_text()):
             if name.startswith("environments/"):
                 c = load(root / name)
-                expected = 180 if Path(name).stem == "land_bridge_collective" else 150
+                stem = Path(name).stem
                 for spec in c["species"].values():
+                    wanted = (
+                        180
+                        if stem == "land_bridge_collective"
+                        else (
+                            150
+                            if stem
+                            in {
+                                "land_bridge_collective_150",
+                                "seaside_150",
+                                "seaside_150_v5",
+                                "seaside_150_v6",
+                                "seaside_150_v7",
+                            }
+                            else 210 if spec["diet"] == "prey" else 150
+                        )
+                    )
                     self.assertEqual(
-                        spec["body"]["field_of_view_degrees"], expected, name
+                        spec["body"]["field_of_view_degrees"], wanted, name
                     )
 
     def test_circular_and_narrow_fields_keep_brain_shapes(self):

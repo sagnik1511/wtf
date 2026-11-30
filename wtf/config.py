@@ -1084,8 +1084,8 @@ def validate(c):
         num(s["body"]["vision_radius"], p + ".body.vision_radius", 1, 256, True)
         if type(s["body"].get("field_of_view_degrees", 360)) is not int or s[
             "body"
-        ].get("field_of_view_degrees", 360) not in (150, 180, 360):
-            fail(p + ".body.field_of_view_degrees", "must be 150, 180 or 360")
+        ].get("field_of_view_degrees", 360) not in (150, 180, 210, 360):
+            fail(p + ".body.field_of_view_degrees", "must be 150, 180, 210 or 360")
         if "water_vision_bonus" in s["body"]:
             num(
                 s["body"]["water_vision_bonus"],

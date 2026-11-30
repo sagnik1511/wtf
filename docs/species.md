@@ -213,7 +213,9 @@ growth stage. Offspring keep the existing full-health, age-zero birth behavior.
 See [aging physics and the life-cycle preset](physics.md#optional-aging-and-life-cycle)
 for configuration, update order, rewards, replay and checkpoint semantics.
 
-Fresh species bodies use a 150° forward field unless `body.field_of_view_degrees`
-explicitly selects 180° or 360°. This affects visual targets and witnesses, not
+Fresh species bodies default by diet to a 150° field for resource eaters (prey)
+and 210° for prey eaters (predators), regardless of species name.
+`body.field_of_view_degrees` can explicitly select 150°, 180°, 210° or 360°. The 210° option includes 15° behind each
+side. This affects visual targets and witnesses, not
 scent or physical mating radius. Exact old resumes retain captured fields. See
 [visual-field configuration](observations.md#forward-visual-field).

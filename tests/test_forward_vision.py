@@ -5,6 +5,7 @@
 
 import copy
 import json
+import math
 import unittest
 from unittest.mock import patch
 from tests.test_social_learning import config as social_config
@@ -50,6 +51,53 @@ class ForwardVisionTests(unittest.TestCase):
             self.assertTrue(in_field((0, 0), (hy, -hx), heading, 180))
             self.assertTrue(in_field((0, 0), (0, 0), heading, 180))
             self.assertTrue(in_field((0, 0), (-hx, -hy), heading, 360))
+
+    def test_reflex_field_matches_angle_oracle_and_nests_existing_fields(self):
+        for heading, (hx, hy) in enumerate(DIRECTIONS):
+            for dx in range(-12, 13):
+                for dy in range(-12, 13):
+                    dot, cross = dx * hx + dy * hy, dx * hy - dy * hx
+                    angle = abs(math.degrees(math.atan2(cross, dot))) if dx or dy else 0
+                    for degrees in (150, 180, 210, 360):
+                        self.assertEqual(
+                            in_field((0, 0), (dx, dy), heading, degrees),
+                            angle <= degrees / 2,
+                            (heading, dx, dy, degrees),
+                        )
+            rear_side = (-hx + 4 * hy, -hy - 4 * hx)
+            self.assertTrue(in_field((0, 0), rear_side, heading, 210))
+            self.assertFalse(in_field((0, 0), rear_side, heading, 180))
+            self.assertFalse(in_field((0, 0), (-hx, -hy), heading, 210))
+
+    def test_reflex_native_filter_keeps_rear_side_targets(self):
+        w = scene()
+        w.config["species"]["prey"]["body"].update(
+            vision_radius=8, field_of_view_degrees=210
+        )
+        w.animals[0].x, w.animals[0].y = 4, 2
+        w.animals[1].x, w.animals[1].y = 3, 6
+        del w.animals[2], w.animals[3]
+        w.observe_all()
+        # The actor faces east: this visible target is just behind its side.
+        available = kernels.available
+        for k in (1, 3):
+            for brain in w.config["brains"].values():
+                brain["observation_top_k"] = k
+            for index in w._perception:
+                index.results.clear()
+            native = w.observe_all()
+            with patch.object(
+                kernels,
+                "available",
+                side_effect=lambda name: name not in ("nearest", "nearest_many")
+                and available(name),
+            ):
+                for index in w._perception:
+                    index.results.clear()
+                self.assertEqual(native, w.observe_all())
+            w.config["species"]["prey"]["body"]["field_of_view_degrees"] = 180
+            self.assertNotEqual(native[0], w.observe_all()[0])
+            w.config["species"]["prey"]["body"]["field_of_view_degrees"] = 210
 
     def test_narrow_field_and_angle_cache_invalidation(self):
         for heading, (hx, hy) in enumerate(DIRECTIONS):

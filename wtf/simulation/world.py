@@ -833,6 +833,7 @@ class World:
             if forward:
                 in_range._native_sight_heading = DIRECTIONS[a.heading]
                 in_range._native_sight_cosine_squared = HALF_ANGLE_COS2[degrees]
+                in_range._native_sight_reflex = degrees == 210
             for index in (food, prey, predators):
                 features += index.nearest_many(
                     a,

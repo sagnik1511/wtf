@@ -320,6 +320,21 @@ test('Narrow sampled radar uses a 150-degree sector and caption', () => {
   assert(text(root).includes('front 150°'));
 });
 
+test('Reflex radar draws the large 210-degree arc, not its 150-degree complement', () => {
+  const root = inspectorGraphs({
+    diagnostic: { tick: 10, features, action_probabilities: { rest: 1 } },
+    template: { observation_version: 1 },
+    spec: { body: { ...body, field_of_view_degrees: 210 } },
+    hasWater: false,
+  });
+  const sector = walk(root).find(
+    (n) => n.attributes['data-visual-field'] === '210',
+  );
+  assert(sector);
+  assert(sector.attributes.d.includes(' 0 1 1 '));
+  assert(text(root).includes('front 210°'));
+});
+
 test('V5 inspector identifies its input frame and shows unmasked immediate opportunities', () => {
   const values = Array(48).fill(0);
   values.splice(0, 4, 0.2, 1, 1, 0);

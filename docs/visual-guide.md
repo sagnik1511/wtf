@@ -23,7 +23,7 @@ local regeneration. Physics SVGs and animated vector demonstrations are ordinary
 | What happens during a step? | [Simulation order](architecture.md#one-simulation-step) |
 | How are input fields packed into the vector? | [Contiguous blocks and repeated slots](observations.md#input-layout) |
 | How does compact V7 use scent and consequences? | [Input contract](observations.md#observation-version-7) and [viewer specimen](viewer-visual-reference.md#compact-v7-and-late-consequence-adjustment) |
-| How does forward 150°/180° vision change sight and inspector overlays? | [Field rules](observations.md#forward-visual-field) and [appearance](viewer-visual-reference.md#forward-vision) |
+| How does heading-relative 150°/180°/210° vision change sight and inspector overlays? | [Field rules](observations.md#forward-visual-field) and [appearance](viewer-visual-reference.md#forward-vision) |
 | Where are older layouts and viewer sheets? | [Historical feature contracts](archive/index.md) |
 | Which visible targets enter the brain? | [Top-k input pipeline](observations.md#visible-target-slots) |
 | How does CUDA avoid repeated work and transfers? | [DQN/DDQN data flow and PPO residency](cuda.md#where-the-cuda-path-saves-work) |

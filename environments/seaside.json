@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "seaside",
-  "description": "Wavy coastline, shallow shore, deeper offshore water and a gentle alongshore current; V7 compact sensing, visual movement history and blended scent.",
+  "description": "Wavy coastline, shallow shore, deeper offshore water and a gentle alongshore current; V7 compact sensing, visual movement history and blended scent; predator vision 210 degrees, prey 150 degrees.",
   "seed": 42,
   "world": {
     "width": 40,
@@ -142,7 +142,7 @@
         "attack_cost": 0.25,
         "energy_per_kill": 80,
         "water_vision_bonus": 3,
-        "field_of_view_degrees": 150
+        "field_of_view_degrees": 210
       },
       "brain": "predator_ppo",
       "rewards": {

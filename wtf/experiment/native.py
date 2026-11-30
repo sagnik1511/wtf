@@ -42,7 +42,7 @@ def _engine_module():
     )
     if (
         any(not hasattr(engine, name) for name in required)
-        or getattr(engine, "lifecycle_version", 0) < 6
+        or getattr(engine, "lifecycle_version", 0) < 7
     ):
         raise RuntimeError(
             "The installed standalone C++ engine is outdated; rebuild it with "

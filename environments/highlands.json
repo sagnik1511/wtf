@@ -135,7 +135,7 @@
         "attack_damage": 30,
         "attack_cost": 0.35,
         "energy_per_kill": 40,
-        "field_of_view_degrees": 150
+        "field_of_view_degrees": 210
       },
       "brain": "predator_small_q",
       "rewards": {

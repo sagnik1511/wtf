@@ -54,7 +54,12 @@ class NativeSensingTests(unittest.TestCase):
         return actual["world"], expected
 
     def test_visual_fields_history_scent_and_checkpoint_continuation(self):
-        for degrees, history, count in ((360, 0, 1), (150, 3, 3), (180, 3, 10)):
+        for degrees, history, count in (
+            (360, 0, 1),
+            (150, 3, 3),
+            (180, 3, 10),
+            (210, 3, 10),
+        ):
             with self.subTest(degrees=degrees, history=history, top_k=count):
                 config = configuration()
                 for species in config["species"].values():

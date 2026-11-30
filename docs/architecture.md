@@ -91,8 +91,9 @@ See [mate seeking](lifecycle.md#learning-to-seek-a-ready-mate). Presets penalize
 Current presets use V7 inputs: own state, nearest-k relative targets,
 terrain, mating/consent and opportunities, plus configured motion/scent and
 optional evidence blocks. Inputs are body-relative with explicit presence.
-Visibility respects configured radius, wall occlusion, optional 150°/180°
-heading sectors, day/night modifiers and water credit. Elevation and animals
+Visibility respects configured radius, wall occlusion, 150°/180°/210° heading
+sectors (210° extends 15° behind each side), day/night modifiers and water credit.
+Elevation and animals
 currently do not occlude sight. Read [current vector layouts](learning/v7-observations.md)
 and [the sensing-to-learning flow](learning/features.md) instead of assuming one
 universal input width or nearest-only sensor.

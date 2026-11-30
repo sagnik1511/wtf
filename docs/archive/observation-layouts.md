@@ -54,8 +54,8 @@ Set this on each species body to use front-facing vision:
 "field_of_view_degrees": 180
 ```
 
-Supported values are **150**, **180** and **360**; omission preserves the original 360°
-view. The 150° option uses a ±75° forward cone. The 180° setting keeps targets in the front half-plane relative to the
+The earlier field options were **150**, **180** and **360**; legacy omission preserves the original 360°
+view. Current source also supports 210°; see the [current field rules](../observations.md#forward-visual-field). The 150° option uses a ±75° forward cone. The 180° setting keeps targets in the front half-plane relative to the
 animal's current heading, including both side boundaries and its own cell.
 Turning changes the field immediately, even without movement. Radius, wall
 occlusion, night-time range and the directional water bonus still constrain

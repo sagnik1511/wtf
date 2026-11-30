@@ -21,7 +21,9 @@ class NativeSensingPhaseTests(unittest.TestCase):
             config = reference.configuration()
             for species in config["species"].values():
                 species["initial_population"] = 4
-                species["body"]["field_of_view_degrees"] = (150, 180, 360)[case % 3]
+                species["body"]["field_of_view_degrees"] = (150, 180, 210, 360)[
+                    case % 4
+                ]
             if case % 3 == 0:
                 config["species"]["grazer"] = copy.deepcopy(config["species"]["prey"])
             for template in config["brains"].values():

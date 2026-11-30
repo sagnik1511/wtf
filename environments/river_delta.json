@@ -139,7 +139,7 @@
         "attack_cost": 1,
         "energy_per_kill": 40,
         "water_vision_bonus": 3,
-        "field_of_view_degrees": 150
+        "field_of_view_degrees": 210
       },
       "brain": "predator_small_ppo",
       "rewards": {

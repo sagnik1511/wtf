@@ -71,8 +71,9 @@ Current source models use the [V7 contract](learning/v7-observations.md).
 
 ## Optional forward vision
 
-`species.<name>.body.field_of_view_degrees` accepts 150, 180 or 360; fresh omission
-resolves to 150°. Exact checkpoint restore/import preserves captured settings;
+`species.<name>.body.field_of_view_degrees` accepts 150, 180, 210 or 360; fresh omission
+resolves by diet to prey 150° (`resource`) and predator 210° (`prey`). Exact
+checkpoint restore/import preserves captured settings;
 legacy captured omission remains 360°. No observation width, policy signature or per-frame replay
 field is added. The body setting is saved once in experiment/replay metadata;
 use the current viewer for the correct forward-field overlay. Older strict source
@@ -81,8 +82,10 @@ without it retain the original appearance and full visual range rules.
 
 The field changes perception, not physical movement or mating. Compatible policy
 weights may be reused, but performance under 360° does not establish performance
-under 150° or 180°. Consequence knowledge uses an exact physical/body contract and
-rejects a mismatching visual-field setting. See [observation semantics](observations.md#forward-visual-field).
+under 150°, 180° or 210°. Consequence knowledge uses an exact physical/body contract and
+rejects a mismatching visual-field setting. The 210° field includes 15° behind
+each side; older native extensions must be rebuilt because current wrappers
+require lifecycle capability 7. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
 
 ## Python runtime
 
@@ -304,4 +307,4 @@ Old playbacks remain readable, including `pursuit_progress` events and reward
 reconstruction. Brain shapes are unchanged by this removal; normal signatures
 still determine whether saved weights can initialize a new experiment. Auxiliary
 consequence heads, late adapters, lifetime mating credit, radius and consent are
-unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 6.
+unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 7.

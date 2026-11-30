@@ -1483,7 +1483,7 @@ const forwardBoards = ['North', 'East', 'South', 'West']
     );
   })
   .join('');
-const forwardRadars = [360, 180, 150]
+const forwardRadars = [150, 180, 210, 360]
   .map((degrees, index) => {
     const vector = [
       0.6,
@@ -1514,18 +1514,19 @@ const forwardRadars = [360, 180, 150]
       hasWater: false,
     });
     const plot = walk(tree).find((node) => node.tagName === 'svg');
-    const x = 28 + index * 390;
+    const x = 28 + (index % 2) * 585;
+    const y = 435 + Math.floor(index / 2) * 310;
     return (
-      box(x, 435, 368, 310) +
-      text(x + 16, 465, `${degrees}° radar · facing east`, 17) +
-      component(plot, x + 16, 488, 336, 240)
+      box(x, y, 563, 295) +
+      text(x + 16, y + 30, `${degrees}° radar · facing east`, 17) +
+      component(plot, x + 105, y + 53, 336, 240)
     );
   })
   .join('');
 const forwardVision = sheet(
-  'Forward visual fields',
-  'Current board and inspector renderers · controlled states · scent and remembered sightings remain separate',
-  770,
+  'Heading-relative visual fields',
+  '210° includes 15° behind each side · current renderers · controlled states, not learning results',
+  1070,
   forwardBoards +
     forwardRadars +
     `<style>@media(prefers-color-scheme:light){[fill='#8ac8ff22']{fill:#2d78b82e}}</style>`,

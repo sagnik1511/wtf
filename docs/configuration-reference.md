@@ -190,7 +190,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `bite_size` | Maximum food units consumed by one successful eat action. | number; min: `0` | Required; — |
 | `energy_per_food_unit` | Energy granted per consumed food unit, subject to the animal energy cap. | number; min: `0` | Required; — |
 | `water_vision_bonus` | Maximum additional sight cells permitted along open-water rays. | integer; min: `0`; max: `32` | Optional; — |
-| `field_of_view_degrees` | Visual angular field around heading: fresh default 150 (±75 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility. | integer; choices: `[150, 180, 360]` | Optional; `150` |
+| `field_of_view_degrees` | Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes; not scent or physical action eligibility. | integer; choices: `[150, 180, 210, 360]` | Optional; `150` |
 
 ## `config.species.<name>.body (oneOf variant 2)`
 
@@ -207,7 +207,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `attack_cost` | Additional energy cost of selecting attack. | number; min: `0` | Required; — |
 | `energy_per_kill` | Energy supplied by a kill, subject to the killer energy cap and shared-kill accounting. | number; min: `0` | Required; — |
 | `water_vision_bonus` | Maximum additional sight cells permitted along open-water rays. | integer; min: `0`; max: `32` | Optional; — |
-| `field_of_view_degrees` | Visual angular field around heading: fresh default 150 (±75 degrees). Explicit 180 includes the side boundaries; 360 retains circular sight. Captured legacy absence stays 360. Applies to visible targets, mates and witnessed outcomes, not scent or physical action eligibility. | integer; choices: `[150, 180, 360]` | Optional; `150` |
+| `field_of_view_degrees` | Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes; not scent or physical action eligibility. | integer; choices: `[150, 180, 210, 360]` | Optional; `210` |
 
 ## `config.species.<name>.champion_selection`
 

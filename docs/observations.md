@@ -42,19 +42,23 @@ placement is enabled.
 
 ## Forward visual field
 
-Fresh runs default to a 150° forward field. Configure each species body explicitly
-to override it:
+Fresh runs default to 150° for resource-eating animals (prey) and 210° for
+prey-eating animals (predators). Defaults follow `diet`, including arbitrary
+species names. Configure each species body explicitly to override it:
 
 ```json
 "field_of_view_degrees": 150
 ```
 
-Supported values are **150**, **180** and **360**. Fresh omission resolves to
-150°; exact old checkpoint restores retain 360° when their body omitted the field. The 150° option uses a ±75° forward cone. The 180° setting keeps targets in the front half-plane relative to the
-animal's current heading, including both side boundaries and its own cell.
+Supported values are **150**, **180**, **210** and **360**. Fresh omission resolves to
+150° for `diet: "resource"` and 210° for `diet: "prey"`; exact old checkpoint
+restores retain 360° when their body omitted the field. The 150° option uses a ±75° forward cone. The 180° setting keeps targets in the front half-plane relative to the
+animal's current heading, including both side boundaries and its own cell. The 210° setting covers ±105°
+around heading: the full front half-plane plus 15° behind each side, leaving a
+150° blind sector centered directly behind. Angular boundaries are included.
 Turning changes the field immediately, even without movement. Radius, wall
 occlusion, night-time range and the directional water bonus still constrain
-sight. The water bonus cannot reveal a target behind the animal.
+sight. The water bonus cannot reveal a target outside the configured angular field.
 
 This filters fresh food/prey/predator slots, visual mate/pair/consent cues and
 local witnessed outcomes. Top-k remains a maximum per category; missing targets
@@ -67,8 +71,8 @@ also retained. Scent remains omnidirectional within its smell radius.
 
 Own body state, immediate adjacent collision/terrain affordances and physical
 action eligibility are not the visual target sensor. They retain their existing
-rules, including backward movement and proximal mating. A physical mate behind
-an animal is omitted from fresh visual mate cues; this does not enlarge or
+rules, including backward movement and proximal mating. A physical mate outside
+the configured field is omitted from fresh visual mate cues; this does not enlarge or
 shrink the reproduction radius or bypass mutual consent.
 
 The selected-agent board overlay shows the current forward sector. The inspector
@@ -77,20 +81,27 @@ lag the current board. Both follow the viewer theme. Old recordings without the
 setting retain their circular overlay. [Appearance examples](viewer-visual-reference.md#forward-vision).
 
 `land_bridge_collective` explicitly keeps 180° for both species as a comparison
-profile; other standard bridge presets now use the fresh 150° default. Compare
+profile; `land_bridge_collective_150` retains 150° for both species. Ordinary
+bridge presets use prey 150° and predator 210°. Compare
 matching vision settings when attributing a learning effect. Existing compatible policy weights can transfer between fields,
 but they must be evaluated under the new perception. The shared consequence
 predictor's saved physical contract includes the species body, so 360° knowledge
-exports are not silently imported into a different 150°/180° body contract.
+exports are not silently imported into a different 150°/180°/210° body contract.
 
 The `land_bridge_collective_150` preset keeps the collective bridge setup with
 `field_of_view_degrees: 150` for both species; use it to compare a narrower
 forward cone with `land_bridge_collective` (180°). Other settings remain the same.
 
+The ordinary `seaside` preset explicitly selects 210° for predators and 150° for
+prey, matching the diet-based defaults across common presets. This is the
+requested modeling choice, not evidence of improved learning or ecological
+outcomes. The named `seaside_150`, `seaside_150_v5`, `seaside_150_v6` and
+`seaside_150_v7` controls retain explicit 150° for both species.
+
 `seaside_150` applies 150° to both species and enables visible social outcomes,
 both general and context consequence inputs, durable species/action totals and
 private auxiliary consequence heads (coefficient `0.1`). Evidence is published
-between episodes. It retains the ordinary `seaside` map, body/reproduction
+between episodes. It retains the ordinary `seaside` map, non-angular body/reproduction
 settings and PPO update settings; its observation/model contract is larger.
 Start fresh rather than loading weights from the earlier plain `seaside_150`
 configuration. Brains remain independent. See [collective learning](social-learning.md).

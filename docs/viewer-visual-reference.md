@@ -258,14 +258,16 @@ values. See the linked guide for averaging, sparse-sample and seek semantics.
 
 ## Forward vision
 
-![Four current-sight half-fields and sampled inspector radars under 360, 180 and 150 degrees](assets/viewer/forward-vision.svg)
+![Four current-sight half-fields and sampled inspector radars under 150, 180, 210 and 360 degrees](assets/viewer/forward-vision.svg)
 
-Fresh runs use `species.<name>.body.field_of_view_degrees: 150`. The blue board overlay
+Fresh runs use `species.<name>.body.field_of_view_degrees: 150` for prey and
+`210` for predators, resolved by diet. The blue board overlay
 follows the selected animal's **current heading**. The sampled radar shades the
 configured forward sector using its saved input heading. The 150° option
-uses a narrower ±75° cone, shown alongside 180° and 360° in the radars. The viewer overview still displays
+uses a narrower ±75° cone; 210° covers ±105°, including 15° behind each side.
+Both appear alongside 180° and 360° in the radars. The viewer overview still displays
 all world objects; the overlay identifies what the selected animal can see.
-Rear visual targets are excluded from fresh observations, while old personal
+Visual targets outside the configured sector are excluded from fresh observations, while old personal
 sightings can fade in memory and scent remains omnidirectional. Immediate
 physical affordances and learned species knowledge are separate input sources.
 See [forward-field rules](observations.md#forward-visual-field).

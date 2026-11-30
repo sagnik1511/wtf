@@ -306,8 +306,9 @@ forward cone with `land_bridge_collective` (180°). Other settings remain the sa
 The `seaside_150` preset also enables the same social/consequence inputs,
 persistent totals, episode publication and private auxiliary coefficient `0.1`
 for both PPO species, on the seaside map with 150° vision. It retains the
-seaside body/reproduction and PPO update settings. Scent and day/night are
-separate options and are not enabled by this preset.
+seaside non-angular body/reproduction and PPO update settings; ordinary
+`seaside` now selects predator 210° and prey 150°. It uses blended scent;
+day/night remains a separate optional control.
 
 ### Compare changes without collecting large artifacts
 

@@ -562,11 +562,13 @@ int flow_bin(double x, double y) {
 bool in_field(const Sight &s, Pos target) {
     if (s.degrees == 360)
         return true;
-    if (s.degrees != 150 && s.degrees != 180)
+    if (s.degrees != 150 && s.degrees != 180 && s.degrees != 210)
         throw std::runtime_error("Invalid social visual field");
     int dx = target.first - s.x, dy = target.second - s.y,
         dot = dx * directions[s.heading][0] + dy * directions[s.heading][1];
     double cosine = s.degrees == 180 ? 0 : (2 - std::sqrt(3.0)) / 4;
+    if (s.degrees == 210)
+        return dot >= 0 || dot * dot <= (dx * dx + dy * dy) * cosine;
     return dot >= 0 && (!cosine || dot * dot >= (dx * dx + dy * dy) * cosine);
 }
 int depth_bin(double d) { return d <= 0 ? 0 : d <= 0.5 ? 1 : d <= 1 ? 2 : 3; }

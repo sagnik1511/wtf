@@ -75,8 +75,9 @@ rather than loading every document or result into context.
   metadata, not repeated frames. GRPO may share read-only geography, while bodies,
   obstacles, RNGs and transient observation caches remain independent. Record
   final death positions after drift rather than inferring one-cell movement.
-- Fresh species bodies default to 150-degree visual fields; preserve explicit
-  180/360 and captured legacy omission as 360 on restore/import. Normalize only
+- Fresh resource-eating bodies default to 150-degree fields; prey-eating bodies
+  default to 210 degrees. Preserve explicit angles and captured legacy omission
+  as 360 on restore/import. Normalize only
   fresh config/genesis, not low-level geometry fallbacks or existing run chaining.
 - Maintained run presets use V7 compact numeric observations, three-step personal
   history and blended scent; explicit legacy controls remain available. Preserve V1–V6 artifacts.
@@ -278,7 +279,7 @@ never bypass proximal mating radius or mutual consent. See docs/lifecycle.md.
 Bounded pursuit and per-cycle mating credit have been removed. Reject retired
 settings/checkpoint ledgers explicitly; retain historical replay event accounting,
 lifetime mating credit and auxiliary/late consequence mechanisms. Native lifecycle
-capability version 6 is required to avoid executing stale reward implementations.
+capability version 7 is required to avoid executing stale reward implementations.
 
 Maintain docs/biological-feature-decisions.md when biological additions or
 biology-inspired learning aids have negative, mixed or insufficient evaluation.

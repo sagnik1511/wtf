@@ -16,8 +16,9 @@ All built-in learners have differential correctness coverage; timing/RAM figures
 apply to the listed workloads.
 
 The current checkout also includes the pending [0.1.0.1 lifecycle changes](releases/0.1.0.1.md).
-It requires native lifecycle capability version 6: rebuild an older extension to
-avoid retired pursuit/cycle reward implementations. Compatible historical
+It requires native lifecycle capability version 7: rebuild an older extension to
+avoid retired pursuit/cycle reward implementations and stale 210° geometry.
+Compatible historical
 playbacks remain readable; [retired settings and ledgers reject explicitly](compatibility.md#retired-approach-feedback).
 
 ## Build and select

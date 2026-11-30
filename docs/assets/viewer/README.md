@@ -10,7 +10,7 @@ They contain no run IDs, measurements, recordings or saved model weights.
 | [V6 input layout](observation-v6-layout.svg) | Ordered vector blocks, actual preset offsets, optional tails and one 12-channel target slot |
 | [Observation V6](observation-v6.svg) | Semantic membership groups, range/bearing overlap and the category-derived inspector radar |
 | [Observation V5](observation-v5.svg) | Body-relative input encoding, immediate opportunities and the sampled north-up inspector radar |
-| [Forward vision](forward-vision.svg) | Four heading-relative board half-fields and recorded-heading 150°/180°/360° inspector radars |
+| [Forward vision](forward-vision.svg) | Four heading-relative board half-fields and recorded-heading 150°/180°/210°/360° inspector radars |
 | [Interface themes](themes.svg) | Schematic light/dark UI specimens from the actual CSS palette tokens |
 | [Day and night](day-night.svg) | Same objects under actual dawn/midday/dusk/night lighting and a deterministic sunlight curve |
 | [Collective learning](social-learning.svg) | Actual inspector charts for pooled local outcomes, species consequence estimates and unknown evidence |
