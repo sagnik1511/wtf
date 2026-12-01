@@ -138,6 +138,7 @@ test('Canvas birth, kill and both natural-death label badges contrast in both th
       {
         document: { documentElement: { dataset: { theme } } },
         state,
+        boardView: { width: 1000, height: 800 },
         deathLabel,
         drawEventBadge,
         drawStarvation,

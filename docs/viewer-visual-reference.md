@@ -156,6 +156,9 @@ periods. The time label follows saved world steps; night remains legible.
 The sun/moon dial moves with saved frames and freezes on pause. It is hidden
 when the cycle is absent or disabled. Species sight overlays and inspector costs
 follow configured light effects.
+The time card uses a free side gutter when it fits beside the board; otherwise
+it sits above the inspector. It never overlays map cells or reserves extra board
+height. The selected animal's observation status remains in the inspector.
 
 ### Object shadows
 
@@ -199,6 +202,34 @@ all-species overview through the current replay step, with food on its right
 axis. The dashboard also holds per-species trends; the separate behavior analysis summarizes a run.
 Species colors follow the legend. See [dashboard metrics](recording.md#per-step-species-dashboard)
 for definitions and missing-data handling.
+
+Current totals use one desktop row of compact cards, including the optional
+omnivore total; narrower screens distribute them across consistent rows. The
+board's border follows its actual map aspect ratio, with square cells and
+transparent surrounding workspace rather than empty bordered side panels.
+Competition, birth and end-of-recording notices overlay the board without
+changing its dimensions. On a desktop the legend scrolls within its allotted
+space when needed; on a phone the inspector moves below the board. These are
+layout changes only: playhead, selected cell and recorded values stay unchanged.
+The desktop workspace uses the available window width. Source/run selection,
+loading and metrics stay above the board; playback/run navigation, seeking and
+FPS share the compact timeline below it. The shorter legend/footer leaves more
+height for the board without removing any species or event keys.
+
+The bottom-right expand icon opens **View board fullscreen**. Only the board
+and its painted effects remain, using the current light/dark palette; the clock,
+inspector, playback controls and HTML event/end-status overlays are hidden from this view.
+The same canvas/playhead continue running; **Space** toggles play/pause. Use the
+exit icon or **Esc** to return;
+unsupported/disabled browser fullscreen uses a page-filling alternative. See
+[playback controls](recording.md#playback-controls) for the full interaction.
+
+The **Resolution** selector beside playback offers **Auto**, **1080p** and **4K**.
+It changes backing pixels while preserving map aspect, cell picking and the
+same logical board layers. Auto follows window size, zoom and screen density
+within a 4K bound; explicit modes supersample smaller boards. Select the mode
+before fullscreen. A paused board redraws on resize or quality changes without
+moving the playhead. This selector does not change charts, heatmaps or saved data.
 
 ## Inspector and brain views
 
@@ -268,10 +299,13 @@ The SVG is primary, with transparent PNG fallbacks; simulated day/night does
 not affect header branding.
 
 While opening a recording or selecting a run, the four sections circulate around
-the fixed window and the status badge says **Loading recording…**. The symbol
-returns to its static form when loading completes or fails, and remains static
-through playback and frame buffering. Reduced-motion preferences disable the
-ribbon animation. See [motion assets and behavior](branding.md#motion-policy).
+the fixed window and the status badge says **Loading recording…**. Manual
+Next/Back or timeline seeks use **Loading frame…** while awaiting the requested
+frame and its render, including linked inspection/dashboard navigation. The
+symbol returns to its static form on success or error, and remains static
+through continuous playback and its buffering. Cached frames need no forced
+delay. Reduced-motion preferences disable the ribbon animation. See
+[motion assets and behavior](branding.md#motion-policy).
 
 ## Movement memory and scent
 

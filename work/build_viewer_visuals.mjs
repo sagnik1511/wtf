@@ -41,6 +41,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { speciesStyles } from '../viewer/species-style.mjs';
+import { sizeBoardCanvas } from '../viewer/board-resolution.mjs';
 import { drawTerrain, terrainView } from '../viewer/terrain.mjs';
 import { ObservationOverlay } from '../viewer/inspector-stats.mjs';
 import {
@@ -132,6 +133,11 @@ class SVGCanvas {
   }
   rotate(v) {
     this.transform.push(`rotate(${num((v * 180) / Math.PI)})`);
+  }
+  setTransform(a, b, c, d, e, f) {
+    // Vector specimens use their logical size directly, without supersampling.
+    assert.deepEqual([a, b, c, d, e, f], [1, 0, 0, 1, 0, 0]);
+    this.transform = [];
   }
   attrs() {
     return `opacity="${num(this.globalAlpha)}" transform="${this.transform.join(' ')}"`;
@@ -276,6 +282,9 @@ function board({
   const context = vm.createContext({
     document: { documentElement: { dataset: { theme } } },
     boardPalette,
+    boardView: { width: canvas.width, height: canvas.height, mode: 'auto' },
+    window: { devicePixelRatio: 1 },
+    sizeBoardCanvas,
     dayNightClock: { update() {} },
     daylight,
     circadianBody,
@@ -1019,7 +1028,7 @@ body =
   text(
     46,
     122,
-    '1 · Recording, run and playback controls',
+    '1 · Recording, run and analysis controls',
     18,
     '#e6edf3',
     'start',
@@ -1028,7 +1037,7 @@ body =
   text(
     46,
     150,
-    'Saved experiment ▾   Run ▾    Metrics dashboard    Back   Next frame   Play recording',
+    'Saved experiment ▾   Run ▾    Metrics dashboard    Refresh list    Load recording',
     16,
     '#a9bacc',
   );
@@ -1080,7 +1089,14 @@ body +=
   component(radar, 845, 415, 255, 170);
 body +=
   box(28, 623, 740, 130) +
-  text(46, 653, '5 · Speed and replay timeline', 18, '#e6edf3', 'start', true) +
+  text(46, 653, '5 · Playback, seek and FPS', 18, '#e6edf3', 'start', true) +
+  text(
+    46,
+    679,
+    'Previous / next run · Back · Next frame · Play recording',
+    15,
+    '#a9bacc',
+  ) +
   `<path d="M80 710H720" fill="none" stroke="#a9bacc" stroke-width="3"/><circle cx="360" cy="710" r="7" fill="#7de2bd"/>` +
   text(
     46,

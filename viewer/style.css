@@ -169,17 +169,30 @@ textarea::placeholder {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
-  padding: 22px 0;
+  --stat-columns: 11;
+  grid-template-columns: repeat(var(--stat-columns), minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 0;
+}
+.stats:has(> #omnivore-card[hidden]) {
+  --stat-columns: 10;
 }
 .stats > div {
   border-left: 1px solid var(--border);
-  padding-left: 12px;
+  padding: 4px 6px 4px 8px;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.stats > div[hidden] {
+  display: none;
 }
 .stats span {
   font-size: 9px;
-  letter-spacing: 1px;
+  line-height: 1.25;
+  letter-spacing: 0.3px;
   color: var(--muted);
 }
 .stats strong {
@@ -189,6 +202,10 @@ textarea::placeholder {
   margin-top: 5px;
   font-variant-numeric: tabular-nums;
 }
+.workspace {
+  /* Let the mobile grid shrink after a larger fullscreen canvas exits. */
+  min-width: 0;
+}
 .world-wrap {
   position: relative;
   border: 1px solid var(--border);
@@ -196,10 +213,65 @@ textarea::placeholder {
   overflow: hidden;
   background: #101a22;
 }
+.world-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
 #world {
   display: block;
   width: 100%;
   height: auto;
+}
+#board-fullscreen {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#board-fullscreen svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#board-fullscreen .fullscreen-exit,
+.is-board-fullscreen #board-fullscreen .fullscreen-enter {
+  display: none;
+}
+.is-board-fullscreen #board-fullscreen .fullscreen-exit {
+  display: initial;
+}
+body.board-fullscreen {
+  overflow: hidden;
+}
+.world-stage.is-board-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+}
+.is-board-fullscreen .event-banners,
+.is-board-fullscreen #birth-banner,
+.is-board-fullscreen #empty,
+.is-board-fullscreen #environment-time {
+  display: none;
 }
 #empty {
   position: absolute;
@@ -211,6 +283,8 @@ textarea::placeholder {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 5px;
+  max-height: 35%;
+  overflow: auto;
 }
 .world-footer {
   display: flex;
@@ -418,11 +492,11 @@ footer {
 }
 @media (max-width: 800px) {
   main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   aside {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   header {
@@ -479,9 +553,51 @@ footer {
   color: var(--mint);
 }
 
-.stats {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+.playback-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
+.speed-control {
+  white-space: nowrap;
+}
+.timeline .speed-control input {
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 90px;
+}
+.environment-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.environment-time[hidden] {
+  display: none;
+}
+.environment-time.is-docked {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 144px;
+  padding: 8px;
+  margin: 0;
+  flex-direction: column;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+}
+.environment-time.is-docked .day-night-clock {
+  flex: 0 0 auto;
+}
+.environment-time .observation-status {
+  flex-basis: auto;
+  overflow-wrap: anywhere;
+}
+.environment-time.is-docked .observation-status {
+  text-align: center;
+}
+
 .stats .kill-stat {
   border-left: 3px solid #ff5268;
   background: #ff52680c;
@@ -503,26 +619,28 @@ footer {
 /* Event labels overlay the board; showing one must not resize its grid row. */
 .event-banners {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
+  top: 10px;
+  left: 10px;
+  right: 10px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
+  gap: 5px;
   pointer-events: none;
 }
 .kill-banner,
 .contest-banner {
   max-width: 100%;
-  overflow-wrap: anywhere;
-  padding: 11px 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 9px;
   background: var(--kill-bg);
   border: 1px solid var(--kill-edge);
   border-left: 4px solid var(--kill-edge);
   border-radius: 5px;
   color: var(--kill-text);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.3px;
   box-shadow: 0 3px 22px #0006;
@@ -540,12 +658,12 @@ footer {
 }
 @media (max-width: 1100px) {
   .stats {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
   .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .kill-banner,
   .contest-banner {
@@ -567,7 +685,7 @@ footer {
     overflow: hidden;
   }
   header {
-    padding: 10px 20px;
+    padding: 6px 16px;
   }
   h1 {
     font-size: 22px;
@@ -581,15 +699,18 @@ footer {
     height: 100%;
     min-height: 0;
     margin: 0 auto;
-    padding: 10px 20px;
+    padding: 8px 16px;
     gap: 16px;
     grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  body:not(.playground-page) main {
+    max-width: none;
   }
   .workspace {
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) 36px auto;
   }
   .toolbar {
     gap: 6px;
@@ -606,9 +727,8 @@ footer {
     font-size: 12px;
   }
   .stats {
-    padding: 10px 0;
+    padding: 6px 0;
     gap: 6px;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
   .stats > div {
     padding-left: 8px;
@@ -621,12 +741,6 @@ footer {
     font-size: 20px;
     margin-top: 3px;
   }
-  .world-wrap {
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
   #world {
     width: auto;
     height: auto;
@@ -638,16 +752,37 @@ footer {
     min-height: 0;
   }
   .world-footer {
-    padding: 8px 0;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+    padding: 4px 0;
     gap: 8px;
     font-size: 10px;
   }
   .legend {
-    gap: 9px;
+    column-gap: 9px;
+    row-gap: 2px;
+    max-height: 28px;
+    overflow: auto;
+    align-items: center;
+    align-content: start;
+  }
+  .legend > span {
+    flex-shrink: 0;
   }
   .timeline {
-    margin: 0 0 8px;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: max-content minmax(100px, 1fr) auto max-content;
+    margin: 0 0 4px;
+    gap: 6px 10px;
+  }
+  .timeline output {
+    margin: 0;
+    font-size: 11px;
+  }
+  .timeline button {
+    padding: 5px 7px;
+    font-size: 11px;
   }
   .timeline select {
     padding: 5px 7px;
@@ -677,16 +812,22 @@ footer {
     min-height: 140px;
   }
   footer {
-    padding: 5px 20px 8px;
+    padding: 3px 16px 5px;
     font-size: 10px;
   }
 }
+@media (min-width: 901px) and (max-width: 1300px) and (min-height: 600px) {
+  .timeline {
+    grid-template-columns: minmax(100px, 1fr) auto max-content;
+  }
+  .playback-controls {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 900px), (max-height: 599px) {
-  .world-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .world-stage {
     height: min(48vh, 420px);
+    height: min(48dvh, 420px);
   }
   #world {
     width: auto;
@@ -745,16 +886,19 @@ footer {
 }
 .birth-banner {
   position: absolute;
-  bottom: 14px;
-  left: 14px;
-  max-width: calc(100% - 28px);
-  padding: 11px 15px;
+  bottom: 10px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 9px;
   background: var(--birth-bg);
   border: 1px solid var(--birth-edge);
   border-left: 4px solid var(--birth-edge);
   border-radius: 5px;
   color: var(--birth-text);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.3px;
   box-shadow: 0 3px 22px #0006;
@@ -2316,4 +2460,17 @@ footer {
   font-size: 10px;
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+.resolution-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.resolution-control select {
+  padding: 5px 7px;
+  width: auto;
 }

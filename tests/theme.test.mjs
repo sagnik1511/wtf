@@ -90,6 +90,7 @@ test('actual app theme handler repaints a loaded paused board and events without
     themeStorage: undefined,
     $: (id) => (id === 'theme-toggle' ? button : modal),
     state,
+    boardRedraw: 0,
     drawWorld() {
       paints.push([
         'board',
@@ -128,7 +129,13 @@ test('actual app theme handler repaints a loaded paused board and events without
       },
     },
   };
-  vm.runInNewContext(source.slice(start, end), context);
+  vm.runInNewContext(
+    source.slice(
+      source.indexOf('function drawBoard() {'),
+      source.indexOf('function drawChart() {'),
+    ) + source.slice(start, end),
+    context,
+  );
   button.onclick();
   assert.deepEqual(
     paints.map((p) => p[0]),

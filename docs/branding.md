@@ -42,7 +42,7 @@ simple; the outlined wordmark retains the approved lettering across platforms.
 
 ## Motion policy
 
-The documentation home-link symbol and viewer’s recording-loading indicator
+The documentation home-link symbol and viewer’s recording/frame-loading indicator
 use animation. The documentation
 landing page uses the static banner below.
 Four ribbon sections circulate
@@ -60,9 +60,13 @@ original static mark. PNG fallbacks are also static.
 The viewer temporarily swaps its header symbol for the matching
 [symbol-only light](assets/branding/wtf-symbol-motion-light.svg) or
 [dark motion SVG](assets/branding/wtf-symbol-motion-dark.svg) while opening a
-recording or explicitly selecting a run. Success and failure both restore the
-static symbol. Playback, seeking and frame buffering do not animate the header;
-reduced-motion preferences display the static symbol even during loading.
+recording, explicitly selecting a run or awaiting a manually requested frame.
+Manual Next/Back and timeline seeks show **Loading frame…** until the requested
+frame is rendered; linked dashboard/brain controls follow the same path. Success
+and failure both restore the static symbol. Continuous playback, including its
+automatic buffering, keeps the header static. Cached frame changes have no
+artificial delay, so their loading indication may be brief. Reduced-motion
+preferences display the static symbol even during loading.
 
 Keep the landing-page banner, README branding, favicons and guide-body branding
 static. Motion is limited to the documentation home-link symbol and the viewer

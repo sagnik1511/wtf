@@ -97,14 +97,44 @@ then start the viewer with `./run.sh`. Open <http://127.0.0.1:8000>, choose an
 experiment and click **Play recording**. The server never loads a learning
 checkpoint or advances the world.
 
+Use **View board fullscreen** at the board's bottom-right corner for a board-only
+view. Playback continues on the same canvas; the inspector, timeline, clock and
+HTML event/end-status overlays are outside this view, while painted animal/event effects
+remain visible. Set playback speed before entering; **Space** toggles play/pause
+in both normal and fullscreen views, including when the fullscreen button has
+focus. Exit with
+the same button, **Esc** or the browser's fullscreen exit; focus returns to the
+button. Browsers without an enabled Fullscreen API use a page-filling fallback
+that focuses its exit button and keeps **Tab**/**Shift+Tab** there, so hidden
+controls cannot receive keyboard focus. It also exits with the button or **Esc**;
+other native fullscreen keyboard handling belongs to the browser. The Space
+shortcut requires a loaded, enabled player and ignores held-key repeats and
+modifier combinations. Inputs, editable content, dialogs and other interactive
+controls keep their normal Space behavior. This changes presentation only.
+
+**Resolution** beside the playback buttons controls only the board raster.
+**Auto** (default) follows the displayed size and device pixel density, including
+browser zoom, up to a 3840 × 2160 bounding box. **1080p** and **4K** render within
+1920 × 1080 and 3840 × 2160 respectively, preserving map aspect rather than
+forcing a widescreen image. For example, a 64 × 40 map uses 3456 × 2160 pixels
+in 4K mode. Choose a mode before entering fullscreen; Auto adapts as the view
+resizes. The browser remembers the choice when local storage is available.
+
+Resolution changes redraw even a paused board without advancing the replay.
+Cell picking and all board layers retain the same logical coordinates; charts
+and heatmaps use their own unchanged rendering paths. Higher modes use more
+graphics memory: a full 3840 × 2160 RGBA bitmap alone requires about 31.6 MiB
+per buffer, not an estimate of total browser/GPU memory. No recording data,
+simulation configuration or saved predictions change.
+
 - **Refresh list** discovers new saved experiments.
-- Choose any saved run using the **Run** dropdown in the top toolbar. **Previous run** and **Next run** jump between runs; the frame slider, **Back**, and **Next frame** inspect the current timeline.
+- Choose any saved run using the **Run** dropdown in the top toolbar. Playback controls sit beside the seek slider below the board: **Previous run** and **Next run** jump between runs; **Back** and **Next frame** inspect the current timeline; **Play recording** starts playback. Source selection, loading and **Metrics dashboard** stay above the board.
 - Playback automatically continues into the next recorded run and stops after the final run.
 - A recording opened during training discovers new committed frames/runs when it reaches the available end. It waits for new data and refreshes metadata at most once every two seconds.
 - Click an animal, or use **Animal ID → Inspect**. An always-visible summary directly below **Agent inspector** lists its ID, species, sex, generation, age, health, energy and grid position. It follows the current playback frame even without sampled brain diagnostics; old recordings without sex show **Not recorded**. Parents, lineage and recorded brain diagnostics appear below the controls.
 - **Explain saved brain** opens activation routes, local input sensitivity, action comparisons, layer maps and single-input what-if controls for a matching archived champion. See [brain explanations](explainability.md); archived weights are distinct from the animal’s historical predictions.
 - The board legend shows every configured species with female/male colors and ♀/♂ keys. The first prey/predator use green/blue and orange/gold; extra species get their own colors, optionally set in JSON. Prey are circles, predators triangles, and males have light outlines. See [species appearance](species.md#viewer-colors-and-metrics). Older recordings without sex data retain their base species colors.
-- Set **Frames / second** to change playback speed; simulation outcomes stay fixed.
+- Set **FPS** beside the timeline to change playback speed; simulation outcomes stay fixed.
 - Kills have red rings, attacker highlights, KILL labels and a banner.
 - Active starvation damage shows a static amber **!** on a living animal, confirmed only by positive current-frame starvation-damage events. Zero energy alone does not create a marker. The selected inspector shows the HP lost this step even without brain diagnostics.
 - Death badges name the recorded cause: **STARVED**, **COMPETITION**, **DROWNED** or **AGED**; unknown/legacy causes retain **DIED**. Resource-eater natural/starvation deaths keep green rings; prey-eater deaths and competition deaths of either diet use amber.
@@ -112,6 +142,7 @@ checkpoint or advances the world.
 - The top **STARVATION** counter counts recorded starvation deaths through the current step; **COMPETITION** counts resolved contests through the playhead, not challenge attempts or competition deaths. Seeking backward updates the count. Sparse recordings show **≥** for the observed contest lower bound when ticks were skipped.
 - Births use cyan rings and plus signs, BORN labels, a two-parent/child banner for paired births and a counter.
 - Playback continues through events at the chosen rate. Event animations remain visible.
+- Manual frame navigation and timeline seeking briefly show **Loading frame…** with the header's reduced-motion-aware loading symbol until the requested frame is rendered. Cached frames have no added delay. Continuous playback and its automatic buffering keep the symbol static.
 - Recent birth/death/contest markers continue across sequential chunk boundaries and reset across runs. Active starvation marks use only current-frame events, with no carried history; older or sampled recordings can omit the harm event. The static marks respect reduced motion and add no replay fields, history buffer, playback pause or layout row.
 - **Behavior & learning** analyzes the entire saved run, including later frames; see [metric definitions](analysis.md).
 

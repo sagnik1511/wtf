@@ -68,22 +68,25 @@
             ></select></label
           ><button id="metrics-open" disabled>Metrics dashboard</button
           ><button id="refresh">Refresh list</button
-          ><button id="load">Load recording</button><span class="spacer"></span
-          ><button id="previous-run" disabled>Previous run</button
-          ><button id="next-run" disabled>Next run</button
-          ><button id="back">Back</button><button id="step">Next frame</button
-          ><button id="play" class="primary" disabled>Play recording</button>
+          ><button id="load">Load recording</button>
         </div>
         <div class="stats">
-          <div><span>RECORDED STEP</span><strong id="tick">—</strong></div>
-          <div><span>RUN</span><strong id="run">—</strong></div>
-          <div><span>TOTAL PREY</span><strong id="prey">—</strong></div>
-          <div>
-            <span>TOTAL PREDATORS</span><strong id="predator">—</strong>
+          <div title="Recorded simulation step">
+            <span>STEP</span><strong id="tick">—</strong>
           </div>
-          <div><span>AVAILABLE FOOD</span><strong id="food">—</strong></div>
+          <div><span>RUN</span><strong id="run">—</strong></div>
+          <div title="Total resource-eating animals">
+            <span>PREY</span><strong id="prey">—</strong>
+          </div>
+          <div><span>PREDATORS</span><strong id="predator">—</strong></div>
+          <div id="omnivore-card" hidden>
+            <span>OMNIVORES</span><strong id="omnivore">—</strong>
+          </div>
+          <div title="Available resource quantity">
+            <span>FOOD</span><strong id="food">—</strong>
+          </div>
           <div class="kill-stat">
-            <span>CONFIRMED KILLS</span><strong id="kills">—</strong>
+            <span>KILLS</span><strong id="kills">—</strong>
           </div>
           <div>
             <span>STARVATION</span
@@ -99,78 +102,103 @@
           <div class="birth-stat">
             <span>BIRTHS</span><strong id="births">—</strong>
           </div>
-          <div>
-            <span>LEARNING UPDATES</span><strong id="updates">—</strong>
-          </div>
+          <div><span>UPDATES</span><strong id="updates">—</strong></div>
         </div>
-        <div class="world-wrap">
-          <canvas
-            id="world"
-            width="1200"
-            height="840"
-            aria-label="Recorded ecosystem grid. Click an animal to inspect recorded diagnostics."
-          ></canvas>
-          <div class="event-banners">
+        <div id="world-stage" class="world-stage">
+          <div class="world-wrap">
+            <canvas
+              id="world"
+              width="1200"
+              height="840"
+              aria-label="Recorded ecosystem grid. Click an animal to inspect recorded diagnostics."
+            ></canvas>
+            <div class="event-banners">
+              <div
+                id="kill-banner"
+                class="kill-banner"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></div>
+              <div
+                id="contest-banner"
+                class="contest-banner"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></div>
+            </div>
             <div
-              id="kill-banner"
-              class="kill-banner"
+              id="birth-banner"
+              class="birth-banner"
               role="status"
               aria-live="polite"
               hidden
             ></div>
-            <div
-              id="contest-banner"
-              class="contest-banner"
-              role="status"
-              aria-live="polite"
-              hidden
-            ></div>
+            <div id="empty" hidden></div>
+            <button
+              id="board-fullscreen"
+              type="button"
+              aria-label="View board fullscreen"
+              aria-pressed="false"
+              title="View board fullscreen"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+              >
+                <path
+                  class="fullscreen-enter"
+                  d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"
+                />
+                <path
+                  class="fullscreen-exit"
+                  d="M3 9h6V3m6 0v6h6M9 21v-6H3m18 0h-6v6"
+                />
+              </svg>
+            </button>
           </div>
-          <div
-            id="birth-banner"
-            class="birth-banner"
-            role="status"
-            aria-live="polite"
-            hidden
-          ></div>
-          <div id="empty" hidden></div>
         </div>
         <div class="world-footer">
           <div class="legend">
-            <span
-              id="day-night-clock"
-              class="day-night-clock"
-              role="img"
-              hidden
-            ></span>
             <span id="species-legend" class="species-legend"></span
-            ><span id="terrain-legend" class="terrain-legend" hidden></span
-            ><span
-              id="day-night-status"
-              class="observation-status"
-              hidden
-            ></span>
-            <span
-              id="observation-status"
-              class="observation-status"
-              hidden
-            ></span
-            ><span class="resource">♧ Resource</span
+            ><span id="terrain-legend" class="terrain-legend" hidden></span>
+            <span class="resource">♧ Resource</span
             ><span class="obstacle">◆ Obstacle</span
             ><span class="kill-legend">⊗ Kill</span
             ><span class="birth-legend">⊕ Birth</span
             ><span class="natural-legend">! Starving · ⊗ Death cause</span
             ><span class="competition-legend">⚔ Competition</span>
           </div>
-          <label
-            >Frames / second
-            <input id="speed" type="range" min="1" max="60" value="20" /><output
-              id="speed-value"
-              >20</output
-            ></label
-          >
         </div>
         <div class="timeline">
+          <div class="playback-controls" aria-label="Playback controls">
+            <button id="previous-run" disabled>Previous run</button
+            ><button id="next-run" disabled>Next run</button
+            ><button id="back">Back</button><button id="step">Next frame</button
+            ><button
+              id="play"
+              class="primary"
+              aria-keyshortcuts="Space"
+              title="Space: play or pause recording"
+              disabled
+            >
+              Play recording
+            </button>
+            <label class="resolution-control">
+              Resolution
+              <select
+                id="board-resolution"
+                title="Board rendering resolution; higher resolutions use more graphics memory"
+              >
+                <option value="auto">Auto</option>
+                <option value="1080p">1080p</option>
+                <option value="4k">4K</option>
+              </select>
+            </label>
+          </div>
           <input
             id="timeline"
             type="range"
@@ -179,9 +207,40 @@
             value="0"
             aria-label="Seek recorded frame"
           /><output id="frame-label">No frames loaded</output>
+          <label class="speed-control" title="Playback frames per second"
+            >FPS
+            <input
+              id="speed"
+              aria-label="Playback frames per second"
+              type="range"
+              min="1"
+              max="60"
+              value="20"
+            /><output id="speed-value">20</output></label
+          >
         </div>
       </section>
       <aside>
+        <div id="environment-home">
+          <section
+            id="environment-time"
+            class="panel environment-time"
+            aria-label="Recorded day and night"
+            hidden
+          >
+            <span
+              id="day-night-clock"
+              class="day-night-clock"
+              role="img"
+              hidden
+            ></span>
+            <span
+              id="day-night-status"
+              class="observation-status"
+              hidden
+            ></span>
+          </section>
+        </div>
         <section class="panel">
           <div class="section-head">
             <h2>Agent inspector</h2>
@@ -197,6 +256,11 @@
             Click an animal to see its sight, sampled observations and action
             prediction graphs.
           </p>
+          <span
+            id="observation-status"
+            class="observation-status"
+            hidden
+          ></span>
           <label class="inspector-visibility"
             ><input id="show-observation" type="checkbox" checked disabled />
             Show selected animal’s sight on board</label

@@ -27,6 +27,8 @@ import { Playback } from './playback.mjs';
 import { behaviorRows, movementHeatmap } from './behavior-stats.mjs';
 import { speciesStyles } from './species-style.mjs';
 import { terrainView, drawTerrain } from './terrain.mjs';
+import { installBoardFullscreen } from './fullscreen.mjs';
+import { boardResolution, sizeBoardCanvas } from './board-resolution.mjs';
 import { inspectorGraphs } from './inspector.mjs';
 import { BrainExplanation } from './explainability.mjs';
 import { AnimalBrainView } from './brain-activations.mjs';
@@ -36,6 +38,7 @@ import {
   predictionSamples,
 } from './inspector-stats.mjs';
 const $ = (id) => document.getElementById(id);
+const boardView = { width: 1200, height: 840, mode: 'auto' };
 let state,
   selected = null,
   playing = false,
@@ -208,8 +211,8 @@ function drawSelectedTracking() {
   drawVisualTracks(
     canvas.getContext('2d'),
     sample,
-    canvas.width / state.width,
-    canvas.height / state.height,
+    boardView.width / state.width,
+    boardView.height / state.height,
     document.documentElement.dataset.theme === 'light',
   );
 }
@@ -260,68 +263,50 @@ function setRecordingLoading(active) {
     );
   $('world').setAttribute('aria-busy', String(active));
 }
-async function operation(fn, { recording = false } = {}) {
+const BUSY_CONTROLS = [
+  'step',
+  'back',
+  'load',
+  'refresh',
+  'recorded-run',
+  'timeline',
+  'previous-run',
+  'next-run',
+  'dashboard-back',
+  'dashboard-next',
+  'dashboard-timeline',
+  'dashboard-species',
+  'inspect-animal',
+  'inspect-animal-id',
+  'brain-open',
+  'explain-open',
+  'tracking-open',
+  'show-tracking',
+];
+async function operation(fn, { recording = false, frame = false } = {}) {
   if (busy) return;
   busy = true;
   const previousConnection = $('connection').textContent;
-  if (recording) {
+  const loading = recording || frame,
+    loadingMessage = recording ? 'Loading recording…' : 'Loading frame…';
+  if (loading) {
     setRecordingLoading(true);
-    $('connection').textContent = 'Loading recording…';
+    $('connection').textContent = loadingMessage;
   }
-  for (const id of [
-    'step',
-    'back',
-    'load',
-    'refresh',
-    'recorded-run',
-    'timeline',
-    'previous-run',
-    'next-run',
-    'dashboard-back',
-    'dashboard-next',
-    'dashboard-timeline',
-    'dashboard-species',
-    'inspect-animal',
-    'inspect-animal-id',
-    'brain-open',
-    'explain-open',
-    'tracking-open',
-    'show-tracking',
-  ])
-    $(id).disabled = true;
+  for (const id of BUSY_CONTROLS) $(id).disabled = true;
   try {
     await fn();
   } catch (e) {
     pause();
     showError(e);
   } finally {
-    if (recording) {
+    if (loading) {
       setRecordingLoading(false);
-      if ($('connection').textContent === 'Loading recording…')
+      if ($('connection').textContent === loadingMessage)
         $('connection').textContent = previousConnection;
     }
     busy = false;
-    for (const id of [
-      'step',
-      'back',
-      'load',
-      'refresh',
-      'recorded-run',
-      'timeline',
-      'previous-run',
-      'next-run',
-      'dashboard-back',
-      'dashboard-next',
-      'dashboard-timeline',
-      'dashboard-species',
-      'inspect-animal',
-      'inspect-animal-id',
-      'brain-open',
-      'explain-open',
-      'tracking-open',
-      'show-tracking',
-    ])
-      $(id).disabled = false;
+    for (const id of BUSY_CONTROLS) $(id).disabled = false;
     const alive = state?.animals.some((a) => a.id === selected);
     $('inspect-animal').disabled = !state?.animals.length;
     $('brain-open').disabled = !alive;
@@ -376,31 +361,130 @@ const dashboard = new Dashboard(api, speciesColor, async (species) => {
 });
 function fitWorld() {
   const canvas = $('world'),
-    holder = canvas.parentElement;
-  if (!holder.clientWidth || !holder.clientHeight) return;
-  const ratio = canvas.width / canvas.height;
-  const width = Math.min(holder.clientWidth, holder.clientHeight * ratio);
-  // Match the element's actual bounds to the drawn board so click-to-inspect
-  // stays accurate when a wide window leaves space beside the smaller board.
+    holder = canvas.parentElement,
+    stage = $('world-stage');
+  if (
+    stage.clientWidth <= 2 ||
+    stage.clientHeight <= 2 ||
+    !boardView.width ||
+    !boardView.height
+  )
+    return;
+  const ratio = boardView.width / boardView.height;
+  // Observe the independent stage, then fit both the border and canvas to it.
+  // The bordered panel must not retain empty sidebars around a shorter map.
+  const width = Math.min(
+    stage.clientWidth - 2,
+    (stage.clientHeight - 2) * ratio,
+  );
   const cssWidth = `${width}px`,
     cssHeight = `${width / ratio}px`;
   if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth;
   if (canvas.style.height !== cssHeight) canvas.style.height = cssHeight;
+  holder.style.width = `${width + 2}px`;
+  holder.style.height = `${width / ratio + 2}px`;
+  const timeCard = $('environment-time'),
+    home = $('environment-home');
+  if (timeCard && home) {
+    // Use spare space only; the clock never displaces or overlaps grid cells.
+    const gutter = (stage.clientWidth - width - 2) / 2,
+      docked = gutter >= 164 && stage.clientHeight >= 120,
+      parent = docked ? stage : home;
+    timeCard.classList.toggle('is-docked', docked);
+    timeCard.style.left = docked ? `${(gutter - 144) / 2}px` : '';
+    if (timeCard.parentElement !== parent) parent.append(timeCard);
+  }
 }
-new ResizeObserver(fitWorld).observe($('world').parentElement);
+let boardRedraw = 0;
+function resizeWorld() {
+  fitWorld();
+  if (!state) return;
+  const canvas = $('world'),
+    pixels = boardResolution(
+      boardView.mode,
+      Number.parseFloat(canvas.style.width) || boardView.width,
+      Number.parseFloat(canvas.style.height) || boardView.height,
+      window.devicePixelRatio || 1,
+    );
+  // CSS fitting already scales the existing bitmap. Repaint only when the
+  // target pixels change; fixed-resolution fullscreen needs no extra paint.
+  if (canvas.width === pixels.width && canvas.height === pixels.height) {
+    if (boardRedraw) {
+      cancelAnimationFrame(boardRedraw);
+      boardRedraw = 0;
+    }
+    return;
+  }
+  if (!boardRedraw)
+    boardRedraw = requestAnimationFrame(() => {
+      boardRedraw = 0;
+      drawBoard();
+    });
+}
+new ResizeObserver(resizeWorld).observe($('world-stage'));
+window.addEventListener('resize', resizeWorld);
+function watchBoardDensity() {
+  window
+    .matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+    .addEventListener?.(
+      'change',
+      () => {
+        watchBoardDensity();
+        resizeWorld();
+      },
+      { once: true },
+    );
+}
+watchBoardDensity();
+const resolutionControl = $('board-resolution');
+try {
+  const saved = window.localStorage.getItem('wtf-board-resolution');
+  if (['auto', '1080p', '4k'].includes(saved)) boardView.mode = saved;
+} catch {
+  /* Storage is optional in private/embedded browsers. */
+}
+resolutionControl.value = boardView.mode;
+resolutionControl.onchange = () => {
+  boardView.mode = resolutionControl.value;
+  try {
+    window.localStorage.setItem('wtf-board-resolution', boardView.mode);
+  } catch {
+    /* The current view still updates when storage is unavailable. */
+  }
+  resizeWorld();
+};
+installBoardFullscreen($('world-stage'), $('board-fullscreen'), {
+  onResize: resizeWorld,
+  onError: showError,
+});
 function drawWorld() {
   const canvas = $('world'),
     ctx = canvas.getContext('2d');
-  const height = Math.round((canvas.width * state.height) / state.width);
-  if (canvas.height !== height) {
-    canvas.height = height;
+  const height = (boardView.width * state.height) / state.width;
+  if (boardView.height !== height || !canvas.style.width) {
+    boardView.height = height;
     fitWorld();
-  } else if (!canvas.style.width) fitWorld();
-  const cw = canvas.width / state.width,
-    ch = canvas.height / state.height;
+  }
+  sizeBoardCanvas(
+    canvas,
+    boardView.mode,
+    Number.parseFloat(canvas.style.width) || boardView.width,
+    Number.parseFloat(canvas.style.height) || boardView.height,
+    window.devicePixelRatio || 1,
+  );
+  ctx.setTransform(
+    canvas.width / boardView.width,
+    0,
+    0,
+    canvas.height / boardView.height,
+    0,
+    0,
+  );
+  const cw = boardView.width / state.width,
+    ch = boardView.height / state.height;
   const palette = boardPalette(document.documentElement.dataset.theme);
   ctx.fillStyle = palette.background;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, boardView.width, boardView.height);
   drawTerrain(ctx, terrain, cw, ch, palette.light, {
     tick: state.tick,
     reducedMotion: reducedMotion.matches,
@@ -410,8 +494,8 @@ function drawWorld() {
     ctx,
     state.day_night,
     state.tick,
-    canvas.width,
-    canvas.height,
+    boardView.width,
+    boardView.height,
     sun,
   );
   drawEnvironmentShadows(ctx, state, cw, ch, sun, {
@@ -419,6 +503,9 @@ function drawWorld() {
     reducedMotion: reducedMotion.matches,
   });
   dayNightClock.update(state.day_night, state.tick, sun);
+  const timeCard = $('environment-time');
+  if (timeCard && timeCard.hidden !== !sun.enabled)
+    timeCard.hidden = !sun.enabled;
   const cycleStatus = $('day-night-status');
   if (cycleStatus) {
     if (cycleStatus.hidden !== !sun.enabled) cycleStatus.hidden = !sun.enabled;
@@ -458,13 +545,13 @@ function drawWorld() {
   for (let x = 0; x <= state.width; x++) {
     ctx.beginPath();
     ctx.moveTo(x * cw, 0);
-    ctx.lineTo(x * cw, canvas.height);
+    ctx.lineTo(x * cw, boardView.height);
     ctx.stroke();
   }
   for (let y = 0; y <= state.height; y++) {
     ctx.beginPath();
     ctx.moveTo(0, y * ch);
-    ctx.lineTo(canvas.width, y * ch);
+    ctx.lineTo(boardView.width, y * ch);
     ctx.stroke();
   }
   drawEnvironmentObjects(
@@ -524,8 +611,8 @@ function drawWorld() {
     ctx,
     state.day_night,
     state.tick,
-    canvas.width,
-    canvas.height,
+    boardView.width,
+    boardView.height,
     sun,
   );
 }
@@ -534,8 +621,8 @@ function drawFeedingHighlights() {
   drawFeedings(
     canvas.getContext('2d'),
     state.feeding_highlights,
-    canvas.width / state.width,
-    canvas.height / state.height,
+    boardView.width / state.width,
+    boardView.height / state.height,
     {
       light: document.documentElement.dataset.theme === 'light',
       reducedMotion: reducedMotion.matches,
@@ -548,8 +635,8 @@ function drawStarvationHighlights() {
     canvas.getContext('2d'),
     state.animals,
     state.starvation_damage,
-    canvas.width / state.width,
-    canvas.height / state.height,
+    boardView.width / state.width,
+    boardView.height / state.height,
     { light: document.documentElement.dataset.theme === 'light' },
   );
 }
@@ -558,8 +645,8 @@ function drawContestHighlights() {
   drawContests(
     canvas.getContext('2d'),
     state.contest_highlights,
-    canvas.width / state.width,
-    canvas.height / state.height,
+    boardView.width / state.width,
+    boardView.height / state.height,
     document.documentElement.dataset.theme === 'dark',
     { reducedMotion: reducedMotion.matches },
   );
@@ -567,8 +654,8 @@ function drawContestHighlights() {
 function drawDeathHighlights() {
   const canvas = $('world'),
     ctx = canvas.getContext('2d');
-  const cw = canvas.width / state.width,
-    ch = canvas.height / state.height;
+  const cw = boardView.width / state.width,
+    ch = boardView.height / state.height;
   const light = document.documentElement.dataset.theme === 'light';
   const markers = [
     ...state.natural_death_highlights.map((e) => ({ ...e, natural: true })),
@@ -604,7 +691,7 @@ function drawDeathHighlights() {
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 12 * (canvas.width / boardView.width);
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -648,7 +735,7 @@ function drawDeathHighlights() {
       kill.natural ? deathLabel(kill.cause) : 'KILL',
       x,
       labelY,
-      canvas.width,
+      boardView.width,
       background,
       foreground,
     );
@@ -674,8 +761,8 @@ function drawDeathHighlights() {
 function drawBirthHighlights() {
   const canvas = $('world'),
     ctx = canvas.getContext('2d');
-  const cw = canvas.width / state.width,
-    ch = canvas.height / state.height;
+  const cw = boardView.width / state.width,
+    ch = boardView.height / state.height;
   const light = document.documentElement.dataset.theme === 'light';
   for (const birth of state.birth_highlights) {
     if (!birth.position) continue;
@@ -689,7 +776,7 @@ function drawBirthHighlights() {
     ctx.fillStyle = light ? '#176b9520' : '#6edbff20';
     ctx.lineWidth = 3;
     ctx.shadowColor = light ? '#176b95' : '#6edbff';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 14 * (canvas.width / boardView.width);
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -706,7 +793,7 @@ function drawBirthHighlights() {
     ctx.moveTo(plusX, plusY - size);
     ctx.lineTo(plusX, plusY + size);
     ctx.stroke();
-    const labelX = Math.max(38, Math.min(canvas.width - 38, x));
+    const labelX = Math.max(38, Math.min(boardView.width - 38, x));
     const labelY = y < 50 ? y + radius + 19 : y - radius - 8;
     ctx.font = 'bold 15px system-ui';
     ctx.textAlign = 'center';
@@ -716,6 +803,20 @@ function drawBirthHighlights() {
     ctx.fillText('BORN', labelX, labelY);
     ctx.restore();
   }
+}
+function drawBoard() {
+  // A replay/theme paint may satisfy a resize before its queued callback runs.
+  if (boardRedraw) {
+    cancelAnimationFrame(boardRedraw);
+    boardRedraw = 0;
+  }
+  drawWorld();
+  drawSelectedTracking();
+  drawFeedingHighlights();
+  drawStarvationHighlights();
+  drawBirthHighlights();
+  drawDeathHighlights();
+  drawContestHighlights();
 }
 function drawChart() {
   const c = $('chart'),
@@ -1235,13 +1336,24 @@ function render(snapshot = null) {
   $('tick').textContent = state.tick.toLocaleString();
   $('run').textContent = `${state.run} / ${state.total_runs}`;
   let prey = 0,
-    predators = 0;
+    predators = 0,
+    omnivores = 0;
   for (const [name, s] of Object.entries(state.species)) {
     if (s.diet === 'resource') prey += state.metrics.populations[name];
+    else if (s.diet === 'omnivore')
+      omnivores += state.metrics.populations[name];
     else predators += state.metrics.populations[name];
   }
   $('prey').textContent = prey;
   $('predator').textContent = predators;
+  $('omnivore').textContent = omnivores;
+  $('omnivore-card').hidden = !Object.values(state.species).some(
+    (spec) => spec.diet === 'omnivore',
+  );
+  $('omnivore').title = Object.entries(state.species)
+    .filter(([, spec]) => spec.diet === 'omnivore')
+    .map(([name]) => `${name}: ${state.metrics.populations[name] ?? 0}`)
+    .join(' · ');
   for (const [id, diet] of [
     ['prey', 'resource'],
     ['predator', 'prey'],
@@ -1342,13 +1454,7 @@ function render(snapshot = null) {
   loadBehavior();
   drawAllMovement();
   $('movement-open').disabled = !player.movement;
-  drawWorld();
-  drawSelectedTracking();
-  drawFeedingHighlights();
-  drawStarvationHighlights();
-  drawBirthHighlights();
-  drawDeathHighlights();
-  drawContestHighlights();
+  drawBoard();
   drawChart();
   if (state.done) pause();
   drawInspector();
@@ -1405,19 +1511,52 @@ $('play').onclick = () => {
   $('play').textContent = 'Pause';
   loop();
 };
+function handlePlaybackKeydown(event) {
+  if (
+    (event.code !== 'Space' && event.key !== ' ') ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return;
+  const target = event.target;
+  // Preserve editing and native keyboard activation. Space on the fullscreen
+  // button controls playback instead of unintentionally exiting fullscreen.
+  if (
+    target?.isContentEditable ||
+    (target?.closest?.(
+      'input, textarea, select, button, a, summary, dialog, [role="dialog"], [role="button"], [role="slider"], [role="textbox"], [role="combobox"], [role="checkbox"], [role="switch"], [role="listbox"], [role="menu"], [contenteditable="true"]',
+    ) &&
+      target.closest('#board-fullscreen') === null)
+  )
+    return;
+  if (!state || $('play').disabled) return;
+  event.preventDefault();
+  if (!event.repeat) $('play').click();
+}
+document.addEventListener('keydown', handlePlaybackKeydown);
 $('step').onclick = () => {
   pause();
   if (state)
-    operation(async () => {
-      render(await player.advance(selected));
-    });
+    operation(
+      async () => {
+        render(await player.advance(selected));
+      },
+      { frame: true },
+    );
 };
 $('back').onclick = () => {
   pause();
   if (state)
-    operation(async () => {
-      render(await player.seek(Math.max(0, player.frameIndex - 1), selected));
-    });
+    operation(
+      async () => {
+        render(await player.seek(Math.max(0, player.frameIndex - 1), selected));
+      },
+      { frame: true },
+    );
 };
 $('load').onclick = () => {
   pause();
@@ -1447,9 +1586,12 @@ $('recorded-run').onchange = () => {
 $('timeline').onchange = () => {
   pause();
   if (state)
-    operation(async () => {
-      render(await player.seek(Number($('timeline').value), selected));
-    });
+    operation(
+      async () => {
+        render(await player.seek(Number($('timeline').value), selected));
+      },
+      { frame: true },
+    );
 };
 $('speed').oninput = () => {
   $('speed-value').textContent = $('speed').value;
@@ -1471,10 +1613,12 @@ $('dashboard-back').onclick = () => $('back').click();
 $('dashboard-timeline').onchange = () => {
   pause();
   if (state)
-    operation(async () =>
-      render(
-        await player.seek(Number($('dashboard-timeline').value), selected),
-      ),
+    operation(
+      async () =>
+        render(
+          await player.seek(Number($('dashboard-timeline').value), selected),
+        ),
+      { frame: true },
     );
 };
 let themeStorage;
@@ -1489,13 +1633,7 @@ installTheme({
   storage: themeStorage,
   onChange() {
     if (state) {
-      drawWorld();
-      drawSelectedTracking();
-      drawFeedingHighlights();
-      drawStarvationHighlights();
-      drawBirthHighlights();
-      drawDeathHighlights();
-      drawContestHighlights();
+      drawBoard();
       drawChart();
     }
     drawAllMovement();

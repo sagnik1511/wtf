@@ -2018,3 +2018,64 @@ late-head coverage and publication/transfer ownership also remain separate work;
 this local ARM64 validation is not an NVIDIA benchmark. No biology, precision,
 learning cadence, observation values or playback controls are changed to obtain
 a faster result.
+
+## Compact viewer layout
+
+This layout follow-up changes available drawing area, not simulation speed or
+artifact size. Playback navigation, seek and FPS share the lower timeline;
+shorter legends and a full-width desktop workspace leave more room for the
+aspect-matched board. The saved-time card docks only in an unused side gutter
+and otherwise returns above the inspector. It never covers map cells or adds
+a board row. Long docked status text scrolls within the available gutter height.
+
+A matched Chrome DOM comparison retained 40 before/after pairs (80 executions):
+five actual viewport sizes × four map aspects × two themes. Fixtures use the
+actual viewer HTML/CSS, fitting function, eleven totals and sun/moon markup.
+For the 64 × 40 map, canvas dimensions were:
+
+| Viewport | Before canvas | After canvas | Canvas area change |
+| --- | --- | --- | --- |
+| 1366 × 768 | 656 × 410 | 795.2 × 497 | +46.9% |
+| 1920 × 1080 | 1211.2 × 757 | 1294.4 × 809 | +14.2% |
+| 2774 × 1320 | 1452 × 907.5 | 1678.4 × 1049 | +33.6% |
+| 1024 × 600 | 307.2 × 192 | 404.8 × 253 | +73.6% |
+| 390 × 844 | 348 × 217.5 | 348 × 217.5 | Unchanged |
+
+All final cases preserved square cells and board geometry when enabling the
+cycle or showing long event/status messages. No time card overlapped cells;
+desktop height stayed within the viewport. Mobile retained its normal vertical
+document flow without horizontal overflow. These are controlled geometry tests,
+not full-replay screenshots, GPU benchmarks or rendering-throughput claims.
+
+## Bounded board repaint work
+
+Board fitting always updates CSS geometry, but now schedules a raster repaint
+only when the required backing-pixel dimensions differ. A replay/theme paint
+consumes an already queued resize; returning to the current size cancels it.
+Fullscreen notifications update presentation only when active state changes.
+The shared manual-operation busy-control list also avoids rebuilding the same
+eighteen-ID array, without changing loading/restoration behavior. No offscreen
+image, replay-frame or extra bitmap cache is introduced.
+
+A controlled probe in headless Chrome with software rendering compares the preceding 4K/fullscreen implementation
+with this follow-up for a paused, authored 64 × 40 terrain fixture. The fixture
+does not require an additional packaged environment or observation version.
+Four matched pairs cover
+1366 × 768 and 600 × 1013 viewports in both themes. Each pair produced identical
+final pixel SHA-256 hashes and the following board-paint counts:
+
+| Controlled operation sequence | Before paints | After paints |
+| --- | --- | --- |
+| Sixteen resize notifications with unchanged target pixels | 16 | 0 |
+| Eight overlapping theme/resolution changes | 16 | 8 |
+| Twelve page-fallback fullscreen transitions at fixed 4K pixels | 12 | 0 |
+| Auto mode with a real backing-size change | 1 | 1 |
+
+When both canvas dimensions change, setters now create the smaller mixed-size
+surface first. A separate dimension-order probe for `1080 × 2160 → 3840 × 960`
+reduces the largest individual raw RGBA surface from 33,177,600 to 14,745,600
+bytes. These counts describe requested bitmap dimensions, not simultaneous
+browser allocations, process RSS or peak GPU memory. The maximum full-4K bitmap
+remains about 31.6 MiB per buffer. This evidence establishes avoided redraws and
+smaller intermediate surface dimensions, not measured FPS or elapsed-time speedup;
+replay contents, retained data and final pixels are unchanged.

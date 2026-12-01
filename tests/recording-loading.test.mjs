@@ -103,7 +103,7 @@ test('failed loads restore static branding and previous status', async () => {
   assert.equal(context.busy, false);
 });
 
-test('playback and seeking do not enable loading animation while waiting for data', async () => {
+test('continuous playback does not enable loading animation while waiting for data', async () => {
   const { context, $ } = fixture();
   context.setRecordingLoading(false);
   const wait = pending();
@@ -113,6 +113,73 @@ test('playback and seeking do not enable loading animation while waiting for dat
   wait.resolve();
   await stepping;
   assertSymbol($, false);
+});
+
+test('manual frame loads animate until the frame is rendered, and ignore competing requests', async () => {
+  const { context, $ } = fixture();
+  const wait = pending();
+  const loading = context.operation(
+    async () => {
+      await wait.promise;
+      $('connection').textContent = 'Recorded playback · train';
+    },
+    { frame: true },
+  );
+  assertSymbol($, true);
+  assert.equal($('connection').textContent, 'Loading frame…');
+  let duplicate = false;
+  await context.operation(
+    () => {
+      duplicate = true;
+    },
+    { frame: true },
+  );
+  assert.equal(duplicate, false);
+  assertSymbol($, true);
+  wait.resolve();
+  await loading;
+  assertSymbol($, false);
+  assert.equal($('connection').textContent, 'Recorded playback · train');
+});
+
+test('failed frame loads restore the static logo, previous status and controls', async () => {
+  const { context, $, errors } = fixture();
+  const error = new Error('Frame chunk unavailable');
+  await context.operation(
+    async () => {
+      throw error;
+    },
+    { frame: true },
+  );
+  assertSymbol($, false);
+  assert.equal($('connection').textContent, 'Recorded playback');
+  assert.equal($('timeline').disabled, false);
+  assert.equal(context.busy, false);
+  assert.deepEqual(errors, [error]);
+});
+
+test('all manual frame controls request loading feedback, including dashboard seeking', () => {
+  for (const [id, event, end] of [
+    ['step', 'onclick', "$('back').onclick ="],
+    ['back', 'onclick', "$('load').onclick ="],
+    ['timeline', 'onchange', "$('speed').oninput ="],
+    ['dashboard-timeline', 'onchange', 'let themeStorage;'],
+  ]) {
+    const { context, $ } = fixture();
+    const calls = [];
+    context.state = {};
+    context.operation = (fn, options) => calls.push(options);
+    vm.runInContext(
+      source.slice(
+        source.indexOf(`$('${id}').${event} =`),
+        source.indexOf(end),
+      ),
+      context,
+    );
+    $(id)[event]();
+    assert.equal(calls.length, 1, id);
+    assert.equal(calls[0].frame, true, id);
+  }
 });
 
 test('loading symbols keep a static reduced-motion fallback without script or raster frames', async () => {
