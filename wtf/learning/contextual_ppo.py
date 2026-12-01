@@ -1,6 +1,7 @@
 """PPO variants with local action masks or a centralized training critic."""
 
 from wtf.simulation.actions import WALK_ACTIONS
+from wtf.simulation.feeding import can_hunt, resource_allowed, resource_conversion
 from wtf.learning.brain import observation_inputs
 from wtf.learning.late_consequence import policy_input_width
 from wtf.learning.ppo import MLP, PPOBrain, loss_and_gradient, policy_distribution
@@ -56,9 +57,11 @@ def action_mask(
             valid = (
                 animal.energy < body["max_energy"]
                 and body["bite_size"] > 0
-                and body["energy_per_food_unit"] > 0
+                and resource_conversion(world, animal) > 0
                 and any(
-                    p in world.resources and world.resources[p].quantity > 0
+                    resource_allowed(world, animal, p)
+                    and p in world.resources
+                    and world.resources[p].quantity > 0
                     for p in (animal.position, front)
                 )
             )
@@ -66,8 +69,7 @@ def action_mask(
             target = occupied.get(front)
             valid = (
                 target is not None
-                and world.config["species"][target.species]["diet"] == "resource"
-                and world.config["species"][animal.species]["diet"] == "prey"
+                and can_hunt(world.config, animal.species, target.species)
                 and body["attack_damage"] > 0
             )
         result.append(bool(valid))

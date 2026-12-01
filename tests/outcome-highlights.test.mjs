@@ -49,6 +49,8 @@ test('Death cause labels distinguish starvation and competition without guessing
   assert.equal(deathLabel('competition'), 'COMPETITION');
   assert.equal(deathTitle('competition'), 'COMPETITION DEATH');
   assert.equal(deathLabel('drowning'), 'DROWNED');
+  assert.equal(deathLabel('stranding'), 'STRANDED');
+  assert.equal(deathTitle('stranding'), 'STRANDING DEATH');
   assert.equal(deathLabel('aging'), 'AGED');
   assert.equal(deathLabel(undefined), 'DIED');
   assert.equal(deathTitle('unknown_old_cause'), 'NATURAL DEATH');

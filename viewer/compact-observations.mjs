@@ -63,6 +63,19 @@ export function buildCompactLayout(raw, template) {
       'freshness',
     ])
       names.push(`Scent ${species} ${sex} ${part}`);
+  const habitatStart = names.length;
+  if (template.observation_version >= 8) {
+    for (let i = 0; i < names.length; i++)
+      names[i] = names[i]
+        .replace(/^Prey /, 'Edible animal ')
+        .replace(/^Predator /, 'Threat ');
+    names.push(
+      'Habitat current water',
+      'Habitat front water',
+      'Habitat aquatic',
+      'Habitat flying',
+    );
+  }
   const physical = names.length,
     rawSocial = core + (h ? 2 * k * (7 + 3 * h) : 0) + 9 * channels.length;
   if (template.social_observation)
@@ -91,6 +104,7 @@ export function buildCompactLayout(raw, template) {
     channels,
     tracksStart,
     scentStart,
+    habitatStart,
     physical,
     rawSocial,
     consequenceStart,
@@ -146,6 +160,9 @@ export function decodeCompact(features, layout, template) {
     scents.push({ species, sex, forward, right, strength, freshness });
     dest += 9;
   }
+  const habitat =
+    template.observation_version >= 8 ? features.slice(source, source + 4) : [];
+  source += habitat.length;
   if (template.social_observation) {
     raw.splice(dest, 24, ...features.slice(source, source + 24));
     source += 24;
@@ -164,5 +181,5 @@ export function decodeCompact(features, layout, template) {
       }
       dest += 48;
     }
-  return { features: raw, scents, tracks };
+  return { features: raw, scents, tracks, habitat };
 }

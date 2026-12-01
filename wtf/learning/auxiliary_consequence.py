@@ -28,7 +28,7 @@ class AuxiliaryConsequence(AdamOptimizer):
         self.updates = 0
         self.coefficient = config["auxiliary_consequence"]["coefficient"]
         self.scope = config.get("consequence_scope", "context")
-        if config.get("observation_version") == 7:
+        if config.get("observation_version", 1) >= 7:
             from copy import deepcopy
 
             self.compact_template = deepcopy(config)

@@ -40,6 +40,34 @@ def diagnostic(case, species="prey", **overrides):
 
 
 class FeatureAnalysisTests(unittest.TestCase):
+    def test_v8_threat_conditions_apply_independently_of_diet(self):
+        case = load("coastal_watershed")
+        for species in case["species"]:
+            with self.subTest(species=species):
+                sample = diagnostic(case, species)
+                template = case["brains"][case["species"][species]["brain"]]
+                names = feature_names(template)
+                sample["features"][names.index("Threat 1 present")] = 1
+                body = animal(0, species)
+                report = analyze_run(
+                    case, [frame(0, [body], diagnostics={"0": sample})], seed=100
+                )
+                conditions = report["species"][species]["feature_checks"][
+                    "prediction_conditions"
+                ]
+                self.assertEqual(conditions["visible_threat"]["samples"], 1)
+                self.assertNotIn("visible_hunter", conditions)
+                sample["features"][names.index("Threat 1 present")] = 0
+                absent = analyze_run(
+                    case, [frame(0, [body], diagnostics={"0": sample})], seed=100
+                )
+                self.assertNotIn(
+                    "visible_threat",
+                    absent["species"][species]["feature_checks"][
+                        "prediction_conditions"
+                    ],
+                )
+
     def test_aging_checks_known_law_and_cause_without_interpolating_gaps(self):
         world = aging_world()
         frames = [world.snapshot()]

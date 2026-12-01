@@ -12,11 +12,43 @@ Environment JSON remains authoritative for the settings actually used.
 See the [biological feature decision register](biological-feature-decisions.md)
 for additions to leave disabled, limited benefits and retirement criteria.
 
+## Coastal watershed energy profile
+
+The four-species `coastal_watershed` preset uses a 1,500-step horizon, 480
+resource patches (160 aquatic and 320 dry) and routine per-species costs of
+`living_cost: 0.04`, `movement_cost: 0.1` and competition `energy_cost: 0.1`.
+Habitat multipliers still apply, including the bird's 1.5× movement multiplier;
+these costs do not replace swimming, elevation, reproduction or stranding costs.
+
+This profile provides broader food coverage and leaves more energy after routine
+movement/challenges for feeding, maturity and reproduction. Matched-seed checks
+support better birth/persistence opportunities for the non-aquatic species in
+this setup, without establishing long-term coexistence, better learned policies
+or a general calibration for other maps. Fish stranding remains unresolved:
+aquatic animals can enter dry cells and incur progressive harm, so additional
+food and a smaller routine budget do not by themselves solve aquatic survival.
+Keep the current A2C learners, V8 inputs, health/aging rules, mating gates and
+map geometry when comparing this energy profile; their behavior is a separate
+question. See [the configured species and habitat rules](geography.md#coastal-watershed-with-four-species).
+
+Keep forager `attack_damage: 7` for the survival-oriented starting profile.
+Higher damage is a hunting-pressure control, not a demonstrated learning
+improvement. Matched fresh-A2C checks at the same 1,500-step horizon found that
+14 increased kills without improving forager reproduction or final population;
+25 increased kills more strongly in the smaller comparison but reduced grazer
+recruitment and persistence. Treat these as optional hunting-focused variants,
+not a replacement for the current ecological balance. Keep the improved food
+and routine-energy budget fixed when evaluating damage, and assess prey
+replacement alongside kills before promotion. Bird hunting remains constrained
+by fish survival; forager damage does not resolve that separate bottleneck.
+
 ## Current sensory defaults
 
 New runs from the maintained scenario and algorithm presets use **V7 compact
 observations and blended scent, with movement history off (H=0)**, with
 general species/action consequence inputs and durable totals by default.
+The explicitly selected `coastal_watershed` preset instead uses V8 relationship
+observations for its selective food web and mixed habitats.
 Explicit opt-outs, richer scopes and publication timing remain authoritative.
 This is the requested modeling choice; no birth/survival gain is established. Smell
 radius is two dry-cell steps; the field retains the preset's existing lifetime,

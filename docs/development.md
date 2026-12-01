@@ -335,6 +335,23 @@ worker regression launches outside the checkout with Python's isolated import
 mode and verifies source resolution and the reported algorithm map. Timing
 thresholds are not unit-test assertions.
 
+`tests/test_native_inference.py` compiles a standalone C++ probe that compares
+rolling-buffer full/ranged dense predictions bit for bit with the retained
+backpropagation tape. It checks invalid widths/ranges, signed zero, checkpoint
+immutability and requested allocation counts. Inference-only callers may omit
+tapes; gradient calculation and requested activation diagnostics must keep
+them. Allocation counts in this probe are not process-RAM measurements.
+Habitat founder regressions compare complete seeded worlds with the reference
+placement order. A local counter may replace repeated free-pool scans only
+while removals remain the pool's sole mutation; preserve dry/wet reservations
+and every RNG draw. The paired data-flow runner includes both Python and native
+founder-only construction separately from complete coastal training loops.
+Benchmark workers also report engine/arithmetic/codec backend identities. Reject
+unmatched backends before accepting timings: a copied source tree without its
+optional extension can otherwise turn a code comparison into a native-versus-
+fallback comparison. Rebuild both source snapshots and preserve the unchanged
+server case as a control.
+
 `tests/test_simulation_caches.py` verifies the bounded per-world visibility LRU,
 obstacle/implementation invalidation, checkpoint exclusion, current target
 selection, reproduction timing flag reuse, one-pass populations and final-only

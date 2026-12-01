@@ -1,3 +1,4 @@
+#include "feeding.hpp"
 #include "world.hpp"
 #include <cmath>
 #include <deque>
@@ -177,7 +178,7 @@ CellPosition World::movement_destination(const Value &a,
 }
 Value World::terrain_move_cost(const Value &a, int x, int y,
                                const std::string &action) const {
-    if (!terrain_)
+    if (!terrain_ || habitat_mode(species(a)) != "land")
         return 0.0;
     const auto &rules = species(a).get("locomotion");
     Value gain = maximum(
@@ -200,6 +201,8 @@ std::string World::movement_reason(const Value &a, int x, int y,
     if (occupied)
         return "occupied";
     if (!terrain_)
+        return action == "swim" ? "not_near_water" : "";
+    if (habitat_mode(species(a)) != "land")
         return action == "swim" ? "not_near_water" : "";
     const auto &rules = species(a).get("locomotion");
     double source = depth(a.integer("x"), a.integer("y")), target = depth(x, y);
@@ -265,7 +268,9 @@ bool World::mating_land_route(const Value &a, const Value &b,
     if (!terrain_)
         return true;
     auto start = position(a), end = position(b);
-    if (depth(start.first, start.second) || depth(end.first, end.second))
+    auto mode = habitat_mode(species(a));
+    if (!habitat_suitable(a, start.first, start.second) ||
+        !habitat_suitable(b, end.first, end.second))
         return false;
     double limit = std::min(species(a).get("locomotion").num("max_climb", 1.0),
                             species(b).get("locomotion").num("max_climb", 1.0));
@@ -281,9 +286,10 @@ bool World::mating_land_route(const Value &a, const Value &b,
         for (const auto &d : directions) {
             Pos q{p.first + d[0], p.second + d[1]};
             if (seen.count(q) || blocked(q.first, q.second) ||
-                depth(q.first, q.second))
+                !habitat_suitable(a, q.first, q.second))
                 continue;
-            if (std::abs(elevation(q.first, q.second) -
+            if (mode == "land" &&
+                std::abs(elevation(q.first, q.second) -
                          elevation(p.first, p.second)) > limit)
                 continue;
             seen.insert(q);
@@ -296,10 +302,11 @@ bool World::birth_cell_allowed(const Value &parent, int x, int y) const {
     if (blocked(x, y))
         return false;
     return !terrain_ ||
-           (!depth(x, y) &&
-            std::abs(elevation(x, y) -
-                     elevation(parent.integer("x"), parent.integer("y"))) <=
-                species(parent).get("locomotion").num("max_climb", 1.0));
+           (habitat_suitable(parent, x, y) &&
+            (habitat_mode(species(parent)) != "land" ||
+             std::abs(elevation(x, y) -
+                      elevation(parent.integer("x"), parent.integer("y"))) <=
+                 species(parent).get("locomotion").num("max_climb", 1.0)));
 }
 void World::river_drift(Value &events) {
     if (!terrain_)
@@ -313,7 +320,7 @@ void World::river_drift(Value &events) {
     std::size_t longest = 0;
     for (auto &a : animals()) {
         auto [x, y] = position(a);
-        if (!depth(x, y)) {
+        if (!depth(x, y) || habitat_mode(species(a)) == "flying") {
             a["drift_x"] = 0.0;
             a["drift_y"] = 0.0;
             continue;
@@ -401,13 +408,14 @@ void World::river_drift(Value &events) {
 namespace {
 bool local_food(const World &world, const Value &a, Pos &found) {
     const auto &b = world.body(a);
-    if (world.species(a).text("diet") != "resource" ||
+    if (!eats_resources(world.species(a)) ||
         a.num("energy") >= b.num("max_energy") || b.num("bite_size") <= 0 ||
-        b.num("energy_per_food_unit") <= 0)
+        resource_conversion(world, a).number() <= 0)
         return false;
     for (auto p : {position(a), world.movement_destination(a, "move_forward")})
         for (const auto &patch : world.resources())
-            if (position(patch) == p && patch.num("quantity") > 0) {
+            if (position(patch) == p && patch.num("quantity") > 0 &&
+                resource_allowed(world, a, p.first, p.second)) {
                 found = p;
                 return true;
             }
@@ -419,7 +427,7 @@ std::pair<int, std::string> World::challenge_opportunity(
     const auto &rules = species(a).get("competition");
     if (!rules.flag("enabled") || a.num("health") <= 0 ||
         a.num("energy") <= rules.num("energy_cost", 1.0) ||
-        depth(a.integer("x"), a.integer("y")))
+        !habitat_suitable(a, a.integer("x"), a.integer("y")))
         return {-1, ""};
     auto eligible = [&](int id) {
         if (id < 0 || id == a.integer("id"))
@@ -427,7 +435,8 @@ std::pair<int, std::string> World::challenge_opportunity(
         const auto &target = animal(id);
         return target.text("species") == a.text("species") &&
                target.num("health") > 0 &&
-               !depth(target.integer("x"), target.integer("y"));
+               habitat_suitable(target, target.integer("x"),
+                                target.integer("y"));
     };
     auto target = positions.find(movement_destination(a, "move_forward"));
     if (target != positions.end() && eligible(target->second)) {

@@ -340,7 +340,7 @@ class ExplanationStore:
             or sig.get("consequence_observation", False)
             != template.get("consequence_observation", False)
             or (
-                sig.get("observation_version") == 7
+                sig.get("observation_version", 1) in (7, 8)
                 and sig.get("observation_actions")
                 != template.get("observation_actions")
             )

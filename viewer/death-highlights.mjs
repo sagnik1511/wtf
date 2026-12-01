@@ -85,6 +85,7 @@ const DEATH_LABELS = {
   starvation: ['STARVED', 'STARVATION DEATH'],
   competition: ['COMPETITION', 'COMPETITION DEATH'],
   drowning: ['DROWNED', 'DROWNING DEATH'],
+  stranding: ['STRANDED', 'STRANDING DEATH'],
   aging: ['AGED', 'AGING DEATH'],
 };
 export function deathLabel(cause) {

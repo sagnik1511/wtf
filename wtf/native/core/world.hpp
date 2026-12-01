@@ -1,4 +1,5 @@
 #pragma once
+#include "habitat.hpp"
 #include "random.hpp"
 #include <map>
 #include <set>
@@ -104,6 +105,12 @@ class World {
     std::pair<int, std::string>
     challenge_opportunity(const Value &animal,
                           const std::map<CellPosition, int> &positions) const;
+    bool habitat_suitable(const Value &a, int x, int y) const {
+        return wtfcore::habitat_suitable(species(a), depth(x, y));
+    }
+    bool resource_access(const Value &a, int x, int y) const {
+        return habitat_suitable(a, x, y);
+    }
     bool blocked(int x, int y) const;
     bool visible(int x0, int y0, int x1, int y1) const;
     bool sees(const Value &observer, const Value &target) const;

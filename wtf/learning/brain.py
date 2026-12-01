@@ -28,7 +28,7 @@ INTENT_INPUTS = 45
 
 def observation_inputs(config):
     """Compute the observation width required by the brain contract."""
-    if config.get("observation_version", 1) == 7:
+    if config.get("observation_version", 1) >= 7:
         return compact_layout(config).width
     if config.get("observation_version", 1) == 6:
         return soft_layout(config).width

@@ -80,6 +80,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `capacity_per_patch` | Maximum food quantity held by each patch. | number; min: `0.001` | Required; — |
 | `initial_quantity_per_patch` | Starting food quantity in each patch; cannot exceed capacity. | number; min: `0` | Required; — |
 | `growth_per_step` | Food quantity regenerated per patch per simulation step, capped by capacity. | number; min: `0` | Required; — |
+| `aquatic_patch_count` | Number of the total patch_count allocated to water cells; remaining patches occupy dry cells. Cannot exceed patch_count or available water cells. | integer; min: `0`; max: `65536` | Optional; `0` |
 
 ## `config.species.<name>`
 
@@ -91,7 +92,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `champion_selection_by_sex` | Female/male champion criterion overrides within this exact species. | object | Optional; — |
 | `initial_brain` | Species-wide champion selector used when a sex-specific initializer does not override it. | variant | Optional; — |
 | `initial_population` | Number of founder animals of this species. | integer; min: `0`; max: `10000` | Required; — |
-| `diet` | Resource-eating animals consume food patches; prey-eating animals hunt resource-eating animals across species. | value; choices: `["resource", "prey"]` | Required; — |
+| `diet` | Legacy feeding category; omnivores require explicit feeding relationships. Explicit feeding permissions are authoritative. | value; choices: `["resource", "prey", "omnivore"]` | Required; — |
 | `allowed_actions` | Ordered action names available to this species; order is part of saved-model compatibility. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "move_backward", "strafe_left", "strafe_right", "challenge"]` | Required; — |
 | `body` | Physical energy, health, sight and diet-specific feeding/combat parameters. | variant | Required; — |
 | `brain` | Key of the brain template used to initialize this species; each animal receives independent live state. | string | Required; — |
@@ -104,6 +105,8 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `competition` | Same-species learned challenges; enabled in fresh runs by default. Explicit enabled:false disables contests; captured legacy absence remains disabled. | object | Optional; — |
 | `spawn` | Optional placement of founders only; saved positions and newborn placement are unchanged. Adjacent pairing requires an even initial population. | object | Optional; — |
 | `aging` | Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or juvenile growth. Legacy captured configs without this block retain their old physics. | object | Optional; — |
+| `habitat` | Physical movement and lifecycle habitat. Omission preserves legacy land rules; all modes share occupancy and blocked walls. | object | Optional; — |
+| `feeding` | Directed food permissions, explicit threats and food-specific intake/feedback. Learned action logits choose behavior; omission preserves legacy diets. | object | Optional; — |
 
 ## `config.species.<name>.locomotion`
 
@@ -208,6 +211,25 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `energy_per_kill` | Energy supplied by a kill, subject to the killer energy cap and shared-kill accounting. | number; min: `0` | Required; — |
 | `water_vision_bonus` | Maximum additional sight cells permitted along open-water rays. | integer; min: `0`; max: `32` | Optional; — |
 | `field_of_view_degrees` | Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes. Mutual mating visibility also gates reproduction action eligibility and births when required; scent and ordinary movement eligibility remain independent of this visual field. | integer; choices: `[150, 180, 210, 360]` | Optional; `210` |
+
+## `config.species.<name>.body (oneOf variant 3)`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `initial_energy` | Energy granted to a founder or newborn of this species. | number; min: `0` | Required; — |
+| `max_energy` | Upper bound on stored animal energy. | number; >: `0` | Required; — |
+| `max_health` | Initial health and health cap; current reproduction eligibility uses absolute health units. | number; >: `0` | Required; — |
+| `living_cost` | Energy charged each step regardless of selected action, before circadian scaling. | number; min: `0` | Required; — |
+| `movement_cost` | Additional energy charged for movement actions, before circadian scaling and geography surcharges. | number; min: `0` | Required; — |
+| `starvation_damage` | Health lost per step while energy is exhausted. | number; min: `0` | Required; — |
+| `vision_radius` | Base radial sight distance in grid cells before optional sunlight and water modifiers. | integer; min: `1`; max: `256` | Required; — |
+| `bite_size` | Maximum food units consumed by one successful eat action. | number; min: `0` | Required; — |
+| `energy_per_food_unit` | Energy granted per consumed food unit, subject to the animal energy cap. | number; min: `0` | Required; — |
+| `water_vision_bonus` | Maximum additional sight cells permitted along open-water rays. | integer; min: `0`; max: `32` | Optional; — |
+| `field_of_view_degrees` | Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes. Mutual mating visibility also gates reproduction action eligibility and births when required; scent and ordinary movement eligibility remain independent of this visual field. | integer; choices: `[150, 180, 210, 360]` | Optional; `210` |
+| `attack_damage` | Health damage contributed by an attack; simultaneous attackers share kill credit rules. | number; min: `0` | Required; — |
+| `attack_cost` | Additional energy cost of selecting attack. | number; min: `0` | Required; — |
+| `energy_per_kill` | Energy supplied by a kill, subject to the killer energy cap and shared-kill accounting. | number; min: `0` | Required; — |
 
 ## `config.species.<name>.champion_selection`
 
@@ -319,12 +341,39 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `onset_deviation_pct` | Percentage variation around the central onset age, rounded half-up to whole steps. Seed and animal ID determine the private reproducible draw without advancing action, placement or learning RNGs. | number; min: `0`; max: `100` | Required; — |
 | `health_decay_increment` | Positive increase in health damage per senescent step. At elapsed senescent step n (starting at 1), damage is min(current health, n * this increment). There is no configured maximum age or terminal age cutoff. | number; min: `1e-09`; max: `1000000` | Required; — |
 
+## `config.species.<name>.habitat`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `mode` | Land requires swim to enter water; aquatic moves normally in water and suffers progressive stranding on dry ground; flying crosses water/elevation without water damage or current drift. | string; choices: `["land", "aquatic", "flying"]` | Optional; `"land"` |
+| `movement_energy_multiplier` | Multiplies ordinary movement energy cost, default 1.5 for flying and 1 for other modes; does not change action selection. | number; min: `1`; max: `100` | Optional; — |
+| `dry_energy_cost` | Additional energy spent per dry step by aquatic animals. | number; min: `0`; max: `10000` | Optional; `2` |
+| `dry_damage` | Health damage on the first consecutive dry step of an aquatic animal. | number; min: `0`; max: `10000` | Optional; `1` |
+| `dry_damage_growth` | Additional stranding damage per consecutive dry step beyond the first; entering water resets the private counter. | number; min: `0`; max: `10000` | Optional; `0.05` |
+
+## `config.species.<name>.feeding`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `resources` | Permit resource feeding. Defaults to true for resource and omnivore diets, false for prey diets. | boolean | Optional; — |
+| `prey` | Map edible other species names to food values. Omission means no targets in an explicit feeding block; same-species hunting is disallowed. | object | Optional; — |
+| `resource_energy_per_unit` | Energy per resource unit; defaults to body.energy_per_food_unit. | number; min: `0`; max: `100000` | Optional; — |
+| `resource_reward_multiplier` | Multiplier on resource energy-gained feedback; defaults to one. | number; min: `0`; max: `100000` | Optional; — |
+| `threats` | Known species perceived as threats in V8, independently of food. Explicit block omission means no threats; self-species may be named for competition. | array; unique items: `true`; items: string; min length: `1` | Optional; — |
+
+## `config.species.<name>.feeding.prey.<name>`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `energy_per_kill` | Energy from one kill of this species, capped by missing body energy; defaults to body.energy_per_kill. | number; min: `0`; max: `100000` | Optional; — |
+| `reward_multiplier` | Multiplier on feeding feedback for this species; defaults to one and never directly biases action logits. | number; min: `0`; max: `100000` | Optional; — |
+
 ## `config.brains.<name> (q_network)`
 
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"q_network"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `hidden_layers` | Hidden processing-layer widths in order; location differs between legacy Q-network and network-based templates. | array; min items: `1`; max items: `1`; items: integer; min: `1`; max: `256` | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -394,7 +443,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"ppo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -475,7 +524,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"a2c"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -545,7 +594,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"reinforce"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -614,7 +663,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"grpo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -688,7 +737,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"recurrent_ppo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -764,7 +813,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"maskable_ppo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -845,7 +894,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"mappo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -920,7 +969,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"qrdqn"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
 | `batch_size` | Samples per optimizer batch; exact interpretation depends on replay or rollout algorithm. | integer; min: `1`; max: `1000000` | Required; — |
@@ -1001,7 +1050,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"lstm_ppo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -1077,7 +1126,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"trpo"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -1156,7 +1205,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"discrete_sac"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `network` | Neural architecture used by this controller; each animal has its own live parameters. | object | Required; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
@@ -1227,7 +1276,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"dqn"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
 | `batch_size` | Samples per optimizer batch; exact interpretation depends on replay or rollout algorithm. | integer; min: `1`; max: `1000000` | Required; — |
@@ -1307,7 +1356,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `type` | Algorithm identifier for a brain, or architecture identifier inside network; allowed values depend on the object. | value; exact: `"ddqn"` | Required; — |
-| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `7` | Optional; — |
+| `observation_version` | Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7. | value; choices: `[1, 2, 3, 4, 5, 6, 7]`; max: `8` | Optional; — |
 | `learning_rate` | Base optimizer update rate before the species multiplier. | number; min: `1e-06`; max: `0.1` | Required; — |
 | `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
 | `batch_size` | Samples per optimizer batch; exact interpretation depends on replay or rollout algorithm. | integer; min: `1`; max: `1000000` | Required; — |
@@ -1466,4 +1515,4 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `update_schedule` | When collected outcome evidence becomes visible as consequence estimates: continuous updates immediately after closed windows; episode freezes the published model and publishes staged evidence before the next episode starts. | string; choices: `["continuous", "episode"]` | Optional; `"continuous"` |
 | `persistent_action_totals` | Fresh runs retain general species/action totals independently of bounded context eviction by default. Explicit false preserves context-derived totals; captured legacy omission retains false. Publication follows update_schedule. | boolean | Optional; `true` |
 
-Field entries documented: **823**.
+Field entries documented: **852**.

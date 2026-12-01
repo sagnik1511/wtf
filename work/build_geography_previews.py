@@ -31,6 +31,7 @@ NAMES = (
     "wetlands",
     "canyon",
     "oasis",
+    "coastal_watershed",
 )
 TILE = 16
 
@@ -97,10 +98,15 @@ def preview(config):
                     'fill="none" stroke="#c0e9ff" stroke-width="1"/>'
                 )
     bottom = 60 + height * TILE
+    movement_caption = (
+        "Movement follows each species' habitat"
+        if any("habitat" in species for species in config.get("species", {}).values())
+        else "Swim required to enter water"
+    )
     parts.extend(
         [
             f'<text x="16" y="{bottom+23}" font-size="12">Green: dry land · Brown: elevation · Gray: rock · Blue: water</text>',
-            f'<text x="16" y="{bottom+42}" font-size="12">Arrows: currents · Blue shades show water depth · Swim required to enter water</text>',
+            f'<text x="16" y="{bottom+42}" font-size="12">Arrows: currents · Blue shades show water depth · {escape(movement_caption)}</text>',
             "</g>",
         ]
     )

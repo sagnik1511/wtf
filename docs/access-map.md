@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **363 public documentation pages**, **135 visual files**
+Coverage: **370 public documentation pages**, **138 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -64,6 +64,7 @@ and **8 identical viewer branding copies**.
 | [Adding or changing policy models](extending-policies.md) | [Home](index.md) → [new policies](extending-policies.md) |
 | [Custom geography, physics and animal actions](extending-worlds-and-actions.md) | [Home](index.md) → [new geography/actions](extending-worlds-and-actions.md) |
 | [Environment feedback contracts](feedback-review.md) | [Home](index.md) → [feedback contracts](feedback-review.md) |
+| [Selective feeding, habitats and relationship observations](food-web.md) | [Home](index.md) → [Food webs and habitats](food-web.md) |
 | [Geography, rivers and elevation](geography.md) | [Home](index.md) → [geography](geography.md) |
 | [Get started](getting-started/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Installation and first experiment](getting-started/index.md) |
 | [Wildlife Trial Framework](index.md) | [Home](index.md) |
@@ -96,7 +97,7 @@ and **8 identical viewer branding copies**.
 | [Setup, runs and checkpoints](running.md) | [Home](index.md) → [run and resume](running.md) |
 | [Collective observations and consequence learning](social-learning.md) | [Home](index.md) → [Collective learning](social-learning.md) |
 | [Source call and caller graphs](source-graphs.md) | [Home](index.md) → [Source graphs and browser](source-graphs.md) |
-| [Adding prey and predator species](species.md) | [Home](index.md) → [species](species.md) |
+| [Adding and configuring species](species.md) | [Home](index.md) → [species](species.md) |
 | [Self-sufficient lineage selection](strong-lineage.md) | [Home](index.md) → [self-sufficient lineage selection](strong-lineage.md) |
 | [Visual movement memory and scent trails](tracking.md) | [Home](index.md) → [Tracking senses](tracking.md) |
 | [GRPO trials and independent actor batches](training-workflow-performance.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [GRPO trials and actor batches](training-workflow-performance.md) |
@@ -107,6 +108,7 @@ and **8 identical viewer branding copies**.
 | [4. Train with less output, then record inference](tutorials/04-training-and-inference.md) | [Home](index.md) → [Training and inference tutorial](tutorials/04-training-and-inference.md) |
 | [5. Compare saved policy banks on matched worlds](tutorials/05-compare-saved-policies.md) | [Home](index.md) → [Policy-bank comparison tutorial](tutorials/05-compare-saved-policies.md) |
 | [Tutorial 6: Configure, train and inspect sensory learning](tutorials/06-sensing-and-learning.md) | [Home](index.md) → [Tutorial 6](tutorials/06-sensing-and-learning.md) |
+| [Tutorial 7: Configure a selective food web across habitats](tutorials/07-food-web-and-habitats.md) | [Home](index.md) → [Tutorial 7](tutorials/07-food-web-and-habitats.md) |
 | [Board objects and viewer guide](viewer-visual-reference.md) | [Home](index.md) → [Board-piece legend](viewer-visual-reference.md) |
 | [Viewer and storage](viewer/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Viewer and artifact overview](viewer/index.md) |
 | [Playback and inspection](viewer/playback/index.md) | [Home](index.md) → [Playback and inspection](viewer/playback/index.md) |
@@ -143,9 +145,11 @@ and **8 identical viewer branding copies**.
 | [Distributional action values (SVG)](visual-previews/diagrams/distributional-action-values-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Distributional action values (SVG)](visual-previews/diagrams/distributional-action-values-svg.md) |
 | [Early stopping patience (SVG)](visual-previews/diagrams/early-stopping-patience-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Early stopping patience (SVG)](visual-previews/diagrams/early-stopping-patience-svg.md) |
 | [Escape and consent (SVG)](visual-previews/diagrams/escape-and-consent-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Escape and consent (SVG)](visual-previews/diagrams/escape-and-consent-svg.md) |
+| [Food web decisions (SVG)](visual-previews/diagrams/food-web-decisions-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Food web decisions (SVG)](visual-previews/diagrams/food-web-decisions-svg.md) |
 | [From configuration to experiment (SVG)](visual-previews/diagrams/from-configuration-to-experiment-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [From configuration to experiment (SVG)](visual-previews/diagrams/from-configuration-to-experiment-svg.md) |
 | [From recorded behavior to an assessment (SVG)](visual-previews/diagrams/from-recorded-behavior-to-an-assessment-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [From recorded behavior to an assessment (SVG)](visual-previews/diagrams/from-recorded-behavior-to-an-assessment-svg.md) |
 | [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) |
+| [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) |
 | [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) |
 | [MAPPO information boundaries (SVG)](visual-previews/diagrams/mappo-information-boundaries-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [MAPPO information boundaries (SVG)](visual-previews/diagrams/mappo-information-boundaries-svg.md) |
 | [Masked decisions (SVG)](visual-previews/diagrams/masked-decisions-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Masked decisions (SVG)](visual-previews/diagrams/masked-decisions-svg.md) |
@@ -176,6 +180,7 @@ and **8 identical viewer branding copies**.
 | [Weights versus exact state (SVG)](visual-previews/diagrams/weights-versus-exact-state-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Weights versus exact state (SVG)](visual-previews/diagrams/weights-versus-exact-state-svg.md) |
 | [Alpine pass (SVG)](visual-previews/geography/alpine_pass-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Alpine pass (SVG)](visual-previews/geography/alpine_pass-svg.md) |
 | [Canyon (SVG)](visual-previews/geography/canyon-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Canyon (SVG)](visual-previews/geography/canyon-svg.md) |
+| [Coastal watershed (SVG)](visual-previews/geography/coastal_watershed-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Coastal watershed (SVG)](visual-previews/geography/coastal_watershed-svg.md) |
 | [Grasslands (SVG)](visual-previews/geography/grasslands-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Grasslands (SVG)](visual-previews/geography/grasslands-svg.md) |
 | [Lake islands (SVG)](visual-previews/geography/lake_islands-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Lake islands (SVG)](visual-previews/geography/lake_islands-svg.md) |
 | [Land bridge (SVG)](visual-previews/geography/land_bridge-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Land bridge (SVG)](visual-previews/geography/land_bridge-svg.md) |
@@ -368,6 +373,7 @@ and **8 identical viewer branding copies**.
 | [0.0.3.4 V7 sensory defaults across maintained presets](releases/0.0.3.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.3.4](releases/0.0.3.4.md) |
 | [0.1.0.0 Native C++ core and Python queries](releases/0.1.0.0.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.0](releases/0.1.0.0.md) |
 | [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.1](releases/0.1.0.1.md) |
+| [0.1.0.10 Lean inference and shared habitat setup](releases/0.1.0.10.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.10.md) |
 | [0.1.0.11 Sharp, compact board playback](releases/0.1.0.11.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.11](releases/0.1.0.11.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
@@ -376,6 +382,7 @@ and **8 identical viewer branding copies**.
 | [0.1.0.6 Late consequence routing across learners](releases/0.1.0.6.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.6](releases/0.1.0.6.md) |
 | [0.1.0.7 Saved-brain playground and responsive inspection workspace](releases/0.1.0.7.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.7](releases/0.1.0.7.md) |
 | [0.1.0.8 Bounded native and replay data-flow reuse](releases/0.1.0.8.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.8.md) |
+| [0.1.0.9 Selective food webs and aquatic/flying habitats](releases/0.1.0.9.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.9](releases/0.1.0.9.md) |
 | [Release and commit rollout hub](releases/README.md) | [Home](index.md) → [release records](releases/README.md) |
 | [X.X.X.X Descriptive rollout title](releases/TEMPLATE.md) | [Home](index.md) → [Development](development.md) → [release template](releases/TEMPLATE.md) |
 
@@ -419,9 +426,11 @@ and **8 identical viewer branding copies**.
 | `assets/diagrams/distributional-action-values.svg` | [Home](index.md) → [All visuals](visuals.md) → [distributional-action-values.svg](assets/diagrams/distributional-action-values.svg) |
 | `assets/diagrams/early-stopping-patience.svg` | [Home](index.md) → [All visuals](visuals.md) → [early-stopping-patience.svg](assets/diagrams/early-stopping-patience.svg) |
 | `assets/diagrams/escape-and-consent.svg` | [Home](index.md) → [All visuals](visuals.md) → [escape-and-consent.svg](assets/diagrams/escape-and-consent.svg) |
+| `assets/diagrams/food-web-decisions.svg` | [Home](index.md) → [All visuals](visuals.md) → [food-web-decisions.svg](assets/diagrams/food-web-decisions.svg) |
 | `assets/diagrams/from-configuration-to-experiment.svg` | [Home](index.md) → [All visuals](visuals.md) → [from-configuration-to-experiment.svg](assets/diagrams/from-configuration-to-experiment.svg) |
 | `assets/diagrams/from-recorded-behavior-to-an-assessment.svg` | [Home](index.md) → [All visuals](visuals.md) → [from-recorded-behavior-to-an-assessment.svg](assets/diagrams/from-recorded-behavior-to-an-assessment.svg) |
 | `assets/diagrams/grpo-trial-isolation.svg` | [Home](index.md) → [All visuals](visuals.md) → [grpo-trial-isolation.svg](assets/diagrams/grpo-trial-isolation.svg) |
+| `assets/diagrams/habitat-lifecycle.svg` | [Home](index.md) → [All visuals](visuals.md) → [habitat-lifecycle.svg](assets/diagrams/habitat-lifecycle.svg) |
 | `assets/diagrams/inspector-current-and-sampled.svg` | [Home](index.md) → [All visuals](visuals.md) → [inspector-current-and-sampled.svg](assets/diagrams/inspector-current-and-sampled.svg) |
 | `assets/diagrams/mappo-information-boundaries.svg` | [Home](index.md) → [All visuals](visuals.md) → [mappo-information-boundaries.svg](assets/diagrams/mappo-information-boundaries.svg) |
 | `assets/diagrams/masked-decisions.svg` | [Home](index.md) → [All visuals](visuals.md) → [masked-decisions.svg](assets/diagrams/masked-decisions.svg) |
@@ -457,6 +466,7 @@ and **8 identical viewer branding copies**.
 | --- | --- |
 | `assets/geography/alpine_pass.svg` | [Home](index.md) → [All visuals](visuals.md) → [alpine_pass.svg](assets/geography/alpine_pass.svg) |
 | `assets/geography/canyon.svg` | [Home](index.md) → [All visuals](visuals.md) → [canyon.svg](assets/geography/canyon.svg) |
+| `assets/geography/coastal_watershed.svg` | [Home](index.md) → [All visuals](visuals.md) → [coastal_watershed.svg](assets/geography/coastal_watershed.svg) |
 | `assets/geography/grasslands.svg` | [Home](index.md) → [All visuals](visuals.md) → [grasslands.svg](assets/geography/grasslands.svg) |
 | `assets/geography/lake_islands.svg` | [Home](index.md) → [All visuals](visuals.md) → [lake_islands.svg](assets/geography/lake_islands.svg) |
 | `assets/geography/land_bridge.svg` | [Home](index.md) → [All visuals](visuals.md) → [land_bridge.svg](assets/geography/land_bridge.svg) |

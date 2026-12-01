@@ -72,13 +72,13 @@ matched seeds and the original JSON when comparing alternatives.
 | Term | Definition |
 | --- | --- |
 | Species | Exact configured identity, such as `deer`; used for mating, champion pools and per-species metrics |
-| Diet | Existing ecological role: `resource` eats shared food, `prey` hunts resource-eaters; not a species name |
+| Diet | `resource`, `prey` or explicit `omnivore`; feeding overrides define directed food edges, independent of species names |
 | Brain template | Named architecture/optimizer configuration; many independent animal brains can use it |
 | Policy/model/brain | An animal's controller parameters and private learning state; archive weights contain less state than a checkpoint |
 | Algorithm | Learning/update rule (`q_network`, `ppo`, `a2c`, `reinforce`, `grpo`, `recurrent_ppo`, `qrdqn`, `maskable_ppo`, `mappo`) |
 | Network depth | Number of hidden processing stages; architecture is separate from algorithm |
 | Observation version | Feature-layout contract; changing it can invalidate saved weights |
-| Observation top-k | Maximum visible slots per food/prey/predator category; empty slots are zero-filled |
+| Observation top-k | Maximum visible slots per category: diet-based in V1–V7, relationship-based in V8; empty slots are zero-filled |
 | Sight radius | Physical visibility distance, affected by optional water and sunlight; independent of top-k |
 | Viewer rank threshold k | Whole-network display cutoff by hidden-stage count; unrelated to observation top-k |
 | World step | One discrete simultaneous-action update; unrelated to replay frames per second |
@@ -103,9 +103,9 @@ for ordering and normalization.
 | `strafe_left`, `strafe_right` | Attempt a lateral cell without turning |
 | `turn_left`, `turn_right` | Change heading by 90 degrees; do not move |
 | `rest` | Remain in place; ordinary living cost still applies; may retain configured mating intent |
-| `eat` | Resource-eater attempts to consume food at its cell/front under existing feeding rules |
-| `attack` | Predator attempts to damage a resource-eating target in front |
-| `swim` | Attempt active forward water movement/entry when terrain and physical eligibility permit; normal walking cannot enter water |
+| `eat` | Attempt to consume a permitted resource patch at the current/front cell; habitat access also applies |
+| `attack` | Attempt to damage an edible target in front, using configured food edges or captured legacy diet rules |
+| `swim` | Land-body active forward water movement/entry; aquatic/flying bodies use ordinary movement instead |
 | `challenge` | Default learned same-species contest for food, blocked space or aggression; see [competition](competition.md) |
 | `reproduce` | Express consent; birth still requires an eligible nearby same-species opposite-sex partner, consent, route and space |
 
@@ -137,7 +137,10 @@ training via `.venv/bin/python -m wtf.cli --help`; viewing uses
 ## Developer extension boundaries
 
 Existing species, algorithms, architecture sizes and supported map symbols are
-configuration choices. A new ecological diet/food-web rule, action, observation
+configuration choices. Selective food webs, omnivory, land/aquatic/flying habitats
+and V8 relationship observations are supported JSON choices; see
+[complete food-web definitions](food-web.md) and [Tutorial 7](tutorials/07-food-web-and-habitats.md).
+A new mechanism beyond those supported food/habitat rules, action, observation
 layout, algorithm or file encoding is a source-code extension. Follow this chain:
 
 1. Define the public configuration and validation in `wtf/config.py` and

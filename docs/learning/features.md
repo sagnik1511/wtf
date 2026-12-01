@@ -11,7 +11,7 @@ Enabling one does not automatically enable the others.
 
 | Question | Detailed guide |
 | --- | --- |
-| What is actually packed into each animal's input? | [V7 vector layout and worked offsets](v7-observations.md) |
+| What is actually packed into each animal's input? | [V7 vector layout and worked offsets](v7-observations.md), or opt-in [V8 food-web inputs](../food-web.md#observation-version-8) |
 | What can it remember or smell, and what remains hidden? | [Personal movement memory and scent](memory-and-scent.md) |
 | Who collects consequences, when are they published, and how are they learned? | [Evidence, publication and private learning](consequence-pipeline.md) |
 | How do I configure and inspect a complete run? | [Tutorial: senses and consequence learning](../tutorials/06-sensing-and-learning.md) |
@@ -46,7 +46,7 @@ The policy that subsequently uses it has the current weights.
 
 | Feature | Configuration | Ownership and effect |
 | --- | --- | --- |
-| Compact representation | `brains.<name>.observation_version: 7` | Ordered numerical input contract; no automatic action policy |
+| Compact representation | `observation_version: 7` or explicit `8` | V7 diet groups or V8 configured food/threat groups plus habitat; neither installs a policy |
 | Personal visual memory (opt-in) | `movement_history_steps: 3` (`0` disables) | Per observer, only personally seen targets; seven values per track in V7 |
 | Blended scent | `scent_trails` plus `scent_observation` | World deposits; one anonymous four-value directional summary per animal |
 | Local witnessed outcomes | `social_observation` | Short private history of visible same-species outcomes, grouped by action type |
@@ -56,12 +56,14 @@ The policy that subsequently uses it has the current weights.
 | Auxiliary prediction | `auxiliary_consequence` | Private PPO/masked-PPO outcome head; additional trunk training |
 | Late adjustment | `late_consequence` | Private V7 residual over action logits/Q scores; fresh default for every learner |
 
-The maintained run presets select V7 and blended scent with movement history
+Most maintained run presets select V7 and blended scent with movement history
 disabled (`movement_history_steps: 0`), and now explicitly enable general species/action consequences unless an
 existing opt-out or context/both choice is present. Durable totals are the fresh
 default; explicit publication/persistence choices remain unchanged. Local
-witnesses and auxiliary prediction retain their separate opt-ins. Fresh V7
-consumers use late routing; explicit input mode remains available.
+witnesses and auxiliary prediction retain their separate opt-ins. Fresh V7/V8
+consumers use late routing; explicit input mode remains available. The
+[coastal watershed](../food-web.md) explicitly selects V8; it does not change
+the other presets' V7 defaults.
 This requested modeling choice does not establish improved fitness. The minimal baseline, archived-brain example and explicit V5/V6 base versions
 remain available; fresh general inputs still change their complete contracts. See [preset migration](../configuration.md#v7-sensory-preset-defaults).
 
@@ -84,9 +86,9 @@ specific. Blended scent deliberately hides both species and sex identities.
 
 ## Learner support and limits
 
-All fourteen learners support V7 observations and the existing consequence
+All fourteen learners support V7 and V8 observations and the existing consequence
 **input** mode and the default **late** route. Only ordinary PPO and masked PPO
-currently support the separate auxiliary head. Late routing requires V7; the
+currently support the separate auxiliary head. Late routing requires V7 or V8; the
 auxiliary head also supports earlier compatible observation layouts. See the
 [per-algorithm support matrix](../observations.md#algorithm-support-for-v7-and-consequence-handling).
 

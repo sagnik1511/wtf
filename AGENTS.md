@@ -9,7 +9,7 @@ rather than loading every document or result into context.
 - The Python namespace is `wtf`. Keep implementations in the responsibility-based subpackages documented in [package layout](docs/package-layout.md). Preserve the lazy root API and use current imports in public commands, tutorials and extension examples.
 
 - Python provides the reference engine and public API; optional C++ owns built-in
-  CPU experiment execution: native genesis/chaining, all 14 learners, V1–V7
+  CPU experiment execution: native genesis/chaining, all 14 learners, V1–V8
   sensing, physical/social rules and diagnostics. Plain JavaScript owns saved-run playback. Keep training
   independent of the read-only viewer/server. See [native execution](docs/native-engine.md).
   Native CLI execution and artifact IO stay C++; Python validates controls and
@@ -131,6 +131,18 @@ rather than loading every document or result into context.
   without personal usernames or machine-specific home paths.
 
 ## Customization and extension contracts
+
+Food-web/habitat changes must preserve directed edible and explicit-threat
+configuration, per-food energy/gain-feedback values and learned action selection.
+Use [food-web definitions](docs/food-web.md). V8 is opt-in: actor-relative resource,
+edible-animal and threat groups plus four habitat cues before social/evidence;
+V1–V7 captured behavior stays exact. Land/aquatic/flying rules share one occupancy
+grid and walls, with habitat-aware capacity, founder/pair placement, mating routes,
+birth cells and masks in Python/C++. Private progressive stranding counters
+checkpoint once; species-static rules stay metadata. Mixed habitats need explicit
+obstacles and do not combine with enclosure placement. Native capability 12 is
+required. Never turn threat lists or food preferences into forced actions.
+
 
 Use the [customization handbook](docs/customization.md),
 [complete schema field definitions](docs/configuration-reference.md),

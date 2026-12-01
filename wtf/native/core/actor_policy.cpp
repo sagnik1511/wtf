@@ -503,7 +503,7 @@ struct ActorPolicy::Impl {
         return late ? late->physical(obs) : obs;
     }
     Prediction predict(const Vector &obs, const Vector *memory = nullptr,
-                       bool value_only = false, bool tape = false);
+                       bool value_only = false, bool tape = true);
     Vector recurrent_backward(const RecurrentTape &tape,
                               const Vector &output_gradient,
                               const Vector &future, Gradient &gradient);
@@ -731,7 +731,6 @@ struct ActorPolicy::Impl {
 ActorPolicy::Impl::Prediction
 ActorPolicy::Impl::predict(const Vector &observation, const Vector *memory,
                            bool value_only, bool tape) {
-    (void)tape;
     const Vector sliced = late ? late->physical(observation) : Vector{};
     const Vector &obs = late ? sliced : observation;
     Prediction out;
@@ -740,8 +739,15 @@ ActorPolicy::Impl::predict(const Vector &observation, const Vector *memory,
         return out;
     }
     if (!recurrent) {
-        out.dense = network.forward(obs);
-        out.output = out.dense.back();
+        if (tape) {
+            out.dense = network.forward(obs);
+            out.output = out.dense.back();
+        } else {
+            out.output = network.predict(obs);
+            // Late diagnostics need only unadjusted scores, not hidden layers.
+            if (late)
+                out.dense.push_back(out.output);
+        }
         if (bundle)
             out.output.push_back(critic.value(obs));
         else if (value_only)
@@ -754,8 +760,10 @@ ActorPolicy::Impl::predict(const Vector &observation, const Vector *memory,
     if (obs.size() != inputs || old.size() != (lstm ? 2 * h : h))
         throw std::runtime_error("Invalid recurrent input shape");
     auto &t = out.recurrent;
-    t.x = obs;
-    t.old = old;
+    if (tape) {
+        t.x = obs;
+        t.old = old;
+    }
     auto gate = [&](std::size_t group, const Vector &prior, bool sigmoid) {
         Vector r(h);
         for (std::size_t j = 0; j < h; ++j) {
@@ -798,10 +806,14 @@ ActorPolicy::Impl::predict(const Vector &observation, const Vector *memory,
     }
     if (value_only)
         out.output = {network.value(current)};
-    else {
+    else if (tape) {
         out.dense = network.forward(current);
         out.output = out.dense.back();
         t.head = out.dense;
+    } else {
+        out.output = network.predict(current);
+        if (late)
+            out.dense.push_back(out.output);
     }
     if (late && !value_only)
         out.output = late->adjusted(out.output, observation);
@@ -1214,7 +1226,8 @@ std::string ActorPolicy::choose(const Vector &observation, bool training,
     if (random_baseline && !b.recurrent)
         return b.actions[b.rng.below(b.actions.size())];
     Vector before = b.hidden;
-    auto prediction = b.predict(observation, b.recurrent ? &before : nullptr);
+    auto prediction =
+        b.predict(observation, b.recurrent ? &before : nullptr, false, false);
     if (b.recurrent)
         b.hidden = prediction.memory;
     Vector p, logs;
@@ -1264,7 +1277,7 @@ void ActorPolicy::learn(const Vector &observation, const std::string &action,
     if (matches)
         s = b.pending;
     else {
-        auto prediction = b.predict(observation);
+        auto prediction = b.predict(observation, nullptr, false, false);
         Vector p, logs;
         categorical_distribution(
             logits_of(prediction.output, b.value_head || b.bundle), p, logs);
@@ -1339,7 +1352,8 @@ Random &ActorPolicy::group_rng() {
 Value ActorPolicy::rng_state() const { return impl_->rng.checkpoint(); }
 std::vector<double> ActorPolicy::policy_logits(const Vector &observation) {
     auto &b = *impl_;
-    auto p = b.predict(observation, b.recurrent ? &b.hidden : nullptr);
+    auto p =
+        b.predict(observation, b.recurrent ? &b.hidden : nullptr, false, false);
     return logits_of(p.output, b.value_head || b.bundle);
 }
 Value ActorPolicy::trial_memory() const { return values(impl_->hidden); }
@@ -1350,7 +1364,8 @@ std::string ActorPolicy::trial_action(const Vector &observation,
     auto &b = *impl_;
     Vector prior =
         b.recurrent ? (memory.null() ? b.hidden : numbers(memory)) : Vector{};
-    auto prediction = b.predict(observation, b.recurrent ? &prior : nullptr);
+    auto prediction =
+        b.predict(observation, b.recurrent ? &prior : nullptr, false, false);
     if (b.recurrent)
         memory = values(prediction.memory);
     Vector p, logs;

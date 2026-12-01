@@ -76,7 +76,7 @@ class VisionDefaultTests(unittest.TestCase):
                                 "seaside_150_v6",
                                 "seaside_150_v7",
                             }
-                            else 210 if spec["diet"] == "prey" else 150
+                            else 210 if spec["diet"] in ("prey", "omnivore") else 150
                         )
                     )
                     self.assertEqual(

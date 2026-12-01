@@ -78,19 +78,23 @@ Saved diagnostic samples
 
 | Check | Recorded evidence | Interpretation boundary |
 | --- | --- | --- |
-| Configuration | Actual captured species, learner, V1–V7 layout, top-k, view angle and optional feature settings | Configured is different from observed or useful |
+| Configuration | Actual captured species, learner, V1–V8 layout, top-k, view angle and optional feature settings | Configured is different from observed or useful |
 | Aging | Damage by cause; senescent animal-time; aging loss compared with the configured private onset and increment after other harm | Requires seed and adjacent frames; no missing events are interpolated; verifies software physics, not biological realism |
 | Life cycle | Captured youth/persistence settings, mean youth drive, sex/generation animal-time, maximum body generation, founder/descendant death causes, nominal maturity and mating-health fractions | Newborns on the final frame count toward maximum generation but add no animal-time; survivors are censored |
 | Reproduction | Existing attempt/failure reasons, successful parent choices and birth rates | Central maturity age is not randomized readiness, cooldown, energy, proximity or mutual consent; intent windows prevent a simple attempts-to-birth conversion |
 | Sensory inputs | Expected versus recorded input width, finite values, sampled nonzero movement/scent/witness/general/context blocks and available confidence | Nonzero input activity is not causal reliance; absent diagnostics remain unavailable; V6 memberships are not decoded as raw numerical confidences |
-| Conditional predictions | Mean complete saved action-probability vectors for low energy, visible predators, mating/attack opportunities and senescence | Sampled predictions on post-step states, not the probabilities used for the preceding action; opportunity/threat flags require a supported recorded layout |
+| Conditional predictions | Mean complete saved action-probability vectors for low energy, visible threats/hunters, mating/attack opportunities and senescence | Sampled predictions on post-step states, not the probabilities used for the preceding action; opportunity/threat flags require a supported recorded layout |
 | Policy masks | Probability mass on actions marked invalid in the saved mask; invalid/incomplete probability-vector counts | No mask is reconstructed from an omniscient world; ordinary PPO remains unmasked; Q-values are not treated as probabilities |
 | Auxiliary/late heads and XAI | Numeric latest-update metric samples, recorded logit adjustment activity and hidden-layer sample counts | Repeated unchanged update counters do not add training-metric samples; weights are never loaded; these measurements do not establish fitness improvement |
 | Environment | Day/night animal-time, choices and outcomes; actual movement-block reasons, swim/drift/terrain-energy and contest events | Sunlight bins describe saved-time exposure and changing populations; a missing legacy block reason stays unspecified |
 
-Low energy means at most 30% of the species energy capacity. Visible predators
-are labelled `visible_threat` for resource eaters and `visible_hunter` for
-hunters; another hunter is not automatically treated as a threat. Day/night uses
+Low energy means at most 30% of the species energy capacity. In V8, a positive
+recorded `Threat ... present` cue enters `visible_threat` for every diet,
+including hunters and omnivores, following the configured threat relationships.
+Legacy `Predator ... present` cues retain `visible_threat` for resource eaters and
+`visible_hunter` for hunters; their historical meaning is not relabeled. This
+uses sampled observation flags, not hidden nearby animals or inferred food edges.
+Day/night uses
 `night` for zero sunlight, `low_light` for positive sunlight below 0.5, and
 `bright` otherwise. Physical-cost/reward reconstruction uses effective circadian
 living/movement costs at the action's starting tick. This corrects analysis for

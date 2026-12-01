@@ -29,6 +29,12 @@ show several lighting conditions together.
 
 ## Animals, resources and event markers
 
+[Food-web and habitat definitions](food-web.md) explain the new selective
+omnivore, aquatic and flying roles. The controlled sheet includes each new shape
+and the stranding death badge. Configuration defines feeding/threat edges; a body
+shape is an identity/capability cue, not a forced behavioral policy.
+
+
 This is the board-piece legend: animal pointers, resources, obstacles, selection
 and lifecycle/competition events. [Open the full-size SVG](assets/viewer/board-objects.svg)
 for a closer look. The controlled specimens include active starvation damage,
@@ -40,6 +46,7 @@ competition death using the current viewer drawing functions.
 | Appearance | Meaning |
 | --- | --- |
 | Circle / triangle | Resource-eating animal / prey-eating animal, regardless of species name |
+| Land hexagon / aquatic diamond / flying winged chevron | Omnivore / aquatic body / flying body; habitat shape takes precedence over diet |
 | Mint / blue circles | First resource-eating species: female / male |
 | Coral / gold triangles | First prey-eating species: female / male |
 | Thin light body outline | Male; independent of the larger white selection ring |
@@ -55,6 +62,7 @@ competition death using the current viewer drawing functions.
 | Green / amber ring, cross and STARVED | Starvation death of a resource-eater / prey-eater |
 | Amber ring, cross and COMPETITION | Competition death, for either diet |
 | DROWNED / AGED / legacy DIED | Recorded drowning / aging / unknown or legacy natural-death cause |
+| STRANDED | Recorded progressive dry-ground death of an aquatic animal |
 
 The active starvation mark uses current positive `damage_taken` events with
 `cause: starvation`, never zero energy alone or a carried history. The selected
@@ -232,6 +240,13 @@ before fullscreen. A paused board redraws on resize or quality changes without
 moving the playhead. This selector does not change charts, heatmaps or saved data.
 
 ## Inspector and brain views
+
+For V8 recordings, top-k labels become **Edible animal** and **Threat**, and the
+physical input layout includes four habitat cues. The basic-attributes panel
+shows habitat, food targets and threats when configured. Saved-brain playground
+controls use the same V8 names. These are recorded inputs/configuration; the
+viewer does not discover food relationships or resume learning.
+
 
 ![Source-rendered sampled-observation radar, action score comparison and complete small-network structure, alongside a deeper-network summary](assets/viewer/brain-views.svg)
 

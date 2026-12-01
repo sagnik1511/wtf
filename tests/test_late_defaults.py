@@ -238,7 +238,7 @@ class LateDefaultTests(unittest.TestCase):
             for name, template in config["brains"].items():
                 with self.subTest(path=path, template=name):
                     enabled = template.get("consequence_observation", False)
-                    if template.get("observation_version", 1) == 7 and enabled:
+                    if template.get("observation_version", 1) in (7, 8) and enabled:
                         self.assertIn("late_consequence", template)
                     else:
                         self.assertNotIn("late_consequence", template)

@@ -322,5 +322,23 @@
     "asset": "saved-brain-input-playground.svg",
     "nodes": 15,
     "edges": 16
+  },
+  {
+    "title": "Configuration to learned decisions",
+    "document": "docs/food-web.md",
+    "anchor": "configuration-to-learned-decisions",
+    "source": "food-web-decisions.mmd",
+    "asset": "food-web-decisions.svg",
+    "nodes": 10,
+    "edges": 11
+  },
+  {
+    "title": "One grid, habitat-specific lifecycle",
+    "document": "docs/food-web.md",
+    "anchor": "land-aquatic-and-flying-movement",
+    "source": "habitat-lifecycle.mmd",
+    "asset": "habitat-lifecycle.svg",
+    "nodes": 9,
+    "edges": 9
   }
 ]

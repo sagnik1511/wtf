@@ -18,7 +18,7 @@ They contain no run IDs, measurements, recordings or saved model weights.
 | [Object shadows](object-shadows.svg) | Morning/midday/evening/night projections and fixed reduced-motion footprints |
 | [River and feeding phases](river-feeding.svg) | Saved-current ripples and bounded food-gain cues, derived from existing events |
 | [Resource/obstacle phases](environment-objects.svg) | Quantity-driven plants, fixed faceted rocks, replay-tick sway/shimmer and reduced-motion snapshots |
-| [Board objects](board-objects.svg) | Sex/species shapes and colors, resource quantities, obstacles, selection, heading, active starvation damage, cause-specific death badges and same-species competition |
+| [Board objects](board-objects.svg) | Sex/species shapes including land omnivores, aquatic diamonds and flying chevrons; resources, obstacles, heading, starvation, stranding, other death badges and competition |
 | [Terrain and sight](terrain-and-sight.svg) | Water depth/current, elevation, occlusion, directional water visibility and gates |
 | [Movement and scent](tracking.svg) | Actual sampled-history and blended anonymous scent heatmap components |
 | [Inspector and brains](brain-views.svg) | Actual radar/output/network SVG components with illustrative data; deep-view summary |

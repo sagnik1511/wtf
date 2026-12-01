@@ -48,7 +48,8 @@ class FeedbackContractTests(unittest.TestCase):
                         template_species = next(
                             s
                             for s in reference["species"].values()
-                            if s["diet"] == spec["diet"]
+                            if s["diet"]
+                            == ("prey" if spec["diet"] == "omnivore" else spec["diet"])
                         )
                         template = copy.deepcopy(
                             reference["brains"][template_species["brain"]]
@@ -65,6 +66,17 @@ class FeedbackContractTests(unittest.TestCase):
                         spec.pop("initial_brains", None)
                         renamed[name] = spec
                     c["species"] = renamed
+                    # Food relationships name exact species just like placement zones.
+                    for spec in renamed.values():
+                        if "feeding" in spec:
+                            rules = spec["feeding"]
+                            rules["prey"] = {
+                                names[name]: value
+                                for name, value in rules.get("prey", {}).items()
+                            }
+                            rules["threats"] = [
+                                names[name] for name in rules.get("threats", [])
+                            ]
                     if "placement" in c:
                         c["placement"]["species"] = {
                             names[s]: zone

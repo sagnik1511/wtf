@@ -9,6 +9,12 @@ cases so an accepted JSON string is never confused with implemented behavior.
 
 ## Create a map using existing geography
 
+Land, aquatic and flying movement plus selective feeding are existing
+[configuration mechanisms](food-web.md), not new plugin types. The coastal
+watershed provides a complete mixed-habitat example. Such setups currently need
+explicit obstacles and cannot combine with enclosure `placement`.
+
+
 Use `terrain.rows` to lay out symbols and `terrain.legend` to define each symbol.
 Existing tile properties are `blocked`, `elevation`, `water_depth` and `flow`.
 New symbol characters can combine those properties without Python changes.
@@ -110,7 +116,8 @@ to prototype a Python action, but selecting the correct fallback is required.
 ## Add a new environmental mechanism
 
 Editing symbols, flow values and heights uses current physics. Temperature,
-weather, cover, new resource types or selective food webs need additional logic:
+weather, cover or new resource types need additional logic beyond the supported
+[selective food and habitat configuration](food-web.md):
 
 1. Add strictly defined configuration/schema fields and defaults, then define
    initialization and update order. State whether the feature is opt-in.

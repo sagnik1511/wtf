@@ -82,7 +82,7 @@ export function socialLabels(template = {}) {
   return names;
 }
 export function socialView(features, template, offset) {
-  if (template?.observation_version === 7) {
+  if (template?.observation_version >= 7) {
     try {
       const l = compactLayout(template),
         d = decodeCompact(features, l, template);

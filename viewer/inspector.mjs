@@ -131,7 +131,7 @@ function radar(observation, baseFraction, fieldOfView = 360) {
       svg(
         'title',
         {},
-        `${target.category} slot ${target.slot}: relative (${target.dx.toFixed(3)}, ${target.dy.toFixed(3)}), distance ${target.distance.toFixed(3)}`,
+        `${observation.relationshipBased ? ({ prey: 'edible animal', predator: 'threat' }[target.category] ?? target.category) : target.category} slot ${target.slot}: relative (${target.dx.toFixed(3)}, ${target.dy.toFixed(3)}), distance ${target.distance.toFixed(3)}`,
       ),
     );
     chart.append(mark);
@@ -705,8 +705,8 @@ export function localObservationPreview(
   const legend = el('div', undefined, 'local-target-legend');
   for (const [category, name] of [
     ['food', '■ Food'],
-    ['prey', '● Prey'],
-    ['predator', '▲ Predator'],
+    ['prey', observation.relationshipBased ? '● Edible animals' : '● Prey'],
+    ['predator', observation.relationshipBased ? '▲ Threats' : '▲ Predator'],
     ['mate', '○ Mate'],
   ]) {
     const item = el('span', name);
@@ -830,8 +830,8 @@ export function inspectorGraphs({
     const legend = el('div', undefined, 'observation-legend');
     for (const [category, title] of [
       ['food', '■ Food'],
-      ['prey', '● Prey'],
-      ['predator', '▲ Predators'],
+      ['prey', observation.relationshipBased ? '● Edible animals' : '● Prey'],
+      ['predator', observation.relationshipBased ? '▲ Threats' : '▲ Predators'],
       ...(observation.mating ? [['mate', '○ Mate']] : []),
     ]) {
       const count = observation.targets.filter(

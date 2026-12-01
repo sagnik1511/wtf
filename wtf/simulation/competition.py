@@ -1,5 +1,8 @@
 """Same-species contests and fresh defaults; no learner or viewer dependencies."""
 
+from wtf.simulation.feeding import eats_resources, resource_allowed, resource_conversion
+from wtf.simulation.habitats import suitable as habitat_suitable
+
 COMPETITION_DEFAULTS = {
     "enabled": True,
     "damage": 5.0,
@@ -40,7 +43,7 @@ def competition_defaults(config):
         )
         if (
             isinstance(brain, dict)
-            and brain.get("observation_version", 1) == 7
+            and brain.get("observation_version", 1) in (7, 8)
             and brain.get("observation_actions") == actions
         ):
             brain["observation_actions"] = list(spec["allowed_actions"])
@@ -50,17 +53,19 @@ def food_patch(world, animal):
     """Resolve the local food patch used by contest eligibility."""
     body = world.body(animal)
     if (
-        world.diet(animal) != "resource"
+        not eats_resources(world.config, animal.species)
         or animal.energy >= body["max_energy"]
         or body["bite_size"] <= 0
-        or body["energy_per_food_unit"] <= 0
+        or resource_conversion(world, animal) <= 0
     ):
         return None
     return next(
         (
             p
             for p in (animal.position, world.front(animal))
-            if p in world.resources and world.resources[p].quantity > 0
+            if resource_allowed(world, animal, p)
+            and p in world.resources
+            and world.resources[p].quantity > 0
         ),
         None,
     )
@@ -82,7 +87,10 @@ def opportunity(world, animal, positions):
         not rules.get("enabled", False)
         or animal.health <= 0
         or animal.energy <= rules.get("energy_cost", 1.0)
-        or (world.geography and world.geography.depth(animal.position))
+        or not habitat_suitable(
+            world.config["species"][animal.species],
+            world.geography.depth(animal.position) if world.geography else 0,
+        )
     ):
         return None, None
 
@@ -92,7 +100,10 @@ def opportunity(world, animal, positions):
             and target.id != animal.id
             and target.species == animal.species
             and target.health > 0
-            and not (world.geography and world.geography.depth(target.position))
+            and habitat_suitable(
+                world.config["species"][target.species],
+                world.geography.depth(target.position) if world.geography else 0,
+            )
         )
 
     target = positions.get(world.front(animal))

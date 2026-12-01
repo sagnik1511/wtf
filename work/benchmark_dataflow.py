@@ -17,7 +17,35 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ("ppo", "maskable_ppo", "q_network", "dqn", "a2c", "grpo", "capture", "server")
+CASES = (
+    "ppo",
+    "maskable_ppo",
+    "q_network",
+    "dqn",
+    "a2c",
+    "grpo",
+    "coastal",
+    "genesis",
+    "python_genesis",
+    "capture",
+    "server",
+)
+
+
+def backends():
+    """Record selected extensions so fallback mismatches cannot masquerade as gains."""
+    # Worker-only imports must resolve from the chosen frozen/current source.
+    # pylint: disable=import-outside-toplevel
+    from wtf.native.kernels import status
+
+    kernels = status()
+    engine = sys.modules.get("wtf.native._engine")
+    return {
+        "cpu_kernels": kernels["backend"],
+        "native_api_version": kernels["native_api_version"],
+        "requested": kernels["requested"],
+        "engine_lifecycle": getattr(engine, "lifecycle_version", None),
+    }
 
 
 def configuration(args):
@@ -26,7 +54,12 @@ def configuration(args):
     # pylint: disable=import-outside-toplevel
     from wtf.config import load
 
-    config = load(args.source / "environments/ppo.json")
+    preset = (
+        "coastal_watershed"
+        if args.case in ("coastal", "genesis", "python_genesis")
+        else "ppo"
+    )
+    config = load(args.source / "environments" / (preset + ".json"))
     config["seed"] = args.seed
     config["world"]["max_steps"] = args.steps
     config["experiment"].update(runs=1, world_seed_policy="fixed")
@@ -50,7 +83,45 @@ def configuration(args):
                 spec["initial_population"] = 8 if spec["diet"] == "resource" else 4
                 if template["type"] == "grpo":
                     template["train_every_steps"] = 8
+    if args.case in ("genesis", "python_genesis"):
+        # Founder layout only: bypass pair matching and all learner creation.
+        # Both sides get identical controls; this is not a preset promotion.
+        for spec, count in zip(config["species"].values(), (400, 100, 200, 100)):
+            spec["initial_population"] = count
+            spec["spawn"]["mode"] = "random"
+            spec["reproduction"]["max_population"] = 2 * count
     return config
+
+
+def genesis_worker(args):
+    """Time 800 habitat-aware founders, excluding learners and hash verification."""
+    # Isolate selected sources before importing either implementation.
+    # pylint: disable=import-outside-toplevel,c-extension-no-member
+    from work.benchmark_native_engine import digest, peak_rss_bytes
+    from wtf.native import _engine
+    from wtf.simulation.world import World
+
+    config = configuration(args)
+    start = time.perf_counter()
+    world = (
+        World(config, args.seed)
+        if args.case == "python_genesis"
+        else _engine.world_create(config, args.seed)
+    )
+    seconds = time.perf_counter() - start
+    rss = peak_rss_bytes()
+    state = world.checkpoint() if args.case == "python_genesis" else world
+    return {
+        "case": args.case,
+        "backends": backends(),
+        "algorithms": {},
+        "seconds": seconds,
+        "rss_bytes": rss,
+        "state_sha256": digest(state),
+        "frames": 0,
+        "tick": 0,
+        "updates": 0,
+    }
 
 
 def native_worker(args):
@@ -91,6 +162,7 @@ def native_worker(args):
                 frames += 1
         return {
             "case": args.case,
+            "backends": backends(),
             "algorithms": algorithms,
             "seconds": seconds,
             "rss_bytes": rss,
@@ -152,6 +224,7 @@ def server_worker(args):
         profiler.dump_stats(args.profile)
     return {
         "case": args.case,
+        "backends": backends(),
         "algorithms": algorithms,
         "seconds": seconds,
         "rss_bytes": rss,
@@ -214,6 +287,7 @@ def benchmark(args):
                 )
             for key in (
                 "algorithms",
+                "backends",
                 "state_sha256",
                 "replay_sha256",
                 "tick",
@@ -271,7 +345,13 @@ def main():
         sys.path.insert(0, str(args.source))
         print(
             json.dumps(
-                server_worker(args) if args.case == "server" else native_worker(args)
+                server_worker(args)
+                if args.case == "server"
+                else (
+                    genesis_worker(args)
+                    if args.case in ("genesis", "python_genesis")
+                    else native_worker(args)
+                )
             )
         )
     else:

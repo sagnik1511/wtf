@@ -94,7 +94,7 @@ std::vector<std::pair<Pos, Pos>> pair_cells(World &world,
         for (int x = 0; x < world.width(); ++x) {
             Pos p{x, y};
             if (!occupied.count(p) && !world.blocked(x, y) &&
-                !world.depth(x, y) &&
+                habitat_suitable(spec, world.depth(x, y)) &&
                 (placement.null() ||
                  zone(p, placement.at("enclosure_bounds")) ==
                      placement.at("species").text(name)))
@@ -121,7 +121,7 @@ std::vector<std::pair<Pos, Pos>> pair_cells(World &world,
                 Pos target{current.first + d[0], current.second + d[1]};
                 if (!cells.count(target) || previous.count(target))
                     continue;
-                if (world.has_terrain() &&
+                if (world.has_terrain() && habitat_mode(spec) == "land" &&
                     std::abs(world.elevation(current.first, current.second) -
                              world.elevation(target.first, target.second)) >
                         climb)
@@ -210,10 +210,12 @@ void adjacent_pairs(World &world) {
                         placement.at("species").text(name))
                     continue;
                 if (world.has_terrain() &&
-                    (world.depth(target.first, target.second) ||
-                     std::abs(world.elevation(target.first, target.second) -
-                              world.elevation(female.integer("x"),
-                                              female.integer("y"))) > climb))
+                    (!habitat_suitable(
+                         spec, world.depth(target.first, target.second)) ||
+                     (habitat_mode(spec) == "land" &&
+                      std::abs(world.elevation(target.first, target.second) -
+                               world.elevation(female.integer("x"),
+                                               female.integer("y"))) > climb)))
                     continue;
                 candidates.push_back(target);
             }
@@ -320,8 +322,21 @@ Value make_world(const Value &config, std::uint64_t seed) {
             resource_cells.insert(resource_cells.end(), chosen.begin(),
                                   chosen.end());
         }
-    } else
-        resource_cells = sample(layout, free, resources.integer("patch_count"));
+    } else {
+        int wet = resources.integer("aquatic_patch_count");
+        resource_cells =
+            sample(layout, free, resources.integer("patch_count") - wet);
+        if (wet) {
+            std::vector<Pos> water;
+            for (auto p : cells)
+                if (!obstacles.count(p) && terrain &&
+                    terrain->depth[p.second * width + p.first])
+                    water.push_back(p);
+            auto chosen = sample(layout, water, wet);
+            resource_cells.insert(resource_cells.end(), chosen.begin(),
+                                  chosen.end());
+        }
+    }
     Value patches = Value::array();
     for (auto p : resource_cells)
         patches.push(
@@ -336,6 +351,29 @@ Value make_world(const Value &config, std::uint64_t seed) {
             if (side == "inside" || side == "outside")
                 spawn_pools[side].push_back(p);
         }
+    bool mixed_habitats = false;
+    std::map<std::string, int> remaining{{"land", 0}, {"aquatic", 0}};
+    for (const auto &[name, spec] : config.at("species").fields()) {
+        auto mode = habitat_mode(spec);
+        mixed_habitats |= mode != "land";
+        if (remaining.count(mode))
+            remaining[mode] += spec.integer("initial_population");
+    }
+    if (mixed_habitats) {
+        free.clear();
+        for (auto p : cells)
+            if (!obstacles.count(p))
+                free.push_back(p);
+        layout.shuffle(free);
+    }
+    auto depth = [&](Pos q) {
+        return terrain ? terrain->depth[q.second * width + q.first] : 0.0;
+    };
+    // Cell removal is the only pool mutation. Preserve the exact chosen order
+    // while updating this local scalar instead of rescanning the whole grid.
+    int dry = mixed_habitats ? std::count_if(free.begin(), free.end(),
+                                             [&](Pos q) { return !depth(q); })
+                             : 0;
     Value animals = Value::array(), populations = Value::object();
     std::size_t species_index = 0;
     for (const auto &[name, spec] : config.at("species").fields()) {
@@ -353,8 +391,34 @@ Value make_world(const Value &config, std::uint64_t seed) {
                              : spawn_pools[placement.at("species").text(name)];
             if (pool.empty())
                 throw std::runtime_error("Insufficient native founder cells");
-            auto p = pool.back();
-            pool.pop_back();
+            Pos p;
+            if (mixed_habitats) {
+                auto mode = habitat_mode(spec);
+                if (remaining.count(mode))
+                    --remaining[mode];
+                auto chosen = free.end();
+                for (auto it = free.end(); it != free.begin();) {
+                    --it;
+                    bool wet = depth(*it) != 0;
+                    if (habitat_suitable(spec, depth(*it)) &&
+                        (mode != "flying" ||
+                         (dry - int(!wet) >= remaining["land"] &&
+                          int(free.size()) - dry - int(wet) >=
+                              remaining["aquatic"]))) {
+                        chosen = it;
+                        break;
+                    }
+                }
+                if (chosen == free.end())
+                    throw std::runtime_error(
+                        "Insufficient native habitat-suitable founder cells");
+                p = *chosen;
+                free.erase(chosen);
+                dry -= int(!depth(p));
+            } else {
+                p = pool.back();
+                pool.pop_back();
+            }
             int id = static_cast<int>(animals.items().size()),
                 heading = static_cast<int>(layout.below(4));
             animals.push(founder(id, name, p, heading, spec.at("body"), sex));

@@ -1,4 +1,5 @@
 #include "context.hpp"
+#include "feeding.hpp"
 namespace wtfcore {
 namespace {
 constexpr int DX[] = {0, 1, 0, -1};
@@ -50,8 +51,7 @@ bool DecisionContext::eligible(const Value &a) const {
            a.num("health") > rules->num("health_threshold") &&
            a.num("energy") >= rules->num("min_energy") &&
            a.num("energy") > rules->num("energy_cost") &&
-           (!world_.has_terrain() ||
-            world_.depth(a.integer("x"), a.integer("y")) == 0);
+           world_.habitat_suitable(a, a.integer("x"), a.integer("y"));
 }
 bool DecisionContext::birth_space(const Value &first,
                                   const Value &second) const {
@@ -120,15 +120,18 @@ DecisionContext::action_mask(const Value &a,
             auto at = food_.find(position(a)), ahead = food_.find(front);
             valid = a.num("energy") < body.num("max_energy") &&
                     body.num("bite_size") > 0 &&
-                    body.num("energy_per_food_unit") > 0 &&
-                    ((at != food_.end() && at->second > 0) ||
-                     (ahead != food_.end() && ahead->second > 0));
+                    resource_conversion(world_, a).number() > 0 &&
+                    ((at != food_.end() && at->second > 0 &&
+                      resource_allowed(world_, a, a.integer("x"),
+                                       a.integer("y"))) ||
+                     (ahead != food_.end() && ahead->second > 0 &&
+                      resource_allowed(world_, a, front.first, front.second)));
         } else if (action == "attack") {
             auto found = positions_.find(front);
             valid = found != positions_.end() &&
-                    world_.species(world_.animal(found->second)).text("diet") ==
-                        "resource" &&
-                    world_.species(a).text("diet") == "prey" &&
+                    can_hunt(world_.species(a),
+                             world_.animal(found->second).text("species"),
+                             world_.species(world_.animal(found->second))) &&
                     body.num("attack_damage") > 0;
         }
         result.push_back(valid);

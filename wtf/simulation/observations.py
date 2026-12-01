@@ -2,6 +2,7 @@
 
 from wtf.simulation.actions import DIRECTIONS
 from wtf.simulation.tracking import SECTORS, scent_channels
+from wtf.simulation.feeding import can_hunt, resource_allowed, resource_conversion
 
 OPPORTUNITY_NAMES = ("Attack possible now", "Eat possible now", "Swim possible now")
 BASE_WIDTHS = {1: 20, 2: 32, 3: 42, 4: 45, 5: 48}
@@ -25,18 +26,19 @@ def opportunities(world, animal, occupied, body):
     target = occupied.get(front)
     attack = (
         "attack" in actions
-        and world.diet(animal) == "prey"
         and target is not None
-        and world.diet(target) == "resource"
+        and can_hunt(world.config, animal.species, target.species)
         and body["attack_damage"] > 0
     )
     eat = (
         "eat" in actions
         and animal.energy < body["max_energy"]
         and body["bite_size"] > 0
-        and body["energy_per_food_unit"] > 0
+        and resource_conversion(world, animal) > 0
         and any(
-            position in world.resources and world.resources[position].quantity > 0
+            resource_allowed(world, animal, position)
+            and position in world.resources
+            and world.resources[position].quantity > 0
             for position in (animal.position, front)
         )
     )
@@ -74,7 +76,7 @@ def encode_v5(features, template, heading, available):
             offset += 7 + 3 * steps
     order = SCENT_ORDERS[heading]
     for _ in (
-        () if template.get("observation_version") == 7 else scent_channels(template)
+        () if template.get("observation_version", 1) >= 7 else scent_channels(template)
     ):
         values = features[offset : offset + 9]
         features[offset : offset + 9] = [values[index] for index in order]

@@ -129,3 +129,34 @@ test('Identity summary is above inspector controls and hidden when no animal is 
   vm.runInContext('drawInspector()', context);
   assert.equal($('agent-attributes').hidden, true);
 });
+
+test('Inspector food and habitat summaries resolve omitted configuration defaults', async () => {
+  const { context, $, animal } = await fixture();
+  const spec = {
+    diet: 'omnivore',
+    habitat: {},
+    feeding: { prey: { fish: {} } },
+  };
+  context.state.species = { [animal.species]: spec };
+  for (const diet of ['resource', 'omnivore', 'prey']) {
+    spec.diet = diet;
+    vm.runInContext('drawInspector()', context);
+    const summary = fields($('agent-attributes'));
+    assert.equal(summary.Habitat, 'land');
+    assert.equal(
+      summary['Food targets'],
+      diet === 'prey' ? 'fish' : 'resources, fish',
+    );
+  }
+  spec.feeding.resources = false;
+  spec.diet = 'omnivore';
+  vm.runInContext('drawInspector()', context);
+  assert.equal(fields($('agent-attributes'))['Food targets'], 'fish');
+  spec.feeding.resources = true;
+  spec.diet = 'prey';
+  vm.runInContext('drawInspector()', context);
+  assert.equal(
+    fields($('agent-attributes'))['Food targets'],
+    'resources, fish',
+  );
+});

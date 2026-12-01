@@ -9,6 +9,7 @@ then choose a learner and decide how descendants and champions inherit knowledge
 | --- | --- |
 | [Follow the complete sensing-to-learning path](features.md) | Feature choices, ownership, decision flow and saved-state boundaries. |
 | [Read the V7 vector](v7-observations.md) | Exact blocks, example offsets, action contracts and version differences. |
+| [Use V8 relationship inputs](../food-web.md#observation-version-8) | Actor-specific edible/threat groups and four physical habitat cues. |
 | [Understand personal memory and scent](memory-and-scent.md) | Worked sightings, mixture/fading arithmetic and reachable-patch selection. |
 | [Trace consequence learning](consequence-pipeline.md) | Outcome windows, publication, private auxiliary/late learning and inspection. |
 | [Configure a complete sensory experiment](../tutorials/06-sensing-and-learning.md) | Executable profiles, multi-episode commands and troubleshooting. |

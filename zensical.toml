@@ -90,6 +90,7 @@ Home = "index.md"
     { "Tutorial 4: Training and inference" = "tutorials/04-training-and-inference.md" },
     { "Tutorial 5: Compare saved policies" = "tutorials/05-compare-saved-policies.md" },
     { "Tutorial 6: Senses and learning" = "tutorials/06-sensing-and-learning.md" },
+    { "Tutorial 7: Food webs and habitats" = "tutorials/07-food-web-and-habitats.md" },
     { "Python example" = "examples.md" },
 ]
 
@@ -99,6 +100,7 @@ Home = "index.md"
     { "Customization handbook" = "customization.md" },
     { "Environment configuration" = "configuration.md" },
     { Species = "species.md" },
+    { "Selective food webs and habitats" = "food-web.md" },
     { "Life cycle and reproduction" = "lifecycle.md" },
     { "Same-species competition" = "competition.md" },
     { "Geography and maps" = "geography.md" },

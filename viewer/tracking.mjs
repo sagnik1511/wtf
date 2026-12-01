@@ -129,7 +129,7 @@ export function trackingLabels(template) {
 }
 
 export function trackingView(features, template, offset) {
-  if (template?.observation_version === 7) {
+  if (template?.observation_version >= 7) {
     try {
       const d = decodeCompact(features, compactLayout(template), template);
       const view = trackingView(
@@ -204,7 +204,7 @@ export function trackingSample(
   template,
   radius,
 ) {
-  if (template?.observation_version === 7) {
+  if (template?.observation_version >= 7) {
     try {
       const d = decodeCompact(
         diagnostic.features,

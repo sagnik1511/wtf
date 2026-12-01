@@ -66,9 +66,14 @@ restore/import retain old off/context/nonpersistent omissions. New inputs and
 scope enter model signatures: use fresh or matching brains, with no silent
 weight padding or cross-scope substitution. Stored recordings and checkpoint
 formats remain readable; this adopts existing consequence-state formats rather
-than creating a new codec. Current native execution needs capability 11.
+than creating a new codec. Current native execution needs capability 12.
 
 ## Fresh V7 late routing
+
+The same compact late route is supported for opt-in V8. V8 additionally changes
+visible category semantics and adds four physical habitat cues; matching V7
+weights must not be relabeled or padded. See [food-web artifact compatibility](food-web.md#playback-and-saved-model-compatibility).
+
 
 Fresh consuming V7 brains default to a private `late_consequence` adapter for all
 fourteen learners. The recorded observation still contains evidence, while the
@@ -83,7 +88,7 @@ as early-input networks. For an old-brain warm start in a fresh V7 setup, set
 `consequence_integration: input`, remove `late_consequence`, and match the entire
 saved signature. Switching routing does not migrate weights. Existing PPO/masked
 adapter archives keep their parameter format; new value/GRPO recovery heads add
-`target_late`/`reference_late` where required. Native lifecycle capability 11 is
+`target_late`/`reference_late` where required. Native lifecycle capability 12 is
 required. CUDA late-head acceleration is not implemented: mixed eligible workloads
 keep late jobs on CPU, while an all-late population rejects explicit CUDA selection.
 No path silently omits the adjustment.
@@ -109,7 +114,8 @@ checkpoints and their playback remain unchanged. See [the migration guide](confi
 Readers preserve earlier numeric/soft layouts and their exact saved signatures.
 Those layouts, older inspector sheets and settings are documented in
 [historical reference](archive/index.md), not presented as current defaults.
-Current source models use the [V7 contract](learning/v7-observations.md).
+Most presets use the [V7 contract](learning/v7-observations.md); the four-species
+coastal preset explicitly uses [V8 relationship inputs](food-web.md#observation-version-8).
 
 ## Optional forward vision
 
@@ -128,7 +134,7 @@ weights may be reused, but performance under 360° does not establish performanc
 under 150°, 180° or 210°. Consequence knowledge uses an exact physical/body contract and
 rejects a mismatching visual-field setting. The 210° field includes 15° behind
 each side; older native extensions must be rebuilt because current wrappers
-require lifecycle capability 11. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
+require lifecycle capability 12. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
 
 ## Mutual mating visibility
 
@@ -142,7 +148,7 @@ Explicit false and captured legacy absence retain prior LOS birth/mask rules
 and one-way visual mate cues. Fresh config loading resolves the new default;
 exact checkpoint restore/native import preserve captured rules. Observation
 widths, policy signatures and artifact formats are unchanged. Current native
-wrappers require lifecycle capability 11; rebuild stale extensions rather than
+wrappers require lifecycle capability 12; rebuild stale extensions rather than
 executing the old mating rules. See [the full rule](lifecycle.md#mutual-visual-access).
 
 ## Optional consent-priority and aligned progress
@@ -159,7 +165,7 @@ private checkpoint-only ledger still holds target ID, best cost and spent credit
 no per-frame ledger or new artifact format is introduced. There is no per-cycle
 renewal or invented consent. Aligned credit is skipped for any step with forced
 actor displacement, contest movement or drift, even after a successful walk;
-this interruption guard does not change legacy distance semantics. Current native execution requires capability 11 to
+this interruption guard does not change legacy distance semantics. Current native execution requires capability 12 to
 avoid stale targeting/reward implementations. See [the formula and limits](lifecycle.md#learning-to-seek-a-ready-mate).
 
 ## Python runtime
@@ -194,7 +200,7 @@ Platform coverage remains limited to the runtimes actually tested. See
 | Experiment checkpoint | Legacy logical state v1 JSON; compact `wtf-checkpoint-v2` envelope; binary checkpoint envelopes v3 (standalone) and v4 (optional shared metadata), inside supported plain/gzip/XZ transport | Decoders normalize to logical state v1; controllers/configuration must still be supported |
 | Champion brain | `brain_artifact_version` 1, 2 and 3; library manifests 1 and 2 | v3 metadata references binary/XZ weights; older readers do not necessarily support it |
 | Replay | `recording_version: 1`, legacy full JSON chunks, `wtf-delta-v1` chunks and current structured binary chunks, with supported none/gzip/XZ compression | Current binary magic is `WTFB` codec v1; keep the recording manifest, chunks and run metadata together |
-| Brain inputs | Supported observation versions 1–7 with configured top-k | Algorithm, architecture, action order, observation version/top-k, optional movement/scent layout and other signature fields must match |
+| Brain inputs | Supported observation versions 1–8 with configured top-k | Algorithm, architecture, action order, observation version/top-k, optional movement/scent layout and other signature fields must match; V8 relationship/habitat inputs require matching V8 weights |
 
 Use the loader appropriate to the artifact. A checkpoint restores world,
 controllers, optimizer state, buffers and RNGs. A champion initializes weights
@@ -324,7 +330,7 @@ unchanged sampled evidence. No legacy replay or checkpoint migration is needed.
 
 The [C++ CPU engine](native-engine.md) uses the existing logical checkpoint,
 model-signature, metrics and replay contracts. Current source covers all 14
-built-in CPU learners, V1–V7 sensing, terrain/day-night/contests, configured
+built-in CPU learners, V1–V8 sensing, terrain/day-night/contests, configured
 social/consequence knowledge, and the auxiliary/late heads supported by
 ordinary/masked PPO. Native genesis and next-run chaining preserve the same
 seed, founder, inheritance, champion and publication contracts. The 0.1.0.0
@@ -382,4 +388,4 @@ Old playbacks remain readable, including `pursuit_progress` events and reward
 reconstruction. Brain shapes are unchanged by this removal; normal signatures
 still determine whether saved weights can initialize a new experiment. Auxiliary
 consequence heads, late adapters, lifetime mating credit, radius and consent are
-unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 11.
+unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 12.

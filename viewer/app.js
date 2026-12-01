@@ -25,7 +25,7 @@ import { api } from './api.mjs';
 import { Dashboard } from './dashboard.mjs';
 import { Playback } from './playback.mjs';
 import { behaviorRows, movementHeatmap } from './behavior-stats.mjs';
-import { speciesStyles } from './species-style.mjs';
+import { speciesStyles, animalPolygon } from './species-style.mjs';
 import { terrainView, drawTerrain } from './terrain.mjs';
 import { installBoardFullscreen } from './fullscreen.mjs';
 import { boardResolution, sizeBoardCanvas } from './board-resolution.mjs';
@@ -576,10 +576,10 @@ function drawWorld() {
     ctx.rotate((a.heading * Math.PI) / 2);
     ctx.fillStyle = animalColor(a);
     ctx.beginPath();
-    if (state.species[a.species].diet === 'prey') {
-      ctx.moveTo(0, -r * 1.2);
-      ctx.lineTo(r, r);
-      ctx.lineTo(-r, r);
+    const polygon = animalPolygon(state.species[a.species], r);
+    if (polygon) {
+      ctx.moveTo(...polygon[0]);
+      for (const point of polygon.slice(1)) ctx.lineTo(...point);
       ctx.closePath();
     } else ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
@@ -931,6 +931,31 @@ function drawInspector() {
     for (const [label, value] of [
       ['ID', `#${a.id}`],
       ['Species', a.species],
+      ...(state.species?.[a.species]?.habitat
+        ? [['Habitat', state.species[a.species].habitat.mode ?? 'land']]
+        : []),
+      ...(state.species?.[a.species]?.feeding
+        ? [
+            [
+              'Food targets',
+              [
+                (state.species[a.species].feeding.resources ??
+                ['resource', 'omnivore'].includes(
+                  state.species[a.species].diet,
+                ))
+                  ? 'resources'
+                  : '',
+                ...Object.keys(state.species[a.species].feeding.prey ?? {}),
+              ]
+                .filter(Boolean)
+                .join(', ') || 'None',
+            ],
+            [
+              'Threats',
+              state.species[a.species].feeding.threats?.join(', ') || 'None',
+            ],
+          ]
+        : []),
       ['Sex', a.sex ?? 'Not recorded'],
       ['Generation', a.generation ?? 0],
       ['Age', a.age],

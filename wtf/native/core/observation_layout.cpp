@@ -217,7 +217,7 @@ ObservationLayout::ObservationLayout(const Value &c) {
                12 * (k - 1);
     tracking =
         (history ? 2 * k * (7 + 3 * history) : 0) + 9 * channels(c).size();
-    if (version == 7) {
+    if (version >= 7) {
         actions = c.get("observation_actions").null()
                       ? canonical_actions()
                       : std::vector<std::string>{};
@@ -252,6 +252,18 @@ ObservationLayout::ObservationLayout(const Value &c) {
             for (const auto *part : {"direction forward", "direction right",
                                      "strength", "freshness"})
                 names.push_back("Scent " + name + " " + sex + " " + part);
+        if (version >= 8) {
+            for (auto &name : names) {
+                if (starts(name, "Prey "))
+                    name.replace(0, 5, "Edible animal ");
+                else if (starts(name, "Predator "))
+                    name.replace(0, 9, "Threat ");
+            }
+            for (const auto *name :
+                 {"Habitat current water", "Habitat front water",
+                  "Habitat aquatic", "Habitat flying"})
+                names.emplace_back(name);
+        }
         physical_width = names.size();
         social_start = raw_core + tracking;
         if (!c.get("social_observation").null())

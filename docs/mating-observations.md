@@ -2,7 +2,7 @@
 
 [Mating intent](mating-intent.md) · [V7 observations](learning/v7-observations.md) · [Champion selection](brain-library.md)
 
-The current V7 input includes twelve mating/consent values, after the terrain
+Both V7 and V8 include twelve mating/consent values, after the terrain
 block. They help an animal react to observed opportunities without granting
 automatic reproduction or access to hidden mate state.
 
@@ -32,10 +32,10 @@ Own maturity and cooldown expose current progress, not future RNG samples.
 Observation production does not advance reproduction clocks or consume RNG.
 
 Both parents must have active consent, same species/opposite sex, eligible
-health/energy/age/cooldown, dry reachable proximity, mutual sight and birth
+health/energy/age/cooldown, habitat-suitable reachable proximity, mutual sight and birth
 space/capacity. See [mutual visual access](lifecycle.md#mutual-visual-access).
 `reproduce` grants or refreshes eligible consent. Fresh runs preserve its deadline
-through rest, safe dry movement and turning; unsafe actions cancel it. Window
+through rest, safe habitat-suitable movement and turning; unsafe actions cancel it. Window
 and youth constants are per species. See [lifecycle configuration](lifecycle.md). See
 [consent state and failed attempts](mating-intent.md).
 

@@ -85,7 +85,7 @@ export function observationRouting(diagnostic, template = {}) {
     template?.late_consequence || diagnostic?.late_consequence,
   );
   const main =
-    late && template?.observation_version === 7
+    late && template?.observation_version >= 7
       ? compactLayout(template).physical
       : recorded;
   return {

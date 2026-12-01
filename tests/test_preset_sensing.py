@@ -41,7 +41,10 @@ class PresetSensingTests(unittest.TestCase):
                 self.assertTrue(c["scent_trails"]["enabled"])
                 for spec in c["species"].values():
                     template = c["brains"][spec["brain"]]
-                    self.assertEqual(template["observation_version"], 7)
+                    self.assertEqual(
+                        template["observation_version"],
+                        8 if path.stem == "coastal_watershed" else 7,
+                    )
                     self.assertEqual(
                         template["observation_actions"], spec["allowed_actions"]
                     )

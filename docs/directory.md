@@ -55,6 +55,7 @@ narrow screens. The top tabs open the same section pages.
 | [Tutorial 4: Training and inference](tutorials/04-training-and-inference.md) | Recording profiles, recovery artifacts, saved brains and fresh frozen-policy playback. |
 | [Tutorial 5: Compare saved policies](tutorials/05-compare-saved-policies.md) | Complete matched-seed bank comparison with paired endpoint metrics. |
 | [Tutorial 6: Senses and learning](tutorials/06-sensing-and-learning.md) | Complete local JSON profiles, commands, inspection and compatibility. |
+| [Tutorial 7: Food webs and habitats](tutorials/07-food-web-and-habitats.md) | Run and customize a four-species coastal watershed with V8 relationship sensing. |
 | [Python example](examples.md) | Runnable Python example and its output contract. |
 
 ## Worlds and species
@@ -66,6 +67,7 @@ narrow screens. The top tabs open the same section pages.
 | [Same-species competition](competition.md) | Optional challenge action, food priority, displacement and rewards. |
 | [Life cycle and reproduction](lifecycle.md) | Per-species aging, youth drive, persistent consent and legacy compatibility. |
 | [Species](species.md) | Add named species and configure body, brain and sex colors. |
+| [Food webs and habitats](food-web.md) | Directed feeding/threat rules, food values, land/aquatic/flying physics and opt-in V8 observations. |
 | [Geography and maps](geography.md) | Map presets, editable geography, currents and terrain playback clips. |
 | [Movement and visibility](physics.md) | Interactive explorer and illustrated movement, swimming, sight and mating cases. |
 | [Day and night](day-night.md) | Optional sunlight, sight/cost modifiers, dial and playback lighting. |

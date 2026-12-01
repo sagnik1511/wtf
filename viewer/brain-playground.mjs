@@ -12,11 +12,13 @@ export function inputGroup(label) {
   if (/^Species action /.test(label)) return 'General consequences';
   if (/^Consequence /.test(label)) return 'Context consequences';
   if (/^Collective /.test(label)) return 'Local witnessed outcomes';
+  if (/^Habitat /.test(label)) return 'Habitat';
   if (/^Scent /.test(label)) return 'Scent';
   if (/ track |^Track /.test(label)) return 'Movement history';
   if (/^(Sex|Maturity|Cooldown|Self |Mate |Pair |Consenting)/.test(label))
     return 'Mating and readiness';
-  if (/^(Food|Prey|Predator) /.test(label)) return 'Visible targets';
+  if (/^(Food|Prey|Predator|Edible animal|Threat) /.test(label))
+    return 'Visible targets';
   if (/water|climb|^Flow |^Elevation|^Swim |^Attack |^Eat /i.test(label))
     return 'Terrain and opportunities';
   return 'Body and movement';
@@ -32,9 +34,11 @@ export function controlSpec(feature) {
       ],
     };
   const flag =
+    /^Habitat (aquatic|flying)$/.test(label) ||
     /^(Blocked (front|right|back|left)|Self ready|Mate (present|ready|consent)|Self consent|Consenting pair|Pair opportunity|(Attack|Eat|Swim) possible now)$/.test(
       label,
-    ) || /^(Food|Prey|Predator) \d+ present$/.test(label);
+    ) ||
+    /^(Food|Prey|Predator|Edible animal|Threat) \d+ present$/.test(label);
   if (flag && (value === 0 || value === 1)) return { type: 'checkbox' };
   // Signed bounds are deliberately conservative for unknown/legacy layouts.
   // Preserve the exact initial value, even if outside the editable range.

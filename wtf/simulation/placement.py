@@ -3,6 +3,8 @@
 from collections import deque
 import random
 
+from wtf.simulation.habitats import mode as habitat_mode, suitable as habitat_suitable
+
 
 def zone(position, bounds):
     """Resolve the configured placement zone."""
@@ -127,7 +129,9 @@ def _pair_cells(world, species, occupied):
         for x in range(world.width)
         if (x, y) not in occupied
         and not world.blocked((x, y))
-        and not (world.geography and world.geography.depth((x, y)))
+        and habitat_suitable(
+            spec, world.geography.depth((x, y)) if world.geography else 0
+        )
         and (not placement or zone((x, y), placement["enclosure_bounds"]) == side)
     }
     left = sorted(p for p in cells if (p[0] + p[1]) % 2 == 0)
@@ -146,6 +150,7 @@ def _pair_cells(world, species, occupied):
                     continue
                 if (
                     world.geography
+                    and habitat_mode(spec) == "land"
                     and abs(
                         world.geography.elevation(current)
                         - world.geography.elevation(target)
@@ -215,8 +220,9 @@ def place_adjacent_pairs(world):
                 ):
                     continue
                 if world.geography and (
-                    world.geography.depth(target)
-                    or abs(
+                    not habitat_suitable(spec, world.geography.depth(target))
+                    or habitat_mode(spec) == "land"
+                    and abs(
                         world.geography.elevation(target)
                         - world.geography.elevation(female.position)
                     )

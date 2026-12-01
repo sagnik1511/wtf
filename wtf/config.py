@@ -218,6 +218,14 @@ def validate(c):
             "initial_quantity_per_patch",
             "growth_per_step",
         ),
+        optional=("aquatic_patch_count",),
+    )
+    num(
+        r.get("aquatic_patch_count", 0),
+        "resources.aquatic_patch_count",
+        0,
+        r["patch_count"],
+        True,
     )
     num(r["patch_count"], "resources.patch_count", 0, w["width"] * w["height"], True)
     num(r["capacity_per_patch"], "resources.capacity_per_patch", 0.001)
@@ -234,7 +242,7 @@ def validate(c):
         p = f"brains.{name}"
         if not isinstance(b, dict) or "type" not in b:
             fail(p + ".type", "required brain type")
-        if b.get("observation_version", 1) == 7:
+        if b.get("observation_version", 1) in (7, 8):
             if not isinstance(c.get("species"), dict) or not c["species"]:
                 fail("species", "at least one species required")
             referenced = [
@@ -270,14 +278,14 @@ def validate(c):
             c["brains"][name]["observation_actions"] = list(actions)
             b = {**b, "observation_actions": list(actions)}
         if "observation_actions" in b:
-            if b.get("observation_version", 1) != 7:
+            if b.get("observation_version", 1) not in (7, 8):
                 fail(p + ".observation_actions", "requires observation_version 7")
             b = {key: value for key, value in b.items() if key != "observation_actions"}
         if "consequence_integration" in b:
             integration = b["consequence_integration"]
             if integration not in ("input", "late"):
                 fail(p + ".consequence_integration", "must be input or late")
-            if b.get("observation_version") != 7 or not b.get(
+            if b.get("observation_version", 1) not in (7, 8) or not b.get(
                 "consequence_observation"
             ):
                 fail(
@@ -302,7 +310,7 @@ def validate(c):
                 0.001,
                 10,
             )
-            if b.get("observation_version") != 7 or not b.get(
+            if b.get("observation_version", 1) not in (7, 8) or not b.get(
                 "consequence_observation"
             ):
                 fail(
@@ -402,7 +410,7 @@ def validate(c):
             num(b["observation_top_k"], p + ".observation_top_k", 1, 16, True)
             b = {k: v for k, v in b.items() if k != "observation_top_k"}
         if "observation_version" in b:
-            num(b["observation_version"], p + ".observation_version", 1, 7, True)
+            num(b["observation_version"], p + ".observation_version", 1, 8, True)
             b = {k: v for k, v in b.items() if k != "observation_version"}
         if b["type"] == "q_network":
             obj(
@@ -756,7 +764,7 @@ def validate(c):
                 "supported types are q_network, dqn, ddqn, ppo, a2c, reinforce, grpo, recurrent_ppo, qrdqn, maskable_ppo, mappo, discrete_sac, trpo and lstm_ppo",
             )
     for name, template in c["brains"].items():
-        if template.get("observation_version", 1) == 7:
+        if template.get("observation_version", 1) in (7, 8):
             from wtf.simulation.compact_observations import compact_layout
 
             if compact_layout(template).width > 4096:
@@ -800,9 +808,11 @@ def validate(c):
                 "champion_selection_by_sex",
                 "display",
                 "locomotion",
+                "habitat",
                 "circadian",
                 "competition",
                 "spawn",
+                "feeding",
             ),
         )
         if "spawn" in s:
@@ -840,6 +850,36 @@ def validate(c):
                 num(rules.get(key, default), p + ".competition." + key, 0, 10000)
             if rules.get("enabled", False) and "challenge" not in s["allowed_actions"]:
                 fail(p + ".allowed_actions", "enabled competition requires challenge")
+        if "habitat" in s:
+            habitat = s["habitat"]
+            obj(
+                habitat,
+                p + ".habitat",
+                (),
+                optional=(
+                    "mode",
+                    "movement_energy_multiplier",
+                    "dry_energy_cost",
+                    "dry_damage",
+                    "dry_damage_growth",
+                ),
+            )
+            if habitat.get("mode", "land") not in ("land", "aquatic", "flying"):
+                fail(p + ".habitat.mode", "must be land, aquatic or flying")
+            num(
+                habitat.get(
+                    "movement_energy_multiplier",
+                    1.5 if habitat.get("mode") == "flying" else 1.0,
+                ),
+                p + ".habitat.movement_energy_multiplier",
+                1,
+                100,
+            )
+            for field in ("dry_energy_cost", "dry_damage", "dry_damage_growth"):
+                if field in habitat:
+                    num(habitat[field], p + ".habitat." + field, 0, 10000)
+            if habitat.get("mode") == "aquatic" and geography is None:
+                fail(p + ".habitat", "aquatic species require a terrain water body")
         if "circadian" in s:
             fields = tuple(
                 "night_" + key + "_multiplier"
@@ -860,8 +900,14 @@ def validate(c):
                     )
         num(s["initial_population"], p + ".initial_population", 0, 10000, True)
         population += s["initial_population"]
-        if s["diet"] not in ("resource", "prey"):
-            fail(p + ".diet", "must be resource or prey")
+        if s["diet"] not in ("resource", "prey", "omnivore"):
+            fail(p + ".diet", "must be resource, prey or omnivore")
+        if s["diet"] == "omnivore" and "feeding" not in s:
+            fail(p + ".feeding", "omnivores require explicit food relationships")
+        if "feeding" in s:
+            from wtf.simulation.feeding import validate_feeding
+
+            validate_feeding(c, name, s)
         actions = s["allowed_actions"]
         if (
             not isinstance(actions, list)
@@ -873,8 +919,20 @@ def validate(c):
         required, forbidden = (
             ("eat", "attack") if s["diet"] == "resource" else ("attack", "eat")
         )
-        if required not in actions or forbidden in actions:
+        if "feeding" not in s and (required not in actions or forbidden in actions):
             fail(p + ".allowed_actions", "feeding action incompatible with diet")
+        if "feeding" in s:
+            from wtf.simulation.feeding import eats_resources
+
+            for action, enabled in (
+                ("eat", eats_resources(c, name)),
+                ("attack", bool(s["feeding"].get("prey"))),
+            ):
+                if enabled != (action in actions):
+                    fail(
+                        p + ".allowed_actions",
+                        f"{action} must match configured feeding permissions",
+                    )
         if not isinstance(s["brain"], str) or s["brain"] not in c["brains"]:
             fail(p + ".brain", "unknown brain template")
         if c["brains"][s["brain"]]["type"] == "maskable_ppo" and not set(
@@ -1069,10 +1127,11 @@ def validate(c):
             5,
             6,
             7,
+            8,
         ):
             fail(
                 p + ".brain",
-                "terrain maps require observation_version 2, 3, 4, 5, 6 or 7 on referenced brain templates",
+                "terrain maps require observation_version 2, 3, 4, 5, 6, 7 or 8 on referenced brain templates",
             )
         if "swim" in s["allowed_actions"] and geography is None:
             fail(p + ".allowed_actions", "swim requires a terrain map")
@@ -1085,11 +1144,17 @@ def validate(c):
             "movement_cost",
             "starvation_damage",
         ]
-        fields += (
-            ["bite_size", "energy_per_food_unit"]
-            if s["diet"] == "resource"
-            else ["attack_damage", "attack_cost", "energy_per_kill"]
-        )
+        if "feeding" in s:
+            if eats_resources(c, name):
+                fields += ["bite_size", "energy_per_food_unit"]
+            if s["feeding"].get("prey"):
+                fields += ["attack_damage", "attack_cost", "energy_per_kill"]
+        else:
+            fields += (
+                ["bite_size", "energy_per_food_unit"]
+                if s["diet"] == "resource"
+                else ["attack_damage", "attack_cost", "energy_per_kill"]
+            )
         obj(
             s["body"],
             p + ".body",
@@ -1295,7 +1360,50 @@ def validate(c):
             else min(w["width"] * w["height"], len(unavailable) + blocked)
         )
     free = w["width"] * w["height"] - blocked
-    if max(population, c["resources"]["patch_count"]) > free:
+    habitat_world = any(
+        spec.get("habitat", {}).get("mode", "land") != "land"
+        for spec in c["species"].values()
+    )
+    aquatic_patches = c["resources"].get("aquatic_patch_count", 0)
+    if habitat_world or aquatic_patches:
+        if o["generation"] != "explicit":
+            fail(
+                "obstacles.generation",
+                "habitat-aware placement requires explicit obstacles",
+            )
+        blocked_cells = set(cells) | (geography.obstacles if geography else set())
+        water_cells = (set(geography.water) - blocked_cells) if geography else set()
+        dry_capacity = w["width"] * w["height"] - len(blocked_cells) - len(water_cells)
+        land_demand = sum(
+            spec["initial_population"]
+            for spec in c["species"].values()
+            if spec.get("habitat", {}).get("mode", "land") == "land"
+        )
+        water_demand = sum(
+            spec["initial_population"]
+            for spec in c["species"].values()
+            if spec.get("habitat", {}).get("mode", "land") == "aquatic"
+        )
+        if (
+            land_demand > dry_capacity
+            or water_demand > len(water_cells)
+            or population > dry_capacity + len(water_cells)
+        ):
+            fail("world", "insufficient habitat-suitable founder cells")
+        if (
+            aquatic_patches > len(water_cells)
+            or c["resources"]["patch_count"] - aquatic_patches > dry_capacity
+        ):
+            fail(
+                "resources",
+                "insufficient dry/water cells for requested patch allocation",
+            )
+        if "placement" in c:
+            fail(
+                "placement",
+                "enclosure placement cannot be combined with mixed habitats or aquatic patches",
+            )
+    elif max(population, c["resources"]["patch_count"]) > free:
         fail("world", "insufficient free cells for animals or resources")
     if "placement" in c:
         from wtf.simulation.placement import validate_placement

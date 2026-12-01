@@ -27,7 +27,7 @@ export const ACTION_COLORS = [
 
 export function observationView(features, template) {
   if (!Array.isArray(features) || !features.every(Number.isFinite)) return null;
-  if (template?.observation_version === 7) {
+  if (template?.observation_version >= 7) {
     try {
       const decoded = decodeCompact(
         features,
@@ -45,7 +45,9 @@ export function observationView(features, template) {
       }
       return {
         ...view,
-        version: 7,
+        version: template.observation_version,
+        relationshipBased: template.observation_version >= 8,
+        habitat: decoded.habitat,
         inputs: features.length,
         compactScents: decoded.scents,
         motionSummary: decoded.tracks,

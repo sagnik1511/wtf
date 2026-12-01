@@ -22,6 +22,13 @@ Reward accounting describes the consequence without spending the body’s energy
 
 ## Configuring feedback
 
+[Food-specific energy values and reward multipliers](food-web.md#food-value-and-reward-accounting)
+are configured separately from the coefficients below. They scale the actual
+source-specific energy-gain feedback, without forcing an action or multiplying
+unrelated damage/offspring terms. Habitat movement multipliers and stranding
+costs use the same demand/harm accounting.
+
+
 Edit each `species.<name>.rewards` object. Example coefficients (configure them per species and preset):
 
 ```json
@@ -59,7 +66,7 @@ must gain positive resource energy; eating at full energy is unsuccessful.
 Both same-species, opposite-sex parents must consent through `reproduce`: in the
 same step by default, or overlapping configured [mating-intent windows](mating-intent.md)
 while resting. Delayed-consent parents receive their birth feedback at birth.
-Distance, mutual current sight in fresh runs, dry terrain route, maturity, strict health threshold,
+Distance, mutual current sight in fresh runs, habitat-suitable route, maturity, strict health threshold,
 energy, cooldown, population capacity and a free reachable birth cell all remain
 required. Each parent can participate in one birth per step.
 
@@ -82,7 +89,8 @@ Adding `reproduce` changes the action output signature. Old champion weights
 without this output cannot initialize the updated presets. Use fresh brains or
 an exactly compatible action list. Old checkpoints remain readable, but their
 old controllers cannot choose reproduction and will not reproduce automatically.
-Current presets use V7 with maturity, sex, cooldown, consent and opportunity
+Most presets use V7; the four-species coastal setup uses V8 relationship cues.
+Both include maturity, sex, cooldown, consent and opportunity
 cues, plus configured movement/scent and fresh default general consequence inputs. Use the
 [complete V7 contract](learning/v7-observations.md); earlier layouts belong to
 [the historical reference](archive/observation-layouts.md).

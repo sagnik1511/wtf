@@ -55,6 +55,13 @@ The effective configuration is captured with results. Later edits affect a new i
 
 ## Geography and maps
 
+The optional [coastal watershed](geography.md#coastal-watershed-with-four-species)
+uses four A2C species, V8 relationship sensing and land/aquatic/flying habitats.
+Configure selective food, threats and per-food values through
+[`species.<name>.feeding`](food-web.md#define-food-and-threats-separately);
+these supported fields do not replace existing V7 preset contracts.
+
+
 Flat maps remain the default. Optional `river_crossing.json`, `highlands.json`
 and `enclosed_valleys.json` environments select editable map files under `maps/`.
 `river_crossing_ppo.json` uses the same river with PPO for both species.
@@ -64,9 +71,10 @@ and longer predator sight, use
 The earlier `river_crossing_strong_predator.json` keeps prey `[16]` and predators
 `[128, 64]`;
 see the [river preset details](geography.md#river-crossing-with-stronger-predator-capacity).
-Rivers require swimming, currents carry animals, and elevation adds climbing
-costs and limits. Terrain presets now use V7 compact observations with visual
-history and blended scent. Both enhanced river presets retain k=4 and now have
+For land bodies, rivers require swimming, currents carry animals, and elevation
+adds climbing costs and limits. Existing two-species terrain presets use V7
+compact observations with history off and blended scent. The coastal preset
+selects V8 and habitat-specific movement instead. Both enhanced river presets retain k=4 and now have
 130 inputs per species; legacy V2 configurations remain supported.
 See [geography](geography.md) for map syntax, locomotion settings and model
 compatibility. These presets still contain one prey species and one predator.

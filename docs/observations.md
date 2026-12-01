@@ -2,12 +2,19 @@
 
 [Sensing handbook](learning/features.md) · [V7 layout](learning/v7-observations.md) · [Configuration](configuration.md)
 
-Maintained run presets use **V7 compact observations, personal movement history
-and blended scent**. Each animal receives its own fixed ordered vector before
+Most maintained run presets use **V7 compact observations, history off and
+blended scent**. The four-species `coastal_watershed` preset opts into
+[V8 relationship observations](food-web.md#observation-version-8). Each animal receives its own fixed ordered vector before
 choosing an action. More information does not force useful decisions, and
 physical eligibility still governs action outcomes.
 
 ## Visible target slots
+
+The diet-based categories below describe V1–V7. In V8, configured edible-animal
+and threat lists determine the two animal groups for each observer; resource
+permission and habitat determine resource access. Categories can overlap, and
+a same-species mate is still sensed through its dedicated mating block.
+
 
 ![Current visibility, top-k selection and V7 packing](assets/diagrams/top-k-observation-pipeline.svg)
 
@@ -31,6 +38,10 @@ k is a model capacity limit, not the size of the visible region. The native
 selector and its fallback preserve the same visibility/ranking contracts.
 
 ## Input layout
+
+For V8, see [the relational block order and four habitat cues](food-web.md#observation-version-8).
+All earlier versions retain their own layouts; V8 is not a relabeling of old weights.
+
 
 ![V7 vector and current inspector components](assets/viewer/observation-v7.svg)
 
@@ -182,8 +193,8 @@ not a route around an obstacle and carries no animal identity or exact distance.
 
 ### Algorithm support for V7 and consequence handling
 
-All fourteen learners support compact V7 and both consequence routes in Python
-and the native CPU engine. Fresh V7 consumers use the **late route** by default:
+All fourteen learners support compact V7/V8 and both consequence routes in Python
+and the native CPU engine. Fresh V7/V8 consumers use the **late route** by default:
 physical/sensory values enter the main network, and saved consequence evidence
 reaches a private output adapter. The full recorded observation still includes
 both blocks. The historical **input route** remains an explicit configuration.

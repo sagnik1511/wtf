@@ -271,7 +271,12 @@ class MultipleSpeciesTests(unittest.TestCase):
             for name in NAMES:
                 self.assertIn(name + "_population", rows[0])
         for p in (Path(__file__).resolve().parents[1] / "environments").glob("*.json"):
-            self.assertEqual(set(load(p)["species"]), {"prey", "predator"})
+            expected = (
+                {"grazer", "forager", "fish", "bird"}
+                if p.stem == "coastal_watershed"
+                else {"prey", "predator"}
+            )
+            self.assertEqual(set(load(p)["species"]), expected)
 
     def test_display_and_species_identifiers_are_validated(self):
         for display in (

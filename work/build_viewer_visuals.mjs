@@ -40,7 +40,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { speciesStyles } from '../viewer/species-style.mjs';
+import { speciesStyles, animalPolygon } from '../viewer/species-style.mjs';
 import { sizeBoardCanvas } from '../viewer/board-resolution.mjs';
 import { drawTerrain, terrainView } from '../viewer/terrain.mjs';
 import { ObservationOverlay } from '../viewer/inspector-stats.mjs';
@@ -217,6 +217,23 @@ const baseSpecies = {
   prey: { diet: 'resource', body: { vision_radius: 2, water_vision_bonus: 2 } },
   predator: { diet: 'prey', body: { vision_radius: 2 } },
   grazer: { diet: 'resource', body: { vision_radius: 2 } },
+  omnivore: {
+    diet: 'omnivore',
+    body: { vision_radius: 2 },
+    display: { color: '#d87835', male_color: '#f2ad43' },
+  },
+  fish: {
+    diet: 'resource',
+    habitat: { mode: 'aquatic' },
+    body: { vision_radius: 2 },
+    display: { color: '#249bc2', male_color: '#66d2e3' },
+  },
+  bird: {
+    diet: 'omnivore',
+    habitat: { mode: 'flying' },
+    body: { vision_radius: 2 },
+    display: { color: '#9168d1', male_color: '#c99bea' },
+  },
 };
 const styles = speciesStyles(baseSpecies);
 assert.equal(styles.get('prey').female, '#7de2bd');
@@ -285,6 +302,7 @@ function board({
     boardView: { width: canvas.width, height: canvas.height, mode: 'auto' },
     window: { devicePixelRatio: 1 },
     sizeBoardCanvas,
+    animalPolygon,
     dayNightClock: { update() {} },
     daylight,
     circadianBody,
@@ -487,6 +505,30 @@ const objectCards = [
     {
       deaths: [
         { species: 'prey', position: [1, 1], cause: 'competition', age: 0 },
+      ],
+    },
+  ],
+  [
+    'Land omnivore',
+    ['Hexagon; food targets come from JSON'],
+    { animals: [animal('omnivore')] },
+  ],
+  [
+    'Aquatic animal',
+    ['Diamond; shared-grid occupancy'],
+    { animals: [animal('fish')] },
+  ],
+  [
+    'Flying animal',
+    ['Winged chevron; still attackable'],
+    { animals: [animal('bird')] },
+  ],
+  [
+    'Stranding death',
+    ['Aquatic animal on dry ground'],
+    {
+      deaths: [
+        { species: 'fish', position: [1, 1], cause: 'stranding', age: 0 },
       ],
     },
   ],

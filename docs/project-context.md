@@ -13,6 +13,13 @@ behavior and illustrative board appearance.
 
 ## Customizing or extending the setup
 
+Selective food webs and land/aquatic/flying habitats are supported through
+[`feeding`/`habitat`](food-web.md). The four-species coastal watershed explicitly
+uses V8 relationship observations; most other presets retain V7. Configured
+threats inform learned actions, never automatic fleeing. Follow
+[Tutorial 7](tutorials/07-food-web-and-habitats.md) for a complete local variant.
+
+
 The Python namespace is `wtf`, organized by [package ownership](package-layout.md). Use `from wtf import Experiment, load_config` for the small public API; implementations live under `simulation`, `learning`, `experiment`, `storage`, `inspection` and `native`.
 
 Start with the [customization handbook](customization.md) and [command definitions](command-reference.md) to distinguish JSON,
@@ -78,7 +85,7 @@ totals; missing timing stays continuous, contexts 512 and horizon 16. Explicit
 root/brain opt-outs, context/both scopes, episode timing and persistence false
 remain authoritative. Raw validation and exact restore/import keep old omissions
 off/context/nonpersistent. Changed input contracts require fresh or matching
-brains; native genesis uses capability 11. This requested modeling default is
+brains; native genesis uses capability 12. This requested modeling default is
 not evidence of higher births. Local witnesses and auxiliary objectives remain
 opt-in. Fresh V7 consumers use late routing, while `consequence_integration: input`
 with no adapter preserves early inputs. See [defaults and controls](social-learning.md#fresh-defaults-and-explicit-controls).
@@ -141,8 +148,11 @@ The priorities established during development are:
   [Geography guide](geography.md) covers physics and saved-model compatibility.
   Landscape presets include meandering rivers, a branching delta, alpine passes
   and lake islands, with editable map JSON and generated static diagrams.
-- Arbitrary named species grouped into resource/prey diets; presets keep one
-  species of each. [Species guide](species.md) covers adding more and display colors.
+- Arbitrary named species use resource/prey/omnivore roles plus optional directed
+  feeding and threat relationships. Most presets keep one resource eater and one
+  hunter; the coastal watershed has four species across land, aquatic and flying
+  habitats. [Species guide](species.md) and [food-web definitions](food-web.md)
+  cover configuration, private brains and display colors.
 - Optional [day–night cycles](day-night.md) change sunlight, species-specific vision
   and energy costs; playback derives matching lighting from saved ticks.
 - Record first, play later: training can finish and exit before opening the viewer.
@@ -477,7 +487,7 @@ the reference path. Inspector text simplification does not alter recorded values
 ## Native experiment ownership
 
 [The optional C++ CPU engine](native-engine.md) owns native genesis, all 14
-built-in private learners, V1–V7 sensing, physical/social rules, diagnostics and
+built-in private learners, V1–V8 sensing, physical/social rules, diagnostics and
 next-run champion/knowledge initialization. Python validates arguments/config,
 resolves model files and retains explicit detached queries/import compatibility
 and existing CLI artifact projections. Normal fresh construction and next-run
@@ -532,7 +542,7 @@ body, range and heading, with independent wall/water/night rules. Dedicated
 mate cues, approach feedback, physical masks and final birth resolution share
 this reciprocal gate independently of general target top-k. Explicit false or
 captured omission retains prior LOS/one-way-cue behavior. No brain width,
-signature or artifact format changes; native execution needs capability 11.
+signature or artifact format changes; native execution needs capability 12.
 See [lifecycle semantics](lifecycle.md#mutual-visual-access).
 
 ## Optional mate-seeking controls

@@ -13,16 +13,21 @@ One step advances simulation time; viewer playback speed does not change it.
 | Mechanism | Simulation rule | Configure or inspect |
 | --- | --- | --- |
 | Movement and collisions | One-cell voluntary moves; occupied starting cells block entry, swaps and following; competing empty-cell claims use seeded resolution | Species actions/body; [escape actions](escape-and-consent.md#movement-decisions) |
-| Rivers | Water entry/exit requires swimming; fractional current drift follows voluntary movement | Terrain/map and species locomotion; [geography](geography.md) |
-| Elevation | Climb limits gate motion; successful uphill motion costs additional energy | Species locomotion and elevation map |
+| Rivers | Land bodies use swim entry/exit; aquatic bodies move normally in water; flyers ignore currents and water harm | Terrain/map and species locomotion; [geography](geography.md) |
+| Elevation | Land-body climb limits gate motion and uphill effort; aquatic/flying bodies skip terrestrial climb charges | Species locomotion and elevation map |
 | Sight | Range, heading-relative field of view, wall occlusion and optional directional water credit; elevation does not occlude sight | Body vision, water bonus and [observation slots](observations.md) |
-| Food and health | Food/kill gains replenish energy up to capacity; starvation, attacks, drowning and per-species aging damage health | Resources, body and [cost/reward accounting](rewards.md) |
+| Food and health | Configured resource/animal food gains replenish energy; starvation, attacks, drowning, stranding and per-species aging damage health | Resources, body and [cost/reward accounting](rewards.md) |
 | Reproduction | Mutual consent and fresh mutual sight plus proximal physical eligibility; both parents pay energy | [Consent windows and failure reasons](mating-intent.md) |
 | Day and night | Optional sunlight changes species-specific sight and energy costs | [Day–night configuration](day-night.md) |
 
 Parameters belong to each environment and species. Numerical examples below
 illustrate the supplied controlled scenarios; they are not universal defaults
 or a claim that every maintained preset still uses those exact values.
+
+For configured food edges, omnivory, water resources and land/aquatic/flying
+movement, use [food-web and habitat physics](food-web.md). The worked swim and
+climb illustrations below depict land bodies unless stated otherwise. They do
+not impose swim/drowning rules on fish or flyers.
 
 ## What happens in one step
 
@@ -36,11 +41,13 @@ world. Physical resolution then proceeds in this order:
 3. **Configured competition.** Resolve explicit same-species challenges, including
    damage and valid retreat/advance, then order food winners before ordinary eaters.
    See [competition](competition.md); fresh runs enable it and exact old checkpoints retain captured rules.
-4. **Feed and attack.** Resource eaters feed; attacks are collected and resolved
+4. **Feed and attack.** Resource-permitted animals feed; attacks against their
+   configured edible species are collected and resolved
    together. Kill energy goes to one seeded credited attacker. An animal can
    finish feeding in the step it is killed.
 5. **Charge demand and harm.** Spend ordinary living/action energy, advance age,
-   charge water maintenance and apply drowning/starvation damage where eligible.
+   charge applicable water maintenance or progressive aquatic stranding, and apply
+   drowning/starvation damage where eligible.
    Configured senescence applies afterward to living animals, before births.
    Fresh runs enable per-species aging; explicit opt-outs and old captured rules remain supported.
 6. **Remove deaths and resolve births.** Only surviving eligible pairs can

@@ -29,9 +29,56 @@ export function speciesStyles(species) {
           female,
           male,
           color: female,
-          symbol: spec.diet === 'prey' ? '▲' : '●',
+          symbol:
+            spec.habitat?.mode === 'aquatic'
+              ? '◆'
+              : spec.habitat?.mode === 'flying'
+                ? '⌃'
+                : spec.diet === 'omnivore'
+                  ? '⬢'
+                  : spec.diet === 'prey'
+                    ? '▲'
+                    : '●',
+          habitat: spec.habitat?.mode ?? 'land',
         },
       ];
     }),
   );
+}
+
+// Points face forward (up); null retains the legacy resource-eater circle.
+export function animalPolygon(spec, radius) {
+  const mode = spec.habitat?.mode ?? 'land';
+  const points =
+    mode === 'aquatic'
+      ? [
+          [0, -1.2],
+          [0.65, 0],
+          [0, 1.2],
+          [-0.65, 0],
+        ]
+      : mode === 'flying'
+        ? [
+            [0, -1.2],
+            [1.3, 0.8],
+            [0, 0.25],
+            [-1.3, 0.8],
+          ]
+        : spec.diet === 'omnivore'
+          ? [
+              [0, -1.15],
+              [1, -0.5],
+              [1, 0.5],
+              [0, 1.15],
+              [-1, 0.5],
+              [-1, -0.5],
+            ]
+          : spec.diet === 'prey'
+            ? [
+                [0, -1.2],
+                [1, 1],
+                [-1, 1],
+              ]
+            : null;
+  return points?.map(([x, y]) => [x * radius, y * radius]) ?? null;
 }

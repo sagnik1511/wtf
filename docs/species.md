@@ -1,10 +1,12 @@
-# Adding prey and predator species
+# Adding and configuring species
 
 [Customization handbook](customization.md) · [Configuration](configuration.md) · [Saved brains](brain-library.md) · [Playback](recording.md)
 
-Species are the named entries in an environment's `species` object. The supplied
-presets still contain exactly one prey species (`prey`) and one predator species
-(`predator`). You can add more entries without changing Python or JavaScript.
+Species are the named entries in an environment's `species` object. Most supplied
+presets contain one resource-eating species and one hunting species. The
+[coastal watershed](geography.md#coastal-watershed-with-four-species) has four
+species, including aquatic and flying bodies. Add entries and configure supported
+[food relationships and habitats](food-web.md) without changing Python or C++.
 Use stable, nonempty names such as `rabbits`, `deer`, `foxes` and `wolves`.
 
 ## Species identity and diet
@@ -13,13 +15,18 @@ Use stable, nonempty names such as `rabbits`, `deer`, `foxes` and `wolves`.
 | --- | --- |
 | Key under `species`, e.g. `deer` | Distinct species identity used for mating, metrics, controllers and champion archives |
 | `diet: "resource"` | Prey/herbivore: eats the shared resource patches |
-| `diet: "prey"` | Predator: hunts any resource-eating animal, across all prey species |
+| `diet: "prey"` | Legacy predator role: without explicit feeding rules, hunts resource-eating animals |
+| `diet: "omnivore"` | Resource and animal feeding; explicit `feeding` and both feeding body-field sets required |
+| `feeding` | Configured edible species, resource permission, per-food values and independent threats |
+| `habitat.mode` | `land`, `aquatic` or `flying`; separate from diet |
 | `brain` | Key of a brain template under `brains` |
 
 A species name is not its diet: `wolves` with `diet: "prey"` is a predator.
-Predators do not hunt other predators. Prey species compete for the same food,
-and all animals share the grid and obstacles. Selective food webs and
-predator-on-predator hunting are not currently modeled.
+Without `feeding`, the original prey/predator rules remain unchanged. With
+explicit feeding rules, animals can hunt selected species of any diet, including
+other hunting species. Threat lists inform the brain; the policy still chooses
+attack, escape or another action. All species share occupancy and obstacles.
+See [complete food-web and habitat definitions](food-web.md).
 
 
 ## Names, roles and private brains
@@ -108,8 +115,9 @@ start as three female/male pairs. It uses the existing balanced sexes and loads
 brains afterward, preserving each animal's sex-specific model and private state.
 The option works with any species name and diet.
 
-Each pair occupies two cardinally adjacent, dry, unblocked cells with a walkable
-slope in both directions. Other species and resources retain their locations;
+Each pair occupies two cardinally adjacent, unblocked cells suitable for its
+habitat: dry for land bodies, water for aquatic bodies, either for flyers. Land
+pairs also need a walkable slope in both directions. Other species and resources retain their locations;
 animals may share a food patch's cell as with normal spawning. Configured
 inside/outside spawn zones still apply. Female anchors are preferred; if those
 cannot fit, a disjoint-cell matching fallback relocates the selected species'
@@ -145,7 +153,9 @@ selectors use the exact configured name:
 See the [animal appearance sheet](viewer-visual-reference.md#animals-resources-and-event-markers) for enlarged glyphs, sex colors and event markers.
 
 The board legend is generated from the recorded species, with actual species
-names and female/male colors. Prey remain circles and predators triangles;
+names and female/male colors. Land resource eaters remain circles, land hunters
+triangles and land omnivores hexagons. Aquatic bodies use diamonds and flying
+bodies winged chevrons, taking precedence over diet;
 males have light outlines. The first prey/predator retain the familiar palette,
 and additional species receive generated colors without cycling a fixed palette.
 Colors remain fixed while replaying that recording.
@@ -161,12 +171,14 @@ configurations and ordering changes:
 are optional six-digit hex values. These are presentation settings and do not
 change observations, model signatures or learning.
 
-The top prey/predator cards show totals by diet; hover for per-species counts.
+The top prey/predator/omnivore cards show totals by diet; hover for per-species counts.
 Population chart lines, dashboard choices, analysis, CSV columns and champion
 folders remain separate for each species.
 
-Adding species does not add input categories: food, resource-eating animals and
-prey-eating animals remain diet-grouped visible top-k slots. Width depends on
+Adding species does not allocate a separate neural block for each species.
+V1–V7 retain diet-grouped food/resource-eater/hunter slots. The opt-in
+[V8 relationship layout](food-web.md#observation-version-8) instead selects
+accessible food, configured edible animals and configured threats per observer. Width depends on
 observation version and top-k: versions 1–4 use 20/32/42/45 values at k=1, plus
 12 for each additional slot. There is no explicit species-name ID or per-species
 input block. MAPPO's team context groups allies by exact species and summarizes
@@ -180,7 +192,7 @@ other species in its non-ally block. See [observation definitions](observations.
 | Population and caps | Set `initial_population`, per-species `reproduction.max_population`, combined free-cell capacity and food supply |
 | Brain | Reuse a compatible template or deep-copy it under a new key; point `brain` at that exact key |
 | Body and rewards | Keep diet-specific required fields and meaningful costs/thresholds; see the complete field reference |
-| Actions | `eat` belongs to resource-eaters, `attack` to prey-eaters; retain mask fallbacks and terrain-valid swimming rules |
+| Actions | Match `eat`/`attack` to configured feeding; omnivores need both. Retain mask fallbacks; aquatic/flying bodies use ordinary moves rather than `swim` |
 | Reproduction | Keep proximal distance unless intentionally changing the model; review maturity, health/energy gates and consent windows |
 | Saved weights | Remove copied initializers and use fresh weights for a new identity; later load its matching species/sex archives |
 | Selection criteria | Copy role-compatible champion selection; `balanced` is predator-only |
@@ -190,9 +202,10 @@ other species in its non-ally block. See [observation definitions](observations.
 | Appearance | Use distinct six-digit colors; verify shapes, male outlines and labels in both viewer themes |
 
 For another predator, copy the complete `predator` entry instead of converting a
-prey entry piecemeal. The same existing prey-diet rule lets it hunt all resource-
-eating species. Selective prey preferences, new diets or predator-on-predator
-hunting require source changes; new names alone do not create a food-web rule.
+prey entry piecemeal. Without `feeding`, the existing prey-diet rule lets it hunt resource-eating
+species. Selective food values, omnivory and predator-on-predator hunting are
+configured through `feeding`; new names alone do not create those edges. Start
+with [Tutorial 7](tutorials/07-food-web-and-habitats.md).
 
 After a short seeded run, verify all species appear separately in the captured
 configuration, population metrics, legend, inspector and champion groups. Existing

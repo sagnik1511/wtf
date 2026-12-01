@@ -16,6 +16,8 @@ light/dark styles and an opaque light fallback for simpler image renderers.
 
 | Diagram | Documentation | Local source filename |
 | --- | --- | --- |
+| [Food-web decisions](food-web-decisions.svg) | [Configured relations to learned actions](../../food-web.md#configuration-to-learned-decisions) | `food-web-decisions.mmd` |
+| [Habitat lifecycle](habitat-lifecycle.svg) | [Movement, suitability and checkpoint ownership](../../food-web.md#land-aquatic-and-flying-movement) | `habitat-lifecycle.mmd` |
 | [Sensing-to-decision path](sensing-decision-loop.svg) | [Handbook](../../learning/features.md#from-environment-to-decision) | `sensing-decision-loop.mmd` |
 | [Scent patch selection](scent-patch-selection.svg) | [Worked scent guide](../../learning/memory-and-scent.md#scent-deposit-fade-choose-a-patch) | `scent-patch-selection.mmd` |
 | [Consequence publication clocks](consequence-episode-clock.svg) | [Evidence and learning](../../learning/consequence-pipeline.md#continuous-versus-episode-publication) | `consequence-episode-clock.mmd` |

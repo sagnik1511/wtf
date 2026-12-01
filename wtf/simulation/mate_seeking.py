@@ -3,6 +3,8 @@
 import copy
 import math
 
+from wtf.simulation.habitats import suitable as habitat_suitable
+
 from wtf.simulation.actions import WALK_ACTIONS, DIRECTIONS
 from wtf.simulation.vision import in_field
 
@@ -215,7 +217,12 @@ def finish_progress(world, before, rewards, events, event_type):
             continue
         # Attribute progress to the actor's own dry movement, not its partner's move.
         if world.geography and (
-            world.geography.depth(origin) or world.geography.depth(a.position)
+            not habitat_suitable(
+                world.config["species"][a.species], world.geography.depth(origin)
+            )
+            or not habitat_suitable(
+                world.config["species"][a.species], world.geography.depth(a.position)
+            )
         ):
             continue
         current = approach_score(a.position, a.heading, mate, aligned)

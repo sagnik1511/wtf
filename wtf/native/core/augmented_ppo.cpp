@@ -286,8 +286,7 @@ struct AugmentedPPO::Impl {
             validate_mask(mask);
         }
         if (has_late) {
-            if (layout.version != 7 ||
-                !config.flag("consequence_observation") ||
+            if (layout.version < 7 || !config.flag("consequence_observation") ||
                 layout.actions != actions)
                 throw std::runtime_error(
                     "Invalid late consequence policy contract");
@@ -443,22 +442,31 @@ struct AugmentedPPO::Impl {
         out.insert(out.end(), obs.begin() + inputs, obs.end());
         return out;
     }
-    Prediction predict(const Vector &obs, bool only_value = false) const {
+    Prediction predict(const Vector &obs, bool only_value = false,
+                       bool tape = false) const {
         Prediction p;
         if (central) {
             if (only_value) {
                 p.out = {critic.value(critic_inputs(obs))};
                 return p;
             }
-            p.actor = network.forward(physical(obs));
-            p.critic = critic.forward(critic_inputs(obs));
-            p.out = p.actor.back();
-            p.out.push_back(p.critic.back()[0]);
+            if (tape) {
+                p.actor = network.forward(physical(obs));
+                p.critic = critic.forward(critic_inputs(obs));
+                p.out = p.actor.back();
+                p.out.push_back(p.critic.back()[0]);
+            } else {
+                p.out = network.predict(physical(obs));
+                p.out.push_back(critic.value(critic_inputs(obs)));
+            }
         } else if (only_value)
             p.out = {network.value(physical(obs))};
         else {
-            p.actor = network.forward(physical(obs));
-            p.out = p.actor.back();
+            if (tape) {
+                p.actor = network.forward(physical(obs));
+                p.out = p.actor.back();
+            } else
+                p.out = network.predict(physical(obs));
         }
         return p;
     }
@@ -556,7 +564,7 @@ struct AugmentedPPO::Impl {
         std::size_t start;
         std::vector<std::array<double, 4>> general, context_rows;
         std::size_t blocks = scope == "both" ? 2 : 1;
-        if (layout.version == 7) {
+        if (layout.version >= 7) {
             start = std::min(policy_inputs, layout.consequence_start);
             std::vector<std::vector<std::array<double, 4>>> rows;
             for (std::size_t block = 0; block < blocks; ++block) {
@@ -1054,7 +1062,7 @@ std::string AugmentedPPO::trial_action(const Vector &observation,
 Value AugmentedPPO::diagnostics(const Vector &observation, bool activations) {
     auto &b = *impl_;
     auto packed = b.pack(observation);
-    auto prediction = b.predict(packed);
+    auto prediction = b.predict(packed, false, activations);
     Vector p, logs, adjustments, final;
     b.distribution(prediction.out, packed, p, logs,
                    b.has_late ? &adjustments : nullptr,

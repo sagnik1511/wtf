@@ -190,7 +190,7 @@ def model_signature(config, actions):
         "value_head": kind
         in ("ppo", "a2c", "recurrent_ppo", "maskable_ppo", "mappo", "trpo", "lstm_ppo"),
     }
-    if config.get("observation_version", 1) == 7:
+    if config.get("observation_version", 1) >= 7:
         from wtf.simulation.compact_observations import compact_layout
 
         signature["observation_actions"] = list(compact_layout(config).actions)

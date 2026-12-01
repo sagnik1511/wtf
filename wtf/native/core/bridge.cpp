@@ -1088,7 +1088,7 @@ PyMODINIT_FUNC PyInit__engine() {
         Py_DECREF(module);
         return nullptr;
     }
-    if (PyModule_AddIntConstant(module, "lifecycle_version", 11) < 0) {
+    if (PyModule_AddIntConstant(module, "lifecycle_version", 12) < 0) {
         Py_DECREF(module);
         return nullptr;
     }

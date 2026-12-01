@@ -1,4 +1,5 @@
 #include "context.hpp"
+#include "feeding.hpp"
 #include "observation_layout.hpp"
 #include "social.hpp"
 #include "world.hpp"
@@ -99,6 +100,7 @@ struct ObservationPhase {
     std::vector<SpeciesView> species;
     std::vector<AnimalView> animals;
     std::array<std::vector<Target>, 3> targets;
+    std::vector<std::array<std::vector<Target>, 3>> relationships;
     std::vector<int> occupied, first_occupant;
     std::set<Point> food_cells;
     std::map<int, int> scent_cells;
@@ -110,8 +112,8 @@ struct ObservationPhase {
     unsigned observer_stamp = 0;
 
     explicit ObservationPhase(World &w, bool mating_only = false)
-        : world(w), decisions(w, mating_only), width(w.width()),
-          height(w.height()), tick(w.tick()),
+        : world(w), decisions(w, true), width(w.width()), height(w.height()),
+          tick(w.tick()),
           channels(2 * int(w.config.at("species").fields().size())),
           occupied(mating_only ? 0 : width * height, -1),
           first_occupant(mating_only ? 0 : width * height, -1),
@@ -288,6 +290,41 @@ struct ObservationPhase {
                     scent_cells[entry.items()[0].as_int()] =
                         entry.items()[1].as_int();
         }
+        if (std::any_of(species.begin(), species.end(),
+                        [](const auto &view) { return view.version >= 8; }))
+            relationships.resize(species.size());
+        for (std::size_t index = 0; index < species.size(); ++index) {
+            if (species[index].version < 8)
+                continue;
+            const auto &settings = configuration[index].second;
+            auto &groups = relationships[index];
+            // Static permissions select candidates before top-k, never after
+            // it.
+            const Value *observer = nullptr;
+            for (const auto &body : source)
+                if (body.text("species") == configuration[index].first) {
+                    observer = &body;
+                    break;
+                }
+            for (const auto &point : targets[0]) {
+                if (observer &&
+                    resource_allowed(w, *observer, point.x, point.y))
+                    groups[0].push_back(point);
+            }
+            for (const auto &body : source) {
+                Target point{body.integer("id"), body.integer("x"),
+                             body.integer("y"), 0};
+                if (can_hunt(settings, body.text("species"), w.species(body))) {
+                    point.order = int(groups[1].size());
+                    groups[1].push_back(point);
+                }
+                if (is_threat(settings, body.text("species"),
+                              w.species(body))) {
+                    point.order = int(groups[2].size());
+                    groups[2].push_back(point);
+                }
+            }
+        }
         std::size_t largest = 0;
         for (const auto &category : targets)
             largest = std::max(largest, category.size());
@@ -300,6 +337,21 @@ struct ObservationPhase {
     int occupant(Point cell) const {
         return in_bounds(cell) ? occupied[cell.second * width + cell.first]
                                : -1;
+    }
+    // Occupancy already belongs to this immutable phase. Do not construct a
+    // second DecisionContext's positions/food/population/eligibility maps just
+    // to query birth cells; eligibility itself is a pure world-state predicate.
+    bool birth_space(const Value &first, const Value &second) const {
+        for (const auto *parent : {&first, &second}) {
+            for (const auto &direction : directions) {
+                int x = parent->integer("x") + direction[0];
+                int y = parent->integer("y") + direction[1];
+                if (occupant({x, y}) < 0 &&
+                    world.birth_cell_allowed(*parent, x, y))
+                    return true;
+            }
+        }
+        return false;
     }
     bool sees(const AnimalView &observer, int x, int y) {
         const auto &spec = species[observer.species];
@@ -362,8 +414,8 @@ void mating(ObservationPhase &phase, const AnimalView &a,
                 phase.world.animal(a.id), phase.world.animal(b.id),
                 spec.rules->integer("mate_radius", 2)))
             continue;
-        if (phase.decisions.birth_space(phase.world.animal(a.id),
-                                        phase.world.animal(b.id))) {
+        if (phase.birth_space(phase.world.animal(a.id),
+                              phase.world.animal(b.id))) {
             pair = true;
             consent = consent || b.intent > 0;
         }
@@ -380,7 +432,7 @@ void mating(ObservationPhase &phase, const AnimalView &a,
         }
         out.push_back(dx);
         out.push_back(dy);
-        if (version != 7)
+        if (version < 7)
             out.push_back(std::sqrt(double(bestdist)) /
                           std::max(1, spec.limit));
         out.push_back(1);
@@ -390,7 +442,7 @@ void mating(ObservationPhase &phase, const AnimalView &a,
                                  : std::make_pair(0.0, 0.0);
         out.push_back(zero.first);
         out.push_back(zero.second);
-        out.insert(out.end(), version == 7 ? 2 : 3, 0);
+        out.insert(out.end(), version >= 7 ? 2 : 3, 0);
     }
     out.push_back(pair);
     if (version >= 4) {
@@ -496,8 +548,8 @@ void history(ObservationPhase &phase, const AnimalView &a,
         for (int slot = 0; slot < k; ++slot) {
             if (slot >= int(ids.size())) {
                 auto start = out.size();
-                out.insert(out.end(), version == 7 ? 7 : 7 + 3 * steps, 0);
-                if (version >= 5 && version != 7) {
+                out.insert(out.end(), version >= 7 ? 7 : 7 + 3 * steps, 0);
+                if (version >= 5 && version < 7) {
                     auto z = rotate(0.0, 0.0, a.heading);
                     out[start] = z.first;
                     out[start + 1] = z.second;
@@ -561,7 +613,7 @@ void history(ObservationPhase &phase, const AnimalView &a,
             for (const auto &p : current.items())
                 if (p.items()[0].as_int() == id)
                     visible = 1;
-            if (version == 7) {
+            if (version >= 7) {
                 double vx = 0, vy = 0, reliability = 0;
                 if (points.size() > 1) {
                     auto first = *points.begin(), end = *points.rbegin();
@@ -653,7 +705,7 @@ void scent(ObservationPhase &phase, const AnimalView &a,
             continue;
         int dx = p.first - start.first, dy = p.second - start.second,
             cell = p.second * phase.width + p.first;
-        if (spec.version != 7 || dx || dy)
+        if (spec.version < 7 || dx || dy)
             for (std::size_t i = 0; i < groups.size(); ++i) {
                 double strength = 0, fresh = 0;
                 for (int group : groups[i]) {
@@ -668,7 +720,7 @@ void scent(ObservationPhase &phase, const AnimalView &a,
                                             : std::max(strength, value);
                     fresh = std::max(fresh, value);
                 }
-                if (spec.version != 7) {
+                if (spec.version < 7) {
                     Point direction{(dx > 0) - (dx < 0), (dy > 0) - (dy < 0)};
                     if (spec.version >= 5) {
                         auto r = relative(direction, a.heading);
@@ -699,7 +751,7 @@ void scent(ObservationPhase &phase, const AnimalView &a,
                 }
             }
     }
-    if (spec.version != 7) {
+    if (spec.version < 7) {
         out.insert(out.end(), grid.begin(), grid.end());
         return;
     }
@@ -868,7 +920,8 @@ void finish_approach_progress(World &w, const Value &before,
                  .get("reproduction")
                  .flag("require_mutual_visibility") &&
              !w.sees(w.animal(target), w.animal(id))) ||
-            (w.has_terrain() && (w.depth(x, y) || w.depth(a.x, a.y))))
+            (!w.habitat_suitable(w.animal(id), x, y) ||
+             !w.habitat_suitable(w.animal(id), a.x, a.y)))
             continue;
         double current = approach_score(a.x, a.y, a.heading, mate, aligned),
                own_before = approach_score(x, y, heading, mate, aligned),
@@ -982,14 +1035,17 @@ std::map<int, std::vector<double>> observe(World &w) {
         std::array<std::vector<Target>, 3> selected;
         for (int category = 0; category < 3; ++category) {
             selected[category] =
-                nearest(phase, a, phase.targets[category], k, radius);
+                nearest(phase, a,
+                        v >= 8 ? phase.relationships[a.species][category]
+                               : phase.targets[category],
+                        k, radius);
             for (int slot = 0; slot < k; ++slot) {
                 if (slot >= int(selected[category].size())) {
                     auto zero =
                         v >= 5 ? rotate(0.0, 0.0, h) : std::make_pair(0.0, 0.0);
                     out.push_back(zero.first);
                     out.push_back(zero.second);
-                    out.insert(out.end(), v == 7 ? 1 : 2, 0);
+                    out.insert(out.end(), v >= 7 ? 1 : 2, 0);
                     continue;
                 }
                 const auto &target = selected[category][slot];
@@ -1003,7 +1059,7 @@ std::map<int, std::vector<double>> observe(World &w) {
                     out.push_back(dx);
                     out.push_back(dy);
                 }
-                if (v != 7)
+                if (v < 7)
                     out.push_back(norm(target.x - a.x, target.y - a.y) /
                                   radius);
                 out.push_back(1);
@@ -1030,18 +1086,24 @@ std::map<int, std::vector<double>> observe(World &w) {
             Point front{a.x + directions[h][0], a.y + directions[h][1]};
             int target = phase.occupant(front);
             bool attack =
-                spec.attack && spec.category == 2 && target >= 0 &&
-                phase.species[phase.animals[target].species].category == 1 &&
+                spec.attack && target >= 0 &&
+                can_hunt(w.species(w.animal(a.id)),
+                         w.animal(phase.animals[target].id).text("species"),
+                         w.species(w.animal(phase.animals[target].id))) &&
                 spec.attack_damage > 0;
             bool eat = spec.eat && a.energy < spec.max_energy &&
-                       spec.bite_size > 0 && spec.energy_per_food > 0 &&
-                       (phase.food_cells.count(front) ||
-                        phase.food_cells.count({a.x, a.y}));
-            if (v != 7 || spec.observe_attack)
+                       spec.bite_size > 0 &&
+                       resource_conversion(w, w.animal(a.id)).number() > 0 &&
+                       ((phase.food_cells.count(front) &&
+                         resource_allowed(w, w.animal(a.id), front.first,
+                                          front.second)) ||
+                        (phase.food_cells.count({a.x, a.y}) &&
+                         resource_allowed(w, w.animal(a.id), a.x, a.y)));
+            if (v < 7 || spec.observe_attack)
                 out.push_back(attack);
-            if (v != 7 || spec.observe_eat)
+            if (v < 7 || spec.observe_eat)
                 out.push_back(eat);
-            if (v != 7 || spec.observe_swim)
+            if (v < 7 || spec.observe_swim)
                 out.push_back(spec.swim &&
                               w.movement_reason(w.animal(a.id), front.first,
                                                 front.second, "swim",
@@ -1052,11 +1114,20 @@ std::map<int, std::vector<double>> observe(World &w) {
             history(phase, a, selected, spec.history_steps, k, radius, v, out);
         if (!spec.brain->get("scent_observation").null())
             scent(phase, a, out);
+        if (v >= 8) {
+            auto mode =
+                w.species(w.animal(a.id)).get("habitat").text("mode", "land");
+            const auto &direction = directions[h];
+            out.insert(out.end(),
+                       {w.depth(a.x, a.y) / 10,
+                        w.depth(a.x + direction[0], a.y + direction[1]) / 10,
+                        double(mode == "aquatic"), double(mode == "flying")});
+        }
         if (w.social()) {
             const auto &plan = spec.plan;
             auto social =
                 w.social()->observe(w, w.animal(a.id), *spec.brain,
-                                    v == 7 ? &plan->actions : nullptr);
+                                    v >= 7 ? &plan->actions : nullptr);
             out.insert(out.end(), social.begin(), social.end());
         }
         if (v == 6)

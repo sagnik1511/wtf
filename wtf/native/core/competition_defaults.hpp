@@ -54,7 +54,7 @@ inline void competition_defaults(Value &config) {
         actions.push("challenge");
         spec["allowed_actions"] = actions;
         auto &brain = config["brains"][spec.text("brain")];
-        if (brain.integer("observation_version", 1) == 7 &&
+        if (brain.integer("observation_version", 1) >= 7 &&
             brain.contains("observation_actions") &&
             equivalent(brain.at("observation_actions"), old_actions))
             brain["observation_actions"] = actions;
@@ -64,7 +64,7 @@ inline void competition_defaults(Value &config) {
     // restores.
     for (auto &entry : config["brains"].fields()) {
         auto &brain = entry.second;
-        if (brain.integer("observation_version", 1) != 7)
+        if (brain.integer("observation_version", 1) < 7)
             continue;
         Value menu;
         for (const auto &species : config.at("species").fields()) {

@@ -5,7 +5,7 @@
 For diagrams and the interactive explorer, see [Physics illustrated](physics.md).
 
 Terrain is optional. Existing environments remain flat unless they select a map.
-Optional presets cover several map layouts, keeping one prey species and one predator species:
+Optional presets cover several map layouts. Most keep one prey species and one predator species; the coastal watershed uses four species across three movement habitats:
 
 | Environment | Map |
 | --- | --- |
@@ -32,6 +32,7 @@ Optional presets cover several map layouts, keeping one prey species and one pre
 | [wetlands.json](../environments/wetlands.json) | PPO for both species; slow shallow channels and two broad dry causeways |
 | [canyon.json](../environments/canyon.json) | PPO for both species; stepped walls, broad gaps and a shallow flowing creek |
 | [oasis.json](../environments/oasis.json) | PPO for both species; still-water pool, shallow margins and low surrounding dunes |
+| [coastal_watershed.json](../environments/coastal_watershed.json) | Four independent A2C species on a 64 × 40 watershed: land grazers and omnivores, aquatic fish and flying omnivores; selective feeding, explicit threats and V8 observations |
 
 ```sh
 .venv/bin/python -m wtf.cli environments/river_crossing.json --runs 10 --progress
@@ -91,6 +92,59 @@ deeper networks, even with the same observation width. Exact checkpoint resume c
 to use its saved configuration.
 
 ## Landscape-inspired maps
+
+### Coastal watershed with four species
+
+![Static coastal watershed map showing two hill regions, a continuous river and lake, shallow crossings, coast and islands](assets/geography/coastal_watershed.svg)
+
+[Map JSON](../maps/coastal_watershed.json) · [Environment JSON](../environments/coastal_watershed.json)
+
+The 64 × 40 map combines western and eastern hills, a meandering river, a lake,
+a coastal outlet and offshore islands. Shallow river reaches provide crossings
+for land animals while preserving connected water for fish. Elevation rises in
+one-unit terraces; rocks block every movement type. The map is an authored test
+landscape, not a biological calibration or a hydrological model.
+
+| Species | Initial population | Movement | Configured food | Configured threats |
+| --- | --- | --- | --- | --- |
+| `grazer` | 20 | Land | Resource patches | `forager` |
+| `forager` | 8 | Land | Resources, grazers, fish and birds | None |
+| `fish` | 16 | Aquatic | Resource patches | `forager`, `bird` |
+| `bird` | 8 | Flying | Resources and fish | `forager` |
+
+These are configurable ecological roles. For example, the forager can hunt an
+omnivorous bird, rather than being restricted to resource-eating species.
+Threat lists inform observations; they do not force fleeing or prevent an
+animal from choosing another action. Food-specific energy gains and reward
+multipliers express feeding value without directly biasing action logits.
+
+The preset places 160 of its 480 resource patches in water, leaving 320 dry
+patches. Its 1,500-step horizon and low routine energy costs follow the
+[coastal energy profile](calibration.md#coastal-watershed-energy-profile).
+Aquatic resources use
+the existing resource growth system; no separate algae or vegetation life cycle
+is implied. Aquatic founders start in water. Flying animals share cells and
+attack reach with the other animals, cross water safely and pay a 1.5× movement
+energy multiplier. Walls still block them. Aquatic animals stranded on land lose
+energy and take progressively increasing damage.
+
+Every species uses a private 16-unit A2C brain with V8 relationship observations,
+top-k = 3, blended scent and general late consequences. Day–night lighting is
+enabled; personal movement history is off. Matching opposite-sex founders begin
+adjacent, but maturity, health, energy, mutual visibility, consent and proximal
+mating radii still gate reproduction. Brain types, food relationships, threats,
+habitat costs and populations are all JSON controls. This starting configuration
+is for exploring the new interactions; it does not establish population stability
+or improved learning.
+
+```sh
+.venv/bin/python -m wtf run coastal_watershed --engine cpp --runs 1 --seed 100 --progress
+```
+
+V8 requires fresh or matching V8 weights. Existing presets and earlier saved
+brains keep their captured observation and movement contracts.
+
+### Existing two-species landscapes
 
 The meandering-river preset uses **A2C prey and GRPO predators**. The other three
 new presets use **PPO for both species**. Population, health, food and

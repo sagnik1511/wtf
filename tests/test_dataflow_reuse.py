@@ -27,7 +27,7 @@ from wtf.learning.brain import Experience
 from wtf.learning.brains import create_brain
 from wtf.storage.recording import RecordingStore
 from wtf.storage.replay_io import load_chunk
-from work.benchmark_dataflow import configuration
+from work.benchmark_dataflow import configuration, benchmark
 
 
 class BenchmarkMethodTests(unittest.TestCase):
@@ -43,6 +43,69 @@ class BenchmarkMethodTests(unittest.TestCase):
                 for spec in config["species"].values()
             }
             self.assertEqual(actual, {kind})
+
+    def test_coastal_and_founder_benchmarks_keep_distinct_measurement_controls(self):
+        for case in ("coastal", "genesis", "python_genesis"):
+            args = SimpleNamespace(
+                source=Path(__file__).resolve().parents[1], case=case, seed=100, steps=8
+            )
+            config = validate(configuration(args))
+            self.assertEqual(config["experiment"]["world_seed_policy"], "fixed")
+            self.assertEqual(len(config["species"]), 4)
+            self.assertEqual(
+                {
+                    config["brains"][s["brain"]]["type"]
+                    for s in config["species"].values()
+                },
+                {"a2c"},
+            )
+            counts = [s["initial_population"] for s in config["species"].values()]
+            self.assertEqual(
+                counts, [20, 8, 16, 8] if case == "coastal" else [400, 100, 200, 100]
+            )
+            if case != "coastal":
+                self.assertTrue(
+                    all(
+                        s["spawn"]["mode"] == "random"
+                        for s in config["species"].values()
+                    )
+                )
+
+    def test_benchmark_rejects_mismatched_optional_kernel_backends(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest = root / "fixtures/saved/playback/recording.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text("{}")
+            args = SimpleNamespace(
+                output=root / "report.json",
+                fixtures=root / "fixtures",
+                baseline=root,
+                source=root,
+                repeats=1,
+                steps=1,
+                seed=100,
+                cases=["ppo"],
+            )
+            row = {
+                "algorithms": {"animal": "ppo"},
+                "state_sha256": "same",
+                "replay_sha256": "same",
+                "frames": 0,
+                "tick": 1,
+                "updates": 1,
+                "seconds": 1.0,
+                "rss_bytes": 100,
+            }
+            with patch(
+                "work.benchmark_dataflow.invoke",
+                side_effect=[
+                    dict(row, backends={"cpu_kernels": "python"}),
+                    dict(row, backends={"cpu_kernels": "native"}),
+                ],
+            ):
+                with self.assertRaisesRegex(AssertionError, "backends mismatch"):
+                    benchmark(args)
 
 
 class AggregateReuseTests(unittest.TestCase):

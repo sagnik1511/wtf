@@ -246,6 +246,13 @@
           "type": "number",
           "minimum": 0,
           "description": "Food quantity regenerated per patch per simulation step, capped by capacity."
+        },
+        "aquatic_patch_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65536,
+          "default": 0,
+          "description": "Number of the total patch_count allocated to water cells; remaining patches occupy dry cells. Cannot exceed patch_count or available water cells."
         }
       },
       "required": [
@@ -426,8 +433,8 @@
             "description": "Number of founder animals of this species."
           },
           "diet": {
-            "enum": ["resource", "prey"],
-            "description": "Resource-eating animals consume food patches; prey-eating animals hunt resource-eating animals across species."
+            "enum": ["resource", "prey", "omnivore"],
+            "description": "Legacy feeding category; omnivores require explicit feeding relationships. Explicit feeding permissions are authoritative."
           },
           "allowed_actions": {
             "type": "array",
@@ -608,6 +615,100 @@
                   "energy_per_kill"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "initial_energy": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Energy granted to a founder or newborn of this species."
+                  },
+                  "max_energy": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Upper bound on stored animal energy."
+                  },
+                  "max_health": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Initial health and health cap; current reproduction eligibility uses absolute health units."
+                  },
+                  "living_cost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Energy charged each step regardless of selected action, before circadian scaling."
+                  },
+                  "movement_cost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Additional energy charged for movement actions, before circadian scaling and geography surcharges."
+                  },
+                  "starvation_damage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Health lost per step while energy is exhausted."
+                  },
+                  "vision_radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 256,
+                    "description": "Base radial sight distance in grid cells before optional sunlight and water modifiers."
+                  },
+                  "bite_size": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Maximum food units consumed by one successful eat action."
+                  },
+                  "energy_per_food_unit": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Energy granted per consumed food unit, subject to the animal energy cap."
+                  },
+                  "water_vision_bonus": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 32,
+                    "description": "Maximum additional sight cells permitted along open-water rays."
+                  },
+                  "field_of_view_degrees": {
+                    "type": "integer",
+                    "enum": [150, 180, 210, 360],
+                    "default": 210,
+                    "description": "Visual angular field centered on heading. Fresh resource eaters default to 150 degrees (+/-75), prey eaters to 210 degrees (+/-105). Explicit 150, 180, 210 or 360 overrides the diet default. At 210, sight extends 15 degrees behind each side; 360 is circular. Captured legacy omission retains 360. Applies to visible targets, mates and witnessed outcomes. Mutual mating visibility also gates reproduction action eligibility and births when required; scent and ordinary movement eligibility remain independent of this visual field."
+                  },
+                  "attack_damage": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Health damage contributed by an attack; simultaneous attackers share kill credit rules."
+                  },
+                  "attack_cost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Additional energy cost of selecting attack."
+                  },
+                  "energy_per_kill": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Energy supplied by a kill, subject to the killer energy cap and shared-kill accounting."
+                  }
+                },
+                "required": [
+                  "initial_energy",
+                  "max_energy",
+                  "max_health",
+                  "living_cost",
+                  "movement_cost",
+                  "starvation_damage",
+                  "vision_radius",
+                  "bite_size",
+                  "energy_per_food_unit",
+                  "attack_damage",
+                  "attack_cost",
+                  "energy_per_kill"
+                ],
+                "additionalProperties": false,
+                "description": "Combined resource feeding and hunting body for explicit mixed diets."
               }
             ],
             "description": "Physical energy, health, sight and diet-specific feeding/combat parameters."
@@ -1074,6 +1175,100 @@
                 "description": "Positive increase in health damage per senescent step. At elapsed senescent step n (starting at 1), damage is min(current health, n * this increment). There is no configured maximum age or terminal age cutoff."
               }
             }
+          },
+          "habitat": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Physical movement and lifecycle habitat. Omission preserves legacy land rules; all modes share occupancy and blocked walls.",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["land", "aquatic", "flying"],
+                "default": "land",
+                "description": "Land requires swim to enter water; aquatic moves normally in water and suffers progressive stranding on dry ground; flying crosses water/elevation without water damage or current drift."
+              },
+              "movement_energy_multiplier": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Multiplies ordinary movement energy cost, default 1.5 for flying and 1 for other modes; does not change action selection."
+              },
+              "dry_energy_cost": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000,
+                "default": 2,
+                "description": "Additional energy spent per dry step by aquatic animals."
+              },
+              "dry_damage": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000,
+                "default": 1,
+                "description": "Health damage on the first consecutive dry step of an aquatic animal."
+              },
+              "dry_damage_growth": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000,
+                "default": 0.05,
+                "description": "Additional stranding damage per consecutive dry step beyond the first; entering water resets the private counter."
+              }
+            }
+          },
+          "feeding": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Directed food permissions, explicit threats and food-specific intake/feedback. Learned action logits choose behavior; omission preserves legacy diets.",
+            "properties": {
+              "resources": {
+                "type": "boolean",
+                "description": "Permit resource feeding. Defaults to true for resource and omnivore diets, false for prey diets."
+              },
+              "prey": {
+                "type": "object",
+                "description": "Map edible other species names to food values. Omission means no targets in an explicit feeding block; same-species hunting is disallowed.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "energy_per_kill": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100000,
+                      "description": "Energy from one kill of this species, capped by missing body energy; defaults to body.energy_per_kill."
+                    },
+                    "reward_multiplier": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100000,
+                      "description": "Multiplier on feeding feedback for this species; defaults to one and never directly biases action logits."
+                    }
+                  }
+                }
+              },
+              "resource_energy_per_unit": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100000,
+                "description": "Energy per resource unit; defaults to body.energy_per_food_unit."
+              },
+              "resource_reward_multiplier": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100000,
+                "description": "Multiplier on resource energy-gained feedback; defaults to one."
+              },
+              "threats": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Known species perceived as threats in V8, independently of food. Explicit block omission means no threats; self-species may be named for competition."
+              }
+            }
           }
         },
         "required": [
@@ -1107,6 +1302,19 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "diet": {
+                  "const": "omnivore"
+                }
+              },
+              "required": ["diet"]
+            },
+            "then": {
+              "required": ["feeding"]
+            }
           }
         ]
       },
@@ -1126,8 +1334,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "hidden_layers": {
                 "type": "array",
@@ -1505,8 +1713,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -1918,8 +2126,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -2290,8 +2498,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -2655,8 +2863,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -3056,8 +3264,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -3469,8 +3677,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -3882,8 +4090,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -4292,8 +4500,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "learning_rate": {
                 "type": "number",
@@ -4708,8 +4916,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -5121,8 +5329,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -5556,8 +5764,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "network": {
                 "type": "object",
@@ -5936,8 +6144,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "learning_rate": {
                 "type": "number",
@@ -6345,8 +6553,8 @@
               },
               "observation_version": {
                 "enum": [1, 2, 3, 4, 5, 6, 7],
-                "maximum": 7,
-                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported."
+                "maximum": 8,
+                "description": "Observation layout: 1 legacy, 2 terrain, 3 mating, 4 consent, 5 forward/right spatial coordinates and attack/eat/swim opportunity inputs. Older layouts retain their semantics; changing versions requires compatible fresh weights. Version 6 encodes V5 cues as soft categories, retains exact flags and requires compatible fresh weights. Version 7 uses compact numeric cues, summarized personal movement, four-value scent bearings and configured-action consequence rows; earlier versions remain supported. V8 uses configured food/threat relationships and four habitat cues over compact V7."
               },
               "learning_rate": {
                 "type": "number",

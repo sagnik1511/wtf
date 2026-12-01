@@ -67,7 +67,7 @@ export function compactLayout(template) {
   );
 }
 export function inputLabels(template = {}, length = 20) {
-  if (template?.observation_version === 7) {
+  if (template?.observation_version >= 7) {
     const names = compactLayout(template).names;
     return Array.from({ length }, (_, i) => names[i] ?? `Input ${i}`);
   }

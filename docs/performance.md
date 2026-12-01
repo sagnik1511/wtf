@@ -2019,6 +2019,98 @@ this local ARM64 validation is not an NVIDIA benchmark. No biology, precision,
 learning cadence, observation values or playback controls are changed to obtain
 a faster result.
 
+## Whole-workflow inference and habitat setup
+
+This follow-up compares against the frozen working tree containing the pending
+food-web, habitat and V8 implementation, including the earlier data-flow changes.
+The captured benchmark configurations precede the later coastal energy-budget
+calibration; these are implementation comparisons, not current-preset efficacy
+results.
+It is an incremental comparison between native engines, not a Python-to-C++
+rewrite measurement. Rebuild each engine from its own source before measuring.
+Match the optional CPython arithmetic/codec extension on both sides as well;
+comparing a native decoder with the Python fallback would confound an unchanged
+server control with backend selection.
+
+Native dense prediction now alternates two call-local layer buffers instead of
+copying the input and retaining every layer's backward tape. Affine accumulation
+and activation order are unchanged. Actor-policy and augmented-PPO action
+selection use this inference path; training/backpropagation and explicitly
+requested hidden-activation diagnostics retain their full tapes. Recurrent
+memory, late adjustments, optimizer ownership and RNG sequencing are unchanged.
+The buffers disappear at return, so this introduces no persistent mutable
+cross-animal workspace.
+
+A standalone C++ probe compares 192 full/ranged predictions bit for bit,
+including empty ranges, signed zero, varied network shapes and large finite
+inputs. For one `128 → 64 → 32 → 16 → 4` prediction, its allocation counter
+reports seven allocations requesting 2,104 bytes for the former full-tape path
+versus two requesting 768 bytes for rolling inference. These are requested
+allocation totals inside that probe, not retained memory, process RSS or a
+claim about every learner's total workspace.
+
+Native observation construction also reuses its own immutable occupancy grid
+for short-circuit birth-space checks. Its decision context supplies eligibility
+without rebuilding the positions, food and population maps already represented
+by that observation phase. Final reproduction still validates current state.
+For mixed-habitat founder placement in both Python and C++, a local dry-cell
+counter is initialized once and decremented when a dry cell leaves the shared
+pool. It replaces a whole-pool recount per founder without changing candidate
+order, habitat reservations or random draws. Neither optimization adds a cache
+that survives a phase or world construction.
+
+The maintained `work.benchmark_dataflow` runner includes the existing native
+learners/capture/server probes plus the four-species coastal world and separate
+Python/native 800-founder construction probes. Founder timing includes world
+construction but excludes learner creation and state hashing; native loop and
+capture timing retain their earlier bootstrap/verification exclusions. Use
+recorded per-species algorithm maps rather than deriving learner identity from
+the preset filename.
+
+### Matched-backend follow-up measurements
+
+Five alternating fresh-process pairs per case ran locally on macOS ARM64 and
+Python 3.12.9 with seed 100. Ordinary native loop, coastal and capture cases use
+256 simulation steps; the mixed q-network/GRPO case uses 64 steps with the
+eight/four-animal controls described above. Genesis cases measure construction
+only. The server control executes the same six repeated/backward movement,
+competition and telemetry query groups against an immutable 768-step fixture;
+it does not simulate an episode. Both snapshots rebuilt the C++ engine and
+CPython kernels; each worker reports its selected backends and
+the runner rejects mismatches. All 55 pairs matched state hashes, work counts
+and algorithm maps; captured frames and server responses also matched exactly.
+The raw authoritative report remains local under the ignored benchmark cache.
+Earlier comparisons with mismatched native/Python codecs were discarded.
+
+| Workload | Before / after median elapsed | Before ÷ after | Before / after median peak RSS |
+| --- | --- | --- | --- |
+| Ordinary PPO | 0.574599 / 0.566577 s | 1.014× | 42.66 / 42.62 MiB |
+| Masked PPO | 0.638837 / 0.631782 s | 1.011× | 42.94 / 42.94 MiB |
+| Legacy `q_network` | 0.206912 / 0.199615 s | 1.037× | 50.00 / 50.11 MiB |
+| Scalar DQN | 0.566710 / 0.552764 s | 1.025× | 58.06 / 57.97 MiB |
+| A2C | 0.276675 / 0.269227 s | 1.028× | 38.59 / 38.70 MiB |
+| Mixed q-network/GRPO | 0.091138 / 0.085934 s | 1.061× | 31.89 / 31.94 MiB |
+| Four-species coastal A2C | 0.246548 / 0.239829 s | 1.028× | 37.64 / 37.94 MiB |
+| Native habitat founder construction | 0.004108 / 0.003531 s | 1.163× | 29.91 / 29.95 MiB |
+| Python habitat founder construction | 0.172396 / 0.014488 s | 11.900× | 26.02 / 26.05 MiB |
+| Full native capture | 1.332454 / 1.310870 s | 1.016× | 69.39 / 69.34 MiB |
+| Unchanged replay-server control | 3.166436 / 3.153049 s | 1.004× | 46.27 / 45.64 MiB |
+
+Loop gains are modest; the server control is effectively flat and establishes
+no new server optimization. Median peak RSS increases by at most about 0.30 MiB
+in this matrix, so reduced temporary allocation is not a general process-RAM
+reduction claim. Full capture retains all configured replay data and its IO.
+Server timing excludes HTTP/JSON transport.
+
+Founder-only cases place 800 animals (400/100/200/100) at random on the 64 × 40
+coastal map without creating learners. Python measures `World` construction;
+native measures `world_create` returning a plain world record. Compare each
+case only against its own baseline: their different API boundaries do not
+establish absolute Python-versus-C++ initialization cost, and the 11.900× result
+is not a full experiment-startup or training speedup. Verification hashes are
+outside every timed region. See the [pending rollout](releases/0.1.0.10.md)
+for implementation validation.
+
 ## Compact viewer layout
 
 This layout follow-up changes available drawing area, not simulation speed or

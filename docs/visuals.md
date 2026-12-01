@@ -51,9 +51,11 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Distributional action values (SVG)](visual-previews/diagrams/distributional-action-values-svg.md) | [distributional-action-values.svg](assets/diagrams/distributional-action-values.svg) |
 | [Early stopping patience (SVG)](visual-previews/diagrams/early-stopping-patience-svg.md) | [early-stopping-patience.svg](assets/diagrams/early-stopping-patience.svg) |
 | [Escape and consent (SVG)](visual-previews/diagrams/escape-and-consent-svg.md) | [escape-and-consent.svg](assets/diagrams/escape-and-consent.svg) |
+| [Food web decisions (SVG)](visual-previews/diagrams/food-web-decisions-svg.md) | [food-web-decisions.svg](assets/diagrams/food-web-decisions.svg) |
 | [From configuration to experiment (SVG)](visual-previews/diagrams/from-configuration-to-experiment-svg.md) | [from-configuration-to-experiment.svg](assets/diagrams/from-configuration-to-experiment.svg) |
 | [From recorded behavior to an assessment (SVG)](visual-previews/diagrams/from-recorded-behavior-to-an-assessment-svg.md) | [from-recorded-behavior-to-an-assessment.svg](assets/diagrams/from-recorded-behavior-to-an-assessment.svg) |
 | [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) | [grpo-trial-isolation.svg](assets/diagrams/grpo-trial-isolation.svg) |
+| [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) | [habitat-lifecycle.svg](assets/diagrams/habitat-lifecycle.svg) |
 | [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) | [inspector-current-and-sampled.svg](assets/diagrams/inspector-current-and-sampled.svg) |
 | [MAPPO information boundaries (SVG)](visual-previews/diagrams/mappo-information-boundaries-svg.md) | [mappo-information-boundaries.svg](assets/diagrams/mappo-information-boundaries.svg) |
 | [Masked decisions (SVG)](visual-previews/diagrams/masked-decisions-svg.md) | [masked-decisions.svg](assets/diagrams/masked-decisions.svg) |
@@ -89,6 +91,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | --- | --- |
 | [Alpine pass (SVG)](visual-previews/geography/alpine_pass-svg.md) | [alpine_pass.svg](assets/geography/alpine_pass.svg) |
 | [Canyon (SVG)](visual-previews/geography/canyon-svg.md) | [canyon.svg](assets/geography/canyon.svg) |
+| [Coastal watershed (SVG)](visual-previews/geography/coastal_watershed-svg.md) | [coastal_watershed.svg](assets/geography/coastal_watershed.svg) |
 | [Grasslands (SVG)](visual-previews/geography/grasslands-svg.md) | [grasslands.svg](assets/geography/grasslands.svg) |
 | [Lake islands (SVG)](visual-previews/geography/lake_islands-svg.md) | [lake_islands.svg](assets/geography/lake_islands.svg) |
 | [Land bridge (SVG)](visual-previews/geography/land_bridge-svg.md) | [land_bridge.svg](assets/geography/land_bridge.svg) |

@@ -1,4 +1,5 @@
 #include "world.hpp"
+#include "feeding.hpp"
 #include "observation_layout.hpp"
 #include "reproductive_drive.hpp"
 #include "sensing.hpp"
@@ -72,8 +73,9 @@ std::string personal(const World &world, const Value &a, const Value &r) {
     if (a.num("energy") < r.num("min_energy") ||
         a.num("energy") <= r.num("energy_cost"))
         return "low_energy";
-    if (world.depth(a.integer("x"), a.integer("y")))
-        return "in_water";
+    if (!world.habitat_suitable(a, a.integer("x"), a.integer("y")))
+        return habitat_mode(world.species(a)) == "land" ? "in_water"
+                                                        : "unsuitable_habitat";
     return "";
 }
 bool ready(Value &a, const Value &r, Random &rng) {
@@ -427,20 +429,22 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         Value *patch = nullptr;
         for (auto p : {pos(a), front(a)}) {
             for (auto &r : resources())
-                if (pos(r) == p && r.num("quantity") > 0) {
+                if (pos(r) == p && r.num("quantity") > 0 &&
+                    resource_allowed(*this, a, p.first, p.second)) {
                     patch = &r;
                     break;
                 }
             if (patch)
                 break;
         }
-        double conv = b.num("energy_per_food_unit");
+        Value conversion = resource_conversion(*this, a);
+        double conv = conversion.number();
         if (patch && conv > 0) {
             Value limit = (b.num("max_energy") - a.num("energy")) / conv;
             Value amount = minimum(
                 minimum(patch->at("quantity"), b.at("bite_size")), limit);
             (*patch)["quantity"] = subtract(patch->at("quantity"), amount);
-            Value gained = multiply(amount, b.at("energy_per_food_unit"));
+            Value gained = multiply(amount, conversion);
             a["energy"] = add(a.at("energy"), gained);
             if (gained.number() > 0)
                 events.push(event(
@@ -457,7 +461,8 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         if (actions.at(a.integer("id")) == "attack" && a.num("health") > 0) {
             auto it = positions.find(front(a));
             if (it != positions.end() &&
-                species(animal(it->second)).text("diet") == "resource" &&
+                can_hunt(species(a), animal(it->second).text("species"),
+                         species(animal(it->second)), true) &&
                 body(a).num("attack_damage") > 0) {
                 auto found = std::find_if(
                     attacks.begin(), attacks.end(),
@@ -506,7 +511,8 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
             auto &killer = animal(killer_id);
             const auto &b = body(killer);
             Value available = subtract(b.at("max_energy"), killer.at("energy"));
-            Value gained = minimum(b.at("energy_per_kill"), available);
+            Value gained = minimum(
+                kill_energy(*this, killer, target.text("species")), available);
             killer["energy"] = add(killer.at("energy"), gained);
             Value killed = event("kill", killer_id, target_id);
             if (has_terrain() || has_challenges)
@@ -516,13 +522,24 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                 event("energy_gained", killer_id, target_id, gained, "prey"));
         }
     }
-    std::set<int> drowned, aged;
+    std::set<int> drowned, aged, stranded;
     for (auto &a : animals()) {
         int id = a.integer("id");
         const auto &b = body(a);
         Value cost = b.at("living_cost");
         if (is_move(actions.at(id)))
-            cost = add(cost, b.at("movement_cost"));
+            cost = add(
+                cost,
+                species(a).contains("habitat")
+                    ? multiply(b.at("movement_cost"),
+                               species(a).get("habitat").contains(
+                                   "movement_energy_multiplier")
+                                   ? species(a).at("habitat").at(
+                                         "movement_energy_multiplier")
+                                   : Value(habitat_mode(species(a)) == "flying"
+                                               ? 1.5
+                                               : 1.0))
+                    : b.at("movement_cost"));
         if (actions.at(id) == "attack")
             cost = add(cost, b.at("attack_cost"));
         Value energy = subtract(a.at("energy"), cost);
@@ -531,7 +548,43 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         result.rewards[id] +=
             cost.number() * species(a).at("rewards").num("per_energy_cost");
         a["age"] = a.integer("age") + 1;
-        if (has_terrain() && a.num("health") > 0) {
+        const auto mode = habitat_mode(species(a));
+        if (mode == "aquatic" && a.num("health") > 0) {
+            auto key = std::to_string(id);
+            if (depth(a.integer("x"), a.integer("y"))) {
+                if (!state.get("habitat_state").null()) {
+                    state["habitat_state"].erase(key);
+                    if (state["habitat_state"].fields().empty())
+                        state.erase("habitat_state");
+                }
+            } else {
+                if (state.get("habitat_state").null())
+                    state["habitat_state"] = Value::object();
+                int steps = state["habitat_state"].integer(key) + 1;
+                state["habitat_state"][key] = steps;
+                const auto &rules = species(a).get("habitat");
+                terrain_charge(a,
+                               rules.contains("dry_energy_cost")
+                                   ? rules.at("dry_energy_cost")
+                                   : Value(2.0),
+                               events, "stranding");
+                Value base = rules.contains("dry_damage")
+                                 ? rules.at("dry_damage")
+                                 : Value(1.0);
+                Value growth = rules.contains("dry_damage_growth")
+                                   ? rules.at("dry_damage_growth")
+                                   : Value(0.05);
+                Value damage = minimum(a.at("health"),
+                                       add(base, multiply(growth, steps - 1)));
+                a["health"] = subtract(a.at("health"), damage);
+                if (damage.number())
+                    events.push(
+                        event("damage_taken", id, -1, damage, "stranding"));
+                if (a.num("health") <= 0)
+                    stranded.insert(id);
+            }
+        }
+        if (has_terrain() && a.num("health") > 0 && mode == "land") {
             Value water = depth_value(a.integer("x"), a.integer("y"));
             if (water.number() != 0) {
                 const auto &spec = species(a);
@@ -585,6 +638,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         std::string cause = attack_deaths.count(id)        ? "predation"
                             : competition.deaths.count(id) ? "competition"
                             : drowned.count(id)            ? "drowning"
+                            : stranded.count(id)           ? "stranding"
                             : aged.count(id)               ? "aging"
                                                            : "starvation";
         Value death = event("died", id, -1, 0.0, cause);
@@ -613,7 +667,13 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         if (kind == "energy_spent")
             result.rewards[id] += amount * r.num("per_energy_cost");
         else if (kind == "energy_gained") {
-            result.rewards[id] += amount * r.num("per_energy_gained");
+            double multiplier = feeding_reward_multiplier(
+                species(a), cause == "prey"
+                                ? animal(e.integer("target")).text("species")
+                                : "");
+            double feedback = amount * r.num("per_energy_gained");
+            result.rewards[id] +=
+                multiplier == 1 ? feedback : feedback * multiplier;
             auto &totals = frame["metrics"]["energy_gained"];
             totals[a.text("species")] = add(totals.contains(a.text("species"))
                                                 ? totals.at(a.text("species"))
@@ -630,6 +690,12 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
             increment(frame["metrics"]["kills"], a.text("species"));
             increment(a, "kills");
         }
+    }
+    if (!state.get("habitat_state").null()) {
+        for (int id : result.dead)
+            state["habitat_state"].erase(std::to_string(id));
+        if (state["habitat_state"].fields().empty())
+            state.erase("habitat_state");
     }
     last_dead_animals = Value::array();
     for (const auto &a : animals())
@@ -692,7 +758,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         if (!is_ready || (active && !personal(*this, a, r).empty()))
             a["mating_intent_until_tick"] = -1;
         if (is_ready && a.integer("mating_intent_until_tick", -1) >= tick() &&
-            !depth(a.integer("x"), a.integer("y")) &&
+            habitat_suitable(a, a.integer("x"), a.integer("y")) &&
             a.num("health") > r.num("health_threshold") &&
             a.num("energy") >= r.num("min_energy") &&
             a.num("energy") > r.num("energy_cost"))

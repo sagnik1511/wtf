@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 from wtf.storage.replay_io import chunk_path, load_chunk
 from wtf.simulation.reproductive_drive import birth_reward
+from wtf.simulation.feeding import reward_multiplier
 from wtf.inspection.movement import MovementCounts
 from wtf.inspection.feature_checks import FeatureChecks
 from wtf.inspection.experiment_checks import experiment_checks
@@ -117,6 +118,10 @@ class Statistics:
             self.features.action(action)
         cost = (
             body["movement_cost"]
+            * spec.get("habitat", {}).get(
+                "movement_energy_multiplier",
+                1.5 if spec.get("habitat", {}).get("mode") == "flying" else 1,
+            )
             if action in MOVE_ACTIONS
             else body["attack_cost"] if action == "attack" else 0
         )
@@ -130,7 +135,7 @@ class Statistics:
             "rewards"
         ].get("failed_action", 0)
 
-    def event(self, event, animal, parent_reward=None):
+    def event(self, event, animal, parent_reward=None, target_species=None):
         """Accumulate a saved physical or lifecycle event."""
 
         # Keep this ordered phase and its shared state together; splitting it only to
@@ -148,7 +153,13 @@ class Statistics:
             c["reward"] += amount
         elif kind == "energy_gained":
             c["energy_gained"] += amount
-            c["reward"] += amount * rewards["per_energy_gained"]
+            feedback = amount * rewards["per_energy_gained"]
+            multiplier = reward_multiplier(
+                self.config,
+                animal["species"],
+                target_species if event.get("cause") == "prey" else None,
+            )
+            c["reward"] += feedback if multiplier == 1 else feedback * multiplier
             if event.get("cause") == "resource" and amount > 0:
                 c["productive_feeds"] += 1
         elif kind == "damage_dealt":
@@ -481,7 +492,13 @@ def analyze_run(config, frames, window_steps=250, *, include_movement=True, seed
                                 for parent in ids
                             )
                     for stat in destinations(animal["species"]):
-                        stat.event(event, animal, parent_reward)
+                        target = prior.get(event.get("target", -1))
+                        stat.event(
+                            event,
+                            animal,
+                            parent_reward,
+                            target_species=target["species"] if target else None,
+                        )
 
         for animal in animals.values():
             for stat in destinations(animal["species"]):

@@ -15,9 +15,10 @@ Fresh experiments default to base `intent_steps: 5`,
 `intent_persistence: "safe_movement"` and a youth peak of 15 steps. Each species
 can override these values; see the [complete lifecycle configuration](lifecycle.md).
 An eligible explicit `reproduce` choice grants a duration based on current age
-and health. Repeating that choice refreshes it. Rest, safe successful dry walking
-and turning preserve its deadline without renewing it. Blocked movement, water
-movement, eating, attacking and challenging cancel it. Acute harm/forced river
+and health. Repeating that choice refreshes it. Rest, safe successful habitat-suitable movement
+and turning preserve its deadline without renewing it. Blocked or habitat-unsafe movement, eating, attacking and challenging cancel it.
+Land-body water movement remains unsafe; aquatic water movement and flying
+movement follow their configured habitat suitability. Acute harm/forced river
 movement interrupts turning/walking consent. Physical ineligibility clears intent.
 
 No action other than `reproduce` creates consent. Expired intent cannot produce a
@@ -27,8 +28,9 @@ rules. Legacy omitted duration means one-step consent; fresh omitted duration
 resolves to five. Existing weight signatures and observation widths are unchanged.
 
 Both parents must still be alive, same-species/opposite-sex, mature, off cooldown,
-healthy, sufficiently energized, on dry cells, within radius, and connected by
-mutual current visual access and a valid dry route. Fresh
+healthy, sufficiently energized, in a suitable habitat, within radius, and connected by
+mutual current visual access and a valid habitat-suitable route. Land pairs use
+dry cells; aquatic pairs use water; flyers use either. See [habitat rules](food-web.md#land-aquatic-and-flying-movement). Fresh
 `require_mutual_visibility: true` checks both parents' own range, field, water
 credit and wall ray; explicit false or captured absence retains the prior LOS
 rule. The pair needs free child space and species

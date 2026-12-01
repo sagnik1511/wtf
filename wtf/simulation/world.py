@@ -42,6 +42,20 @@ from wtf.simulation.reproductive_drive import (
     intent_duration,
 )
 from wtf.simulation.aging import create_aging
+from wtf.simulation.habitats import (
+    mode as habitat_mode,
+    suitable as habitat_suitable,
+    movement_multiplier,
+    habitat_metabolism,
+)
+from wtf.simulation.feeding import (
+    can_hunt,
+    is_threat,
+    resource_allowed,
+    resource_conversion,
+    kill_energy,
+    reward_multiplier,
+)
 
 
 VISIBILITY_CACHE_LIMIT = 2048
@@ -153,7 +167,7 @@ class World:
 
         # Keep this ordered phase and its shared state together; splitting it only to
         # meet a count obscures the contract.
-        # pylint: disable=too-many-locals,too-many-statements
+        # pylint: disable=too-many-locals,too-many-statements,too-many-branches
         # Keep imports lazy so optional tools and training dependencies load only on
         # this path.
         # pylint: disable=import-outside-toplevel
@@ -165,6 +179,7 @@ class World:
         config = self.config
         self.seed = seed
         self._mate_progress = {}
+        self._habitat_state = {}
         self._aging = create_aging(config, seed)
         self.tick = 0
         self.rng = random.Random(seed ^ 0x12345678)
@@ -206,7 +221,19 @@ class World:
                 for p in layout.sample(pools[side], count)
             ]
         else:
-            resource_cells = layout.sample(free, r["patch_count"])
+            aquatic_patches = r.get("aquatic_patch_count", 0)
+            resource_cells = layout.sample(free, r["patch_count"] - aquatic_patches)
+            if aquatic_patches:
+                resource_cells += layout.sample(
+                    [
+                        p
+                        for p in cells
+                        if p not in self.obstacles
+                        and self.geography
+                        and self.geography.depth(p)
+                    ],
+                    aquatic_patches,
+                )
         self.resources = {
             p: Resource(*p, r["initial_quantity_per_patch"]) for p in resource_cells
         }
@@ -218,6 +245,28 @@ class World:
                 ]
                 for side in ("inside", "outside")
             }
+        mixed_habitats = any(
+            habitat_mode(s) != "land" for s in config["species"].values()
+        )
+        if mixed_habitats:
+            # One shared shuffled cell sequence, with reservations for constrained species.
+            free = [p for p in cells if p not in self.obstacles]
+            layout.shuffle(free)
+        # The mixed-habitat pool only shrinks; keep its dry count rather than
+        # recounting every cell for every founder. Candidate order and RNG stay exact.
+        dry_count = (
+            sum(not (self.geography and self.geography.depth(p)) for p in free)
+            if mixed_habitats
+            else 0
+        )
+        remaining = {
+            kind: sum(
+                s["initial_population"]
+                for s in config["species"].values()
+                if habitat_mode(s) == kind
+            )
+            for kind in ("land", "aquatic")
+        }
         self.animals = {}
         for species_index, (species, s) in enumerate(config["species"].items()):
             # Balanced founders, shuffled independently of layout/actions/learning.
@@ -229,9 +278,57 @@ class World:
                 sexes
             )
             for sex in sexes:
-                x, y = (
-                    spawn_pools[placement["species"][species]] if placement else free
-                ).pop()
+                if mixed_habitats:
+                    kind = habitat_mode(s)
+                    if kind in remaining:
+                        remaining[kind] -= 1
+                    chosen = next(
+                        (
+                            j
+                            for j in range(len(free) - 1, -1, -1)
+                            if habitat_suitable(
+                                s,
+                                self.geography.depth(free[j]) if self.geography else 0,
+                            )
+                            and (
+                                kind != "flying"
+                                or (
+                                    dry_count
+                                    - int(
+                                        not (
+                                            self.geography
+                                            and self.geography.depth(free[j])
+                                        )
+                                    )
+                                    >= remaining["land"]
+                                    and len(free)
+                                    - dry_count
+                                    - int(
+                                        bool(
+                                            self.geography
+                                            and self.geography.depth(free[j])
+                                        )
+                                    )
+                                    >= remaining["aquatic"]
+                                )
+                            )
+                        ),
+                        None,
+                    )
+                    if chosen is None:
+                        raise ValueError(
+                            f"species.{species}: insufficient suitable founder cells"
+                        )
+                    x, y = free.pop(chosen)
+                    dry_count -= int(
+                        not (self.geography and self.geography.depth((x, y)))
+                    )
+                else:
+                    x, y = (
+                        spawn_pools[placement["species"][species]]
+                        if placement
+                        else free
+                    ).pop()
                 i = len(self.animals)
                 self.animals[i] = Animal(
                     i,
@@ -326,7 +423,10 @@ class World:
 
     def terrain_move_cost(self, animal, destination, action):
         """Compute the configured effort of the terrain transition."""
-        if not self.geography:
+        if (
+            not self.geography
+            or habitat_mode(self.config["species"][animal.species]) != "land"
+        ):
             return 0.0
         rules = self.config["species"][animal.species].get("locomotion", {})
         gain = max(
@@ -354,6 +454,8 @@ class World:
         if occupied is not None and destination in occupied:
             return "occupied"
         if not self.geography:
+            return "not_near_water" if action == "swim" else ""
+        if habitat_mode(self.config["species"][animal.species]) != "land":
             return "not_near_water" if action == "swim" else ""
         rules = self.config["species"][animal.species].get("locomotion", {})
         source_depth = self.geography.depth(animal.position)
@@ -397,7 +499,7 @@ class World:
         paths = {}
         for i, a in self.animals.items():
             water = self.geography.water.get(a.position)
-            if not water:
+            if not water or habitat_mode(self.config["species"][a.species]) == "flying":
                 a.drift_x = a.drift_y = 0.0
                 continue
             tx, ty = a.drift_x + water[1], a.drift_y + water[2]
@@ -647,6 +749,55 @@ class World:
                 self.animals.keys(),
                 obstacles_changed or visibility_changed or self._perception_dirty,
             )
+        # Relationship groups are per observer species, shared across its animals.
+        # Bucket versions still invalidate after movement, food exhaustion and edits.
+        if any(
+            b.get("observation_version", 1) >= 8 for b in self.config["brains"].values()
+        ):
+            if not hasattr(self, "_relationship_perception"):
+                self._relationship_perception = {}
+            all_animals = list(self.animals.values())
+            for name, spec in species.items():
+                if (
+                    self.config["brains"][spec["brain"]].get("observation_version", 1)
+                    < 8
+                ):
+                    continue
+                indexes = self._relationship_perception.get(name)
+                if indexes is None:
+                    indexes = self._relationship_perception[name] = (
+                        SpatialIndex(),
+                        SpatialIndex(),
+                        SpatialIndex(),
+                    )
+                observer = next(
+                    (animal for animal in all_animals if animal.species == name), None
+                )
+                points = (
+                    [
+                        (None, p)
+                        for p in food
+                        if observer is not None and resource_allowed(self, observer, p)
+                    ],
+                    [
+                        (animal.id, animal.position)
+                        for animal in all_animals
+                        if can_hunt(self.config, name, animal.species)
+                    ],
+                    [
+                        (animal.id, animal.position)
+                        for animal in all_animals
+                        if is_threat(self.config, name, animal.species)
+                    ],
+                )
+                for index, targets in zip(indexes, points):
+                    index.sync(
+                        targets,
+                        self.animals.keys(),
+                        obstacles_changed
+                        or visibility_changed
+                        or self._perception_dirty,
+                    )
         self._perception_dirty = False
         if any(
             b.get("observation_version", 1) >= 3 or b["type"] == "maskable_ppo"
@@ -801,6 +952,9 @@ class World:
         occupied, food, prey, predators = (
             self._observation_context() if context is None else context
         )
+        version = template.get("observation_version", 1)
+        if version >= 8:
+            food, prey, predators = self._relationship_perception[a.species]
         features = [
             a.energy / body["max_energy"],
             a.health / body["max_health"],
@@ -874,7 +1028,7 @@ class World:
             features += self._tracking.visual.observe(
                 a, self.tick, radius + bonus, top_k, history_steps, targets
             )
-        if "scent_observation" in template and version != 7:
+        if "scent_observation" in template and version < 7:
             features += self._tracking.scent.sample(
                 self, a, template, self._scent_context
             )
@@ -882,9 +1036,9 @@ class World:
             encode_v5(
                 features, template, a.heading, opportunities(self, a, occupied, body)
             )
-        if self._social is not None and version != 7:
+        if self._social is not None and version < 7:
             features += self._social.observe(self, a, template)
-        if version == 7:
+        if version >= 7:
             scent = (
                 self._tracking.scent.sample_compact(
                     self, a, template, self._scent_context
@@ -901,7 +1055,39 @@ class World:
                 else ()
             )
             features = encode_compact(
-                features, template, scent, layout=plan, social=social
+                features,
+                template,
+                scent,
+                layout=plan,
+                social=social,
+                habitat=(
+                    (
+                        (
+                            self.geography.depth(a.position) / 10
+                            if self.geography
+                            else 0.0
+                        ),
+                        (
+                            self.geography.depth(self.front(a)) / 10
+                            if self.geography
+                            else 0.0
+                        ),
+                        float(
+                            self.config["species"][a.species]
+                            .get("habitat", {})
+                            .get("mode", "land")
+                            == "aquatic"
+                        ),
+                        float(
+                            self.config["species"][a.species]
+                            .get("habitat", {})
+                            .get("mode", "land")
+                            == "flying"
+                        ),
+                    )
+                    if version >= 8
+                    else ()
+                ),
             )
         if version == 6:
             features = encode_soft(features, template)
@@ -1031,11 +1217,15 @@ class World:
                 continue
             a = self.animals[i]
             b = self.body(a)
-            candidates = [self.resources.get(p) for p in (a.position, self.front(a))]
+            candidates = [
+                self.resources.get(p)
+                for p in (a.position, self.front(a))
+                if resource_allowed(self, a, p)
+            ]
             patch = next(
                 (r for r in candidates if r is not None and r.quantity > 0), None
             )
-            conversion = b["energy_per_food_unit"]
+            conversion = resource_conversion(self, a)
             if patch is not None and conversion > 0:
                 amount = min(
                     patch.quantity,
@@ -1067,7 +1257,7 @@ class World:
                 target = positions.get(self.front(a))
                 if (
                     target is not None
-                    and self.diet(target) == "resource"
+                    and can_hunt(self.config, a.species, target.species, physical=True)
                     and self.body(a)["attack_damage"] > 0
                 ):
                     attacks[target.id].append(i)
@@ -1093,7 +1283,10 @@ class World:
             if target.health <= 0:
                 killer = self.animals[self.rng.choice(ids)]
                 b = self.body(killer)
-                gained = min(b["energy_per_kill"], b["max_energy"] - killer.energy)
+                gained = min(
+                    kill_energy(self, killer, target.species),
+                    b["max_energy"] - killer.energy,
+                )
                 killer.energy += gained
                 events.append(
                     Event(
@@ -1112,9 +1305,11 @@ class World:
                 )
         attack_deaths = {i for i in attacks if self.animals[i].health <= 0}
         drowned = set()
+        stranded = set()
         rewards = {i: 0.0 for i in self.animals}
         native_metabolism = (
             not competition_deaths
+            and not any("habitat" in s for s in self.config["species"].values())
             and not self.geography
             and kernels.available("flat_metabolism")
             and (
@@ -1136,7 +1331,12 @@ class World:
                 b = self.body(a)
                 cost = b["living_cost"]
                 if actions[i] in MOVE_ACTIONS:
-                    cost += b["movement_cost"]
+                    spec = self.config["species"][a.species]
+                    cost += (
+                        b["movement_cost"]
+                        if "habitat" not in spec
+                        else b["movement_cost"] * movement_multiplier(spec)
+                    )
                 if actions[i] == "attack":
                     cost += b["attack_cost"]
                 a.energy = max(0.0, a.energy - cost)
@@ -1144,7 +1344,13 @@ class World:
                     "per_energy_cost", 0
                 )
                 a.age += 1
-                if self.geography and a.health > 0:
+                if a.health > 0 and habitat_metabolism(self, a, events, Event):
+                    stranded.add(i)
+                if (
+                    self.geography
+                    and a.health > 0
+                    and habitat_mode(self.config["species"][a.species]) == "land"
+                ):
                     depth = self.geography.depth(a.position)
                     if depth:
                         spec = self.config["species"][a.species]
@@ -1189,6 +1395,7 @@ class World:
         )
         dead = {i for i, a in self.animals.items() if a.health <= 0}
         for i in sorted(dead):
+            self._habitat_state.pop(str(i), None)
             if self._aging is not None:
                 self._aging.discard(i)
             a = self.animals[i]
@@ -1201,7 +1408,11 @@ class World:
                     else (
                         "drowning"
                         if i in drowned
-                        else "aging" if i in aged else "starvation"
+                        else (
+                            "stranding"
+                            if i in stranded
+                            else "aging" if i in aged else "starvation"
+                        )
                     )
                 )
             )
@@ -1238,7 +1449,15 @@ class World:
             if e.kind == "energy_spent":
                 rewards[e.actor] += e.amount * r.get("per_energy_cost", 0)
             elif e.kind == "energy_gained":
-                rewards[e.actor] += e.amount * r["per_energy_gained"]
+                multiplier = reward_multiplier(
+                    self.config,
+                    a.species,
+                    self.animals[e.target].species if e.cause == "prey" else None,
+                )
+                feedback = e.amount * r["per_energy_gained"]
+                rewards[e.actor] += (
+                    feedback if multiplier == 1 else feedback * multiplier
+                )
                 self.total_energy_gained[a.species] += e.amount
                 a.energy_gained += e.amount
             elif e.kind == "damage_dealt":
@@ -1349,8 +1568,11 @@ class World:
     def _mating_land_route(self, first, second, radius):
         if not self.geography:
             return True
-        if self.geography.depth(first.position) or self.geography.depth(
-            second.position
+        spec = self.config["species"][first.species]
+        kind = habitat_mode(spec)
+        if not all(
+            habitat_suitable(spec, self.geography.depth(a.position))
+            for a in (first, second)
         ):
             return False
         limit = min(
@@ -1369,10 +1591,15 @@ class World:
                 continue
             for dx, dy in DIRECTIONS:
                 q = p[0] + dx, p[1] + dy
-                if q in seen or self.blocked(q) or self.geography.depth(q):
+                if (
+                    q in seen
+                    or self.blocked(q)
+                    or not habitat_suitable(spec, self.geography.depth(q))
+                ):
                     continue
                 if (
-                    abs(self.geography.elevation(q) - self.geography.elevation(p))
+                    kind == "land"
+                    and abs(self.geography.elevation(q) - self.geography.elevation(p))
                     > limit
                 ):
                     continue
@@ -1389,8 +1616,9 @@ class World:
                 if self.blocked(position):
                     continue
                 if self.geography and (
-                    self.geography.depth(position)
-                    or abs(
+                    not habitat_suitable(spec, self.geography.depth(position))
+                    or habitat_mode(spec) == "land"
+                    and abs(
                         self.geography.elevation(position)
                         - self.geography.elevation(parent.position)
                     )
@@ -1441,8 +1669,11 @@ class World:
             return "low_health"
         if animal.energy < rules["min_energy"] or animal.energy <= rules["energy_cost"]:
             return "low_energy"
-        if self.geography and self.geography.depth(animal.position):
-            return "in_water"
+        spec = self.config["species"][animal.species]
+        if not habitat_suitable(
+            spec, self.geography.depth(animal.position) if self.geography else 0
+        ):
+            return "in_water" if habitat_mode(spec) == "land" else "unsuitable_habitat"
         return ""
 
     def _mating_failure_reason(self, animal, occupied, populations, paired):
@@ -1630,7 +1861,10 @@ class World:
             if (
                 ready
                 and a.mating_intent_until_tick >= self.tick
-                and not (self.geography and self.geography.depth(a.position))
+                and habitat_suitable(
+                    self.config["species"][a.species],
+                    self.geography.depth(a.position) if self.geography else 0,
+                )
                 and a.health > r["health_threshold"]
                 and a.energy >= r["min_energy"]
                 and a.energy > r["energy_cost"]
@@ -1773,6 +2007,8 @@ class World:
             "lifespans": self.lifespans,
             "next_animal_id": self.next_animal_id,
         }
+        if self._habitat_state:
+            result["habitat_state"] = dict(self._habitat_state)
         if self._mate_progress:
             result["mate_progress"] = copy.deepcopy(self._mate_progress)
         if self._social is not None:
@@ -1811,6 +2047,7 @@ class World:
 
         w = self
         w._mate_progress = restore_progress(state)
+        w._habitat_state = dict(state.get("habitat_state", {}))
         reject_retired_feedback(w.config, state)
         w.seed = state["seed"]
         w._aging = create_aging(w.config, w.seed)

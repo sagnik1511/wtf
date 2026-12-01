@@ -39,6 +39,10 @@ class Consequences:
             for name, spec in config["species"].items()
             if config["brains"][spec["brain"]].get("consequence_observation", False)
         }
+        for name, contract in self.contracts.items():
+            for field in ("feeding", "habitat"):
+                if field in config["species"][name]:
+                    contract[field] = copy.deepcopy(config["species"][name][field])
         self.tables = {name: OrderedDict() for name in self.contracts}
         self.updates = 0
         self.published_updates = 0

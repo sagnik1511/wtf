@@ -37,6 +37,7 @@ def compact_layout(template):
     # Versioned contracts intentionally name the same optional sensory fields.
     # pylint: disable=duplicate-code
     keys = (
+        "observation_version",
         "observation_top_k",
         "observation_actions",
         "movement_history_steps",
@@ -75,6 +76,11 @@ def _layout(key):
         and (name not in opportunities or opportunities[name] in actions)
     )
     names = [raw[i] for i in indices]
+    if template.get("observation_version", 1) >= 8:
+        names = [
+            name.replace("Prey ", "Edible animal ").replace("Predator ", "Threat ")
+            for name in names
+        ]
     h = template.get("movement_history_steps", 0)
     if h:
         for category in ("Prey", "Predator"):
@@ -100,6 +106,19 @@ def _layout(key):
                 "direction right",
                 "strength",
                 "freshness",
+            )
+        )
+    if template.get("observation_version", 1) >= 8:
+        names = [
+            name.replace("Prey ", "Edible animal ").replace("Predator ", "Threat ")
+            for name in names
+        ]
+        names.extend(
+            (
+                "Habitat current water",
+                "Habitat front water",
+                "Habitat aquatic",
+                "Habitat flying",
             )
         )
     physical = len(names)
@@ -163,7 +182,9 @@ def movement_summary(block, steps):
     return [block[0], block[1], vx, vy, block[5], block[6], reliability]
 
 
-def encode_compact(values, template, scent=(), *, layout=None, social=None):
+# Optional precomputed channels avoid duplicate queries; keep their named boundaries explicit.
+# pylint: disable-next=too-many-arguments
+def encode_compact(values, template, scent=(), *, layout=None, social=None, habitat=()):
     """Remove derivable/static cues and append fixed-size sensory summaries."""
     layout = compact_layout(template) if layout is None else layout
     result = [values[i] for i in layout.core_indices]
@@ -179,6 +200,7 @@ def encode_compact(values, template, scent=(), *, layout=None, social=None):
     if len(scent) != 4 * len(scent_channels(template)):
         raise ValueError("V7 scent summary has the wrong width")
     result.extend(scent)
+    result.extend(habitat)
     if social is not None:
         result.extend(social)
         return result

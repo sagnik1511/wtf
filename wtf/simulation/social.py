@@ -10,6 +10,7 @@ import math
 
 from wtf.simulation.actions import ACTIONS, MOVE_ACTIONS
 from wtf.simulation.vision import in_field
+from wtf.simulation.feeding import is_threat
 from wtf.learning.consequences import Consequences
 
 GROUPS = ("walk", "swim", "feed", "combat", "reproduce", "idle")
@@ -60,7 +61,7 @@ def consequence_defaults(config):
         if brain["consequence_observation"] is True:
             brain.setdefault("consequence_scope", "species_action")
             if (
-                brain.get("observation_version", 1) == 7
+                brain.get("observation_version", 1) in (7, 8)
                 and brain.get("consequence_integration", "late") == "late"
             ):
                 brain.setdefault("late_consequence", {})
@@ -192,7 +193,11 @@ def _local_context(world, animal, buckets):
     diet = world.diet(animal)
     danger = any(
         other.id != animal.id
-        and world.diet(other) != diet
+        and (
+            is_threat(world.config, animal.species, other.species)
+            if "feeding" in world.config["species"][animal.species]
+            else world.diet(other) != diet
+        )
         and abs(other.x - animal.x) <= 2
         and abs(other.y - animal.y) <= 2
         and _can_see(world, sight, other.position)

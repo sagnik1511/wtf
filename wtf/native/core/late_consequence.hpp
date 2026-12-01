@@ -29,7 +29,7 @@ class LateAdapter {
           layout_(shared_observation_layout(config)), actions_(actions),
           updates_(state.at("updates").i64()) {
         const auto &l = *layout_;
-        if (l.version != 7 || !config.flag("consequence_observation") ||
+        if (l.version < 7 || !config.flag("consequence_observation") ||
             l.actions != actions || updates_ < 0)
             throw std::runtime_error("Invalid late consequence contract");
         bound_ = config.at("late_consequence").num("max_adjustment", 2.0);

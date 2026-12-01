@@ -28,7 +28,7 @@ POLICIES = {
 
 def feature_names(signature):
     """Name exactly the scalar or semantic inputs in the saved model contract."""
-    if signature.get("observation_version", 1) == 7:
+    if signature.get("observation_version", 1) in (7, 8):
         return list(compact_layout(signature).names)
     if signature.get("observation_version", 1) == 6:
         return list(soft_layout(signature).names)
@@ -59,7 +59,7 @@ def prepare_model(model):
     ):
         raise ValueError("Invalid explanation input/action dimensions")
     if (
-        sig.get("observation_version", 1) not in (1, 2, 3, 4, 5, 6, 7)
+        sig.get("observation_version", 1) not in (1, 2, 3, 4, 5, 6, 7, 8)
         or type(sig.get("observation_top_k", 1)) is not int
         or not 1 <= sig.get("observation_top_k", 1) <= 16
     ):
@@ -105,7 +105,7 @@ def prepare_model(model):
         ):
             raise ValueError("Invalid late consequence contract version")
         if (
-            sig.get("observation_version") != 7
+            sig.get("observation_version", 1) not in (7, 8)
             or not sig.get("consequence_observation")
             or type(sig.get("policy_inputs")) is not int
             or sig["policy_inputs"] != compact_layout(sig).physical_width

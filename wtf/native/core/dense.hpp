@@ -92,14 +92,39 @@ class DenseNetwork {
         return tape;
     }
     std::vector<double> predict(const std::vector<double> &observation) const {
-        return forward(observation).back();
+        if (layers.empty())
+            throw std::runtime_error("Dense input width mismatch");
+        return predict_range(observation, 0, layers.back().bias.size());
     }
     std::vector<double> predict_range(const std::vector<double> &observation,
                                       std::size_t start,
                                       std::size_t stop) const {
-        Tape tape;
-        forward_into(observation, tape, start, stop);
-        return tape.back();
+        if (layers.empty() || observation.size() != layers.front().inputs)
+            throw std::runtime_error("Dense input width mismatch");
+        if (start > stop || stop > layers.back().bias.size())
+            throw std::runtime_error("Dense output range mismatch");
+        // Inference owns two temporary layer buffers, not a backward tape or a
+        // copy of the input. Keep the identical affine/reduction order used by
+        // forward_into; mutable scratch never survives this call.
+        std::vector<double> scratch[2];
+        for (std::size_t j = 0; j < layers.size(); ++j) {
+            const auto &l = layers[j];
+            const auto &x = j ? scratch[(j - 1) % 2] : observation;
+            auto &out = scratch[j % 2];
+            bool last = j + 1 == layers.size();
+            std::size_t first = last ? start : 0,
+                        end = last ? stop : l.bias.size();
+            out.resize(end - first);
+            for (std::size_t k = first; k < end; ++k) {
+                Sum sum;
+                for (std::size_t i = 0; i < l.inputs; ++i)
+                    sum.add(x[i] *
+                            static_cast<double>(l.weights[k * l.inputs + i]));
+                double value = static_cast<double>(l.bias[k]) + sum.result();
+                out[k - first] = last ? value : std::tanh(value);
+            }
+        }
+        return std::move(scratch[(layers.size() - 1) % 2]);
     }
     double value(const std::vector<double> &observation) const {
         auto last = layers.back().bias.size();

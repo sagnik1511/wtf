@@ -276,6 +276,30 @@
   [fill='#f0dfba75'] {
     fill: #f7ead2;
   }
+  /* Current harm and death badges retain readable amber in light mode. */
+  [fill='#a4f2d6'] {
+    fill: #19714f;
+  }
+  [stroke='#d4fff0'] {
+    stroke: #19714f;
+  }
+  [fill='#2b2316'] {
+    fill: #fff3d6;
+  }
+  [fill='#fff0cb'],
+  [fill='#f7d99e'] {
+    fill: #846118;
+  }
+  [stroke='#fff0cb'],
+  [stroke='#f1c36b'] {
+    stroke: #846118;
+  }
+  [fill='#f1c36b'] {
+    fill: #846118;
+  }
+  [stroke='#ff8c9a'] {
+    stroke: #ad2440;
+  }
   /* Same-species competition uses the actual viewer's light-theme amber. */
   [fill='#ffd08a'] {
     fill: #9a4100;

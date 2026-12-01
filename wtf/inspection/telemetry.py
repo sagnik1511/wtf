@@ -171,6 +171,9 @@ def summarize(config, frame, previous=None):
         event, action = events[name], actions[name]
         attempts = action["attack"] if spec["diet"] == "prey" else action["eat"]
         success = event["kill"] if spec["diet"] == "prey" else event["productive_feeds"]
+        if "feeding" in spec:
+            attempts = action["attack"] + action["eat"]
+            success = event["kill"] + event["productive_feeds"]
         species[name] = dict(
             **(
                 {

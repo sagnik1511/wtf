@@ -19,7 +19,7 @@ The checkout includes the committed [0.1.0.1 lifecycle changes](releases/0.1.0.1
 and pending [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
 [0.1.0.4 optional mate seeking](releases/0.1.0.4.md) and
 [0.1.0.5 fresh general consequences](releases/0.1.0.5.md).
-It requires native lifecycle capability version 11: rebuild an older extension to
+It requires native lifecycle capability version 12: rebuild an older extension to
 avoid retired pursuit/cycle rewards, stale 210° geometry and missing reciprocal
 mating sight, optional mate seeking or missing fresh general-consequence inputs.
 Compatible historical
@@ -61,7 +61,7 @@ not require these additional build tools. See [installation](../INSTALL.md).
 | Numbers | FP32 model/optimizer storage; existing FP64 arithmetic and ordered reductions |
 | World | Closed maps, resources, obstacles, terrain/elevation, swimming/current drift, day/night, hunting, contests, effort, starvation and deaths |
 | Reproduction | Proximal mutual consent and fresh reciprocal sight, configured intent and age/cooldown windows, parental inheritance and rare child mutation |
-| Inputs | V1–V7; configured top-k/FOV, personal movement history, scent, local witnesses and consequence scopes |
+| Inputs | V1–V8; configured top-k/FOV, personal movement history, scent, local witnesses and consequence scopes |
 | Approach feedback | Lifetime ready-mate approach credit with private recovery budgets; retired pursuit/cycle checkpoints reject explicitly |
 | Shared evidence | Species outcome tables, bounded contexts, optional persistent action totals and continuous/episode publication; private neural weights remain independent |
 | Consequence heads | Fresh V7 late adjustment across all 14 learners; auxiliary outcome prediction remains ordinary/masked PPO only |
@@ -222,6 +222,13 @@ limits. Local measurements do not establish Linux or another interpreter's pass;
 the native CI matrix validates those builds separately.
 
 ## Adding native support
+
+The current core includes [selective food webs, habitats and V8 sensing](food-web.md)
+in both engines. Food permissions, movement, stranding, founder placement, mating
+and child placement execute inside C++; no per-animal Python callbacks are added.
+The four-species coastal preset is an opt-in source configuration, not a migration
+of existing V7 artifacts.
+
 
 Keep Python as the behavioral reference. A new native feature needs explicit
 configuration guards, private lifecycle state and differential checks for the

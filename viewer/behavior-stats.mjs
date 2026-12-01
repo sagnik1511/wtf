@@ -14,10 +14,10 @@ export function behaviorRows(run, species) {
     ['Reward / animal-step', (s) => number(s.reward_per_agent_step)],
     ['Action coverage', (s) => percent(s.action_coverage)],
   ];
-  if (early.diet === 'resource') {
+  if (['resource', 'omnivore'].includes(early.diet)) {
     rows.push(['Productive feeding', (s) => percent(s.feeding_success)]);
   }
-  if (early.diet === 'prey') {
+  if (['prey', 'omnivore'].includes(early.diet)) {
     rows.push(['Kills / attack', (s) => percent(s.hunt_success)]);
   }
   if (

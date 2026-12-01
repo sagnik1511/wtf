@@ -87,7 +87,7 @@ class FeatureChecks:
             name: i
             for i, name in enumerate(self.names)
             if name in ("Pair opportunity", "Attack possible now")
-            or name.startswith("Predator ")
+            or name.startswith(("Predator ", "Threat "))
             and name.endswith(" present")
         }
 
@@ -237,11 +237,12 @@ class FeatureChecks:
             if any(
                 values[i] > 0
                 for name, i in self.flags.items()
-                if name.startswith("Predator ")
+                if name.startswith(("Predator ", "Threat "))
             ):
                 conditions.append(
                     "visible_threat"
-                    if self.spec["diet"] == "resource"
+                    if self.template.get("observation_version", 1) >= 8
+                    or self.spec["diet"] == "resource"
                     else "visible_hunter"
                 )
             for name, label in (

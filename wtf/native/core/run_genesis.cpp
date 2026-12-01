@@ -223,7 +223,7 @@ Value native_model_signature(const Value &c,
                                    kind == "recurrent_ppo" ||
                                    kind == "maskable_ppo" || kind == "mappo" ||
                                    kind == "trpo" || kind == "lstm_ppo"}});
-    if (version == 7) {
+    if (version >= 7) {
         out["observation_actions"] = strings(layout->actions);
         for (auto key : {"compact_layout_version", "movement_summary_version",
                          "scent_summary_version"})

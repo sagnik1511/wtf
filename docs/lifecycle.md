@@ -1,5 +1,9 @@
 # Life cycle, youth drive and mating intent
 
+Aquatic and flying species use [habitat-suitable mating routes and child cells](food-web.md#land-aquatic-and-flying-movement).
+Dry-ground restrictions below describe land bodies. Radius, same-species pairing,
+mutual sight and consent remain requirements for every habitat.
+
 [Species](species.md) · [Mating gates and failures](mating-intent.md) · [Aging physics](physics.md#optional-aging-and-life-cycle) · [Configuration fields](configuration-reference.md)
 
 New experiments use three common lifecycle mechanisms: per-species senescence,
@@ -130,7 +134,7 @@ Explicit `false` and captured legacy omission retain the prior wall-LOS birth
 and mask gate and one-way visual mate cues. Exact restore/native import never
 inject the fresh default. This changes no input width, model signature or
 artifact format; compatible old weights in a fresh run follow its new world
-rules. Rebuild native execution for lifecycle capability 10.
+rules. Rebuild native execution for lifecycle capability 12.
 
 ## New runs, old brains and exact resume
 
@@ -254,7 +258,7 @@ All prior selection criteria and explicit CLI overrides remain available.
 ### Compatibility and controls
 
 Existing V1–V7 brains retain their signatures and dimensions. Mate observations
-exist in V3–V7; V1/V2 have no mate slots, though the common physical/reward rules
+exist in V3–V8; V1/V2 have no mate slots, though the common physical/reward rules
 still work. Current V7 diagrams render the same position and intent fields;
 the selected target follows the captured `mate_observation` setting.
 

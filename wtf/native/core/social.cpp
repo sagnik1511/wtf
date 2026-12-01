@@ -1,4 +1,5 @@
 #include "social.hpp"
+#include "feeding.hpp"
 #include "world.hpp"
 #include <algorithm>
 #include <cmath>
@@ -17,7 +18,7 @@ void consequence_defaults(Value &config) {
             brain.flag("consequence_observation", globally_enabled);
         if (brain.contains("late_consequence")) {
             const auto &head = brain.at("late_consequence");
-            if (brain.integer("observation_version", 1) != 7 || !consuming ||
+            if (brain.integer("observation_version", 1) < 7 || !consuming ||
                 !std::holds_alternative<Value::ObjectPtr>(head.data))
                 throw std::runtime_error(
                     "late_consequence requires V7 consequence observations");
@@ -39,7 +40,7 @@ void consequence_defaults(Value &config) {
             const auto &mode = brain.at("consequence_integration");
             if (!std::holds_alternative<std::string>(mode.data) ||
                 (mode.str() != "input" && mode.str() != "late") ||
-                brain.integer("observation_version", 1) != 7 || !consuming ||
+                brain.integer("observation_version", 1) < 7 || !consuming ||
                 (mode.str() == "input" && brain.contains("late_consequence")))
                 throw std::runtime_error("Invalid V7 consequence_integration");
         }
@@ -102,7 +103,7 @@ void consequence_defaults(Value &config) {
             !brain.contains("consequence_scope"))
             brain["consequence_scope"] = "species_action";
         if (brain.flag("consequence_observation") &&
-            brain.integer("observation_version", 1) == 7 &&
+            brain.integer("observation_version", 1) >= 7 &&
             brain.text("consequence_integration", "late") == "late" &&
             !brain.contains("late_consequence"))
             brain["late_consequence"] = Value::object();
@@ -340,6 +341,9 @@ struct ConsequenceModel::Impl {
                 for (auto key : {"diet", "body", "locomotion", "circadian",
                                  "reproduction", "allowed_actions"})
                     contract[key] = spec.get(key);
+                for (auto key : {"feeding", "habitat"})
+                    if (spec.contains(key))
+                        contract[key] = spec.at(key);
                 contracts[name] = contract;
                 indices[name] = species.size();
                 totals_order.push_back(species.size());
@@ -814,7 +818,13 @@ struct SocialState::Impl {
                     continue;
                 for (auto index : p->second) {
                     const auto &other = actors[index];
-                    if (other.id != a.id && other.diet != a.diet &&
+                    const auto &settings = w.config.at("species").at(a.species);
+                    bool threat = settings.contains("feeding")
+                                      ? is_threat(settings, other.species,
+                                                  w.config.at("species").at(
+                                                      other.species))
+                                      : other.diet != a.diet;
+                    if (other.id != a.id && threat &&
                         std::abs(other.x - a.x) <= 2 &&
                         std::abs(other.y - a.y) <= 2 &&
                         visible(w, a, {other.x, other.y})) {
