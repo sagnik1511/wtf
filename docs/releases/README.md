@@ -8,11 +8,11 @@ The rollout history links implementation commits to their behavior changes,
 compatibility requirements and validation. Open a version below for its detailed
 child document. Operational instructions remain in the relevant project guides.
 
-**Latest committed rollout:** [0.1.0.11](0.1.0.11.md), `1f87c57`.
-**Latest committed runtime implementation:** [0.1.0.6](0.1.0.6.md), `dae0303`.
+**Latest committed rollout:** [0.1.0.10](0.1.0.10.md), `500bd32`.
+**Latest committed viewer rollout:** [0.1.0.11](0.1.0.11.md), `1f87c57`.
+**Latest committed runtime implementation:** [0.1.0.10](0.1.0.10.md), `500bd32`.
 **Published package:** [0.0.2.9 on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.0.2.9/).
-**Newest pending follow-up:** [0.1.0.10](0.1.0.10.md) — lean native inference, shared observation occupancy and mixed-habitat founder setup.
-**Pending rollouts:** [0.1.0.9](0.1.0.9.md) — selective food webs, aquatic/flying habitats, V8 relationship inputs and a four-species coastal map; [0.1.0.8](0.1.0.8.md) — bounded native learner scratch, typed GRPO trial RNGs and shared replay-prefix results; [0.1.0.7](0.1.0.7.md) — standalone saved-brain input playground, immediate local previews and responsive workspace; [0.0.2.32](0.0.2.32.md) — persistent collective totals and private PPO outcome heads; [0.0.2.33](0.0.2.33.md) — optional forward vision; [0.0.2.34](0.0.2.34.md) — body-relative V5 observations; [0.0.2.35](0.0.2.35.md) — soft semantic V6 observations; [0.0.3.0](0.0.3.0.md) — exact V6 coefficient reuse and auxiliary allocation reduction; [0.0.3.1](0.0.3.1.md) — compact V7 and private late consequence adjustments; [0.0.3.2](0.0.3.2.md) — native late-adapter PPO batching and inspector text cleanup; [0.0.3.3](0.0.3.3.md) — compact data flow and native auxiliary batching; [0.0.3.4](0.0.3.4.md) — V7 sensory defaults across maintained presets.
+**Pending rollouts:** [0.1.0.8](0.1.0.8.md) — bounded native learner scratch, typed GRPO trial RNGs and shared replay-prefix results; [0.1.0.7](0.1.0.7.md) — standalone saved-brain input playground, immediate local previews and responsive workspace; [0.0.2.32](0.0.2.32.md) — persistent collective totals and private PPO outcome heads; [0.0.2.33](0.0.2.33.md) — optional forward vision; [0.0.2.34](0.0.2.34.md) — body-relative V5 observations; [0.0.2.35](0.0.2.35.md) — soft semantic V6 observations; [0.0.3.0](0.0.3.0.md) — exact V6 coefficient reuse and auxiliary allocation reduction; [0.0.3.1](0.0.3.1.md) — compact V7 and private late consequence adjustments; [0.0.3.2](0.0.3.2.md) — native late-adapter PPO batching and inspector text cleanup; [0.0.3.3](0.0.3.3.md) — compact data flow and native auxiliary batching; [0.0.3.4](0.0.3.4.md) — V7 sensory defaults across maintained presets.
 
 New release records include a **Fixes and optimizations** section maintained by
 `wtf-reviewer` after stable-diff review. It distinguishes verified fixes,
@@ -28,8 +28,8 @@ dates, or explicitly labeled preparation dates for pending work.
 
 | Version | Status | Date | Implementation commit | Scope |
 | --- | --- | --- | --- | --- |
-| [0.1.0.10](0.1.0.10.md) | Pending | 2026-12-01 | Not committed | Rolling-buffer native inference, shared observation occupancy and incremental dry-cell founder counts |
-| [0.1.0.9](0.1.0.9.md) | Pending | 2026-12-01 | Not committed | Configurable food/threat edges, omnivory, aquatic/flying habitats, V8 sensing and four-species coastal watershed |
+| [0.1.0.10](0.1.0.10.md) | Committed | 2026-12-01 | `500bd32` | Rolling-buffer native inference, shared observation occupancy and incremental dry-cell founder counts |
+| [0.1.0.9](0.1.0.9.md) | Committed | 2026-12-01 | `500bd32` | Configurable food/threat edges, omnivory, aquatic/flying habitats, V8 sensing and four-species coastal watershed |
 | [0.1.0.11](0.1.0.11.md) | Committed | 2026-12-01 | `1f87c57` | Compact board layout, fullscreen, Space playback, bounded 4K rendering and frame-loading feedback |
 | [0.1.0.8](0.1.0.8.md) | Pending | 2026-12-01 | Not committed | Profiled native update reuse, typed GRPO trial RNG copies and bounded shared replay-prefix aggregates |
 | [0.1.0.7](0.1.0.7.md) | Pending | 2026-12-01 | Not committed | Separate saved-brain playground, guarded input comparisons, live local preview and responsive workspace |
