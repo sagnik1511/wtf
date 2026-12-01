@@ -70,6 +70,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Rollout record lifecycle (SVG)](visual-previews/diagrams/rollout-record-lifecycle-svg.md) | [rollout-record-lifecycle.svg](assets/diagrams/rollout-record-lifecycle.svg) |
 | [Run continue or view (SVG)](visual-previews/diagrams/run-continue-or-view-svg.md) | [run-continue-or-view.svg](assets/diagrams/run-continue-or-view.svg) |
 | [Runtime boundaries (SVG)](visual-previews/diagrams/runtime-boundaries-svg.md) | [runtime-boundaries.svg](assets/diagrams/runtime-boundaries.svg) |
+| [Saved brain input playground (SVG)](visual-previews/diagrams/saved-brain-input-playground-svg.md) | [saved-brain-input-playground.svg](assets/diagrams/saved-brain-input-playground.svg) |
 | [Scent patch selection (SVG)](visual-previews/diagrams/scent-patch-selection-svg.md) | [scent-patch-selection.svg](assets/diagrams/scent-patch-selection.svg) |
 | [Seeking and charts use separate data (SVG)](visual-previews/diagrams/seeking-and-charts-use-separate-data-svg.md) | [seeking-and-charts-use-separate-data.svg](assets/diagrams/seeking-and-charts-use-separate-data.svg) |
 | [Sensing decision loop (SVG)](visual-previews/diagrams/sensing-decision-loop-svg.md) | [sensing-decision-loop.svg](assets/diagrams/sensing-decision-loop.svg) |
@@ -176,6 +177,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Observation v6 layout (SVG)](visual-previews/viewer/observation-v6-layout-svg.md) | [observation-v6-layout.svg](assets/viewer/observation-v6-layout.svg) |
 | [Observation v6 (SVG)](visual-previews/viewer/observation-v6-svg.md) | [observation-v6.svg](assets/viewer/observation-v6.svg) |
 | [Observation v7 (SVG)](visual-previews/viewer/observation-v7-svg.md) | [observation-v7.svg](assets/viewer/observation-v7.svg) |
+| [Playground workspace (SVG)](visual-previews/viewer/playground-workspace-svg.md) | [playground-workspace.svg](assets/viewer/playground-workspace.svg) |
 | [River feeding (SVG)](visual-previews/viewer/river-feeding-svg.md) | [river-feeding.svg](assets/viewer/river-feeding.svg) |
 | [Social learning (SVG)](visual-previews/viewer/social-learning-svg.md) | [social-learning.svg](assets/viewer/social-learning.svg) |
 | [Terrain and sight (SVG)](visual-previews/viewer/terrain-and-sight-svg.md) | [terrain-and-sight.svg](assets/viewer/terrain-and-sight.svg) |

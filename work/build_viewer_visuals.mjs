@@ -43,7 +43,12 @@ import { fileURLToPath } from 'node:url';
 import { speciesStyles } from '../viewer/species-style.mjs';
 import { drawTerrain, terrainView } from '../viewer/terrain.mjs';
 import { ObservationOverlay } from '../viewer/inspector-stats.mjs';
-import { inspectorGraphs } from '../viewer/inspector.mjs';
+import {
+  inspectorGraphs,
+  localObservationPreview,
+} from '../viewer/inspector.mjs';
+import { outputComparison, controlSpec } from '../viewer/brain-playground.mjs';
+import { playgroundIllustration } from './build_playground_visual.mjs';
 import { lateConsequenceView } from '../viewer/late-consequence-view.mjs';
 import { CollectiveTotals } from '../viewer/collective-history.mjs';
 import { explanationCharts } from '../viewer/explainability.mjs';
@@ -1957,6 +1962,27 @@ const outputs = {
     animalStructure,
     explanationCharts,
     report: r,
+  }),
+  'playground-workspace.svg': playgroundIllustration({
+    sheet,
+    box,
+    text,
+    lines,
+    component,
+    walk,
+    assert,
+    compactLayout,
+    localObservationPreview,
+    outputComparison,
+    controlSpec,
+    darkSymbol: fs.readFileSync(
+      path.join(root, 'viewer/branding/wtf-symbol-dark.svg'),
+      'utf8',
+    ),
+    lightSymbol: fs.readFileSync(
+      path.join(root, 'viewer/branding/wtf-symbol-light.svg'),
+      'utf8',
+    ),
   }),
   'late-consequences.svg': lateConsequences,
   'social-learning.svg': socialLearning,

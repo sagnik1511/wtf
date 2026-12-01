@@ -107,3 +107,12 @@ test('Missing saved-brain endpoint requests a restart without mislabeling missin
     /Recording or chunk not found/,
   );
 });
+
+test('Grouped input edits on an older explanation server request a restart', async () => {
+  await assert.rejects(
+    api('/api/recordings/run/runs/1/explain/2/0?overrides=%5B%5D', async () =>
+      response({ error: 'Invalid explanation query' }, {}, 400),
+    ),
+    /Restart.*server.*grouped input edits/,
+  );
+});

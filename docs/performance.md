@@ -15,7 +15,8 @@ immutable snapshots; it is bounded by distinct champion models in that export
 and discarded afterward. It never caches live controller parameters or enters
 checkpoints. No training throughput/RAM improvement is claimed for this change.
 
-Preset defaults now use [V7 with history and scent](configuration.md#v7-sensory-preset-defaults).
+Preset defaults now use [V7 compact sensing and blended scent](configuration.md#v7-sensory-preset-defaults),
+with personal movement history optional and off by default.
 Earlier benchmark tables retain their measured contracts, including legacy
 153-/482-input workloads; those sizes do not describe the promoted presets.
 Reproducing older timings requires the documented baseline revision/configuration,
@@ -575,11 +576,13 @@ The optimization review adopted these bounds:
   legacy weights exactly. Cache at most two models with a combined one-million
   scalar-parameter limit, keyed by weight-blob stat identity and its reference,
   or artifact stat identity for inline models. Identical blobs are shared across
-  criteria. Only weight loading/preparation is locked; arithmetic is read-only.
+  criteria. Archive-header reads and weight loading/preparation are locked;
+  arithmetic is read-only.
 - The model cache limit bounds retained parameter payload, not total process RAM
   or concurrent response memory. Cache misses serialize model decompression;
   oversized/unsupported models fail with an explanation message. Layers are
-  limited to 1,024 units and input vectors to 512 values.
+  limited to 1,024 units and validated input vectors to 4,096 values. Grouped
+  playground requests separately cap edited indices at 2,048 per request.
 - Reuse one manifest read per context request; avoid prefix-list allocation when
   finding the diagnostic. Cache ownership is playback-server-local and ephemeral.
 - Send a bounded route graph rather than weight matrices: up to 12 selected
@@ -1824,3 +1827,194 @@ The shared chart uses existing recorded scores/evidence; older or incomplete
 late diagnostics keep the prediction-bar fallback. The compact sidebar does not
 receive a duplicate copy of this expanded chart. This is an operation/call-count
 improvement; no timing, RAM or training-speed gain is claimed.
+
+## Saved-brain playground data flow
+
+The [separate playground](explainability.md#saved-brain-input-playground) keeps
+one original report and an editable numeric draft. A control edit redraws the
+local schematic without fetching a replay chunk or evaluating the brain. An
+explicit prediction sends only changed `[index, value]` pairs, in original input
+order, with the baseline's saved-model revision. Modified-field counts and edit
+collection use single passes without allocating intermediate filtered feature
+lists. Full explanation values and the recorded action mask are unchanged.
+
+The main-net/consequence disclosure validates its small action rows while
+closed, but constructs its diagram and evidence controls only on first open.
+Close/reopen reuses that current-report subtree. A new report or Reset replaces
+it; reload releases it before fetching, and queued events from an obsolete
+disclosure cannot change the current open-state preference. In a controlled
+12-action example without evidence rows, the eager component created 215
+DOM/SVG elements that the closed deferred component avoids creating. This is a
+construction count, not a measured browser-RAM or wall-time reduction.
+
+The server's existing prepared-model cache still owns at most two models and
+one million scalar parameters in total. A separate two-entry LRU stores only
+small artifact headers, pooled references and keys into that cache. Its key is
+the artifact path/size/modification/change-time identity; a pooled reference also
+rechecks its resolved blob identity and complete reference. Admission requires
+at most 64 KiB of serialized header/reference metadata per entry; this is not a
+claim that the corresponding Python objects use exactly that amount of RAM.
+Headers retain no model arrays or additional prepared-model owners. Cache
+eviction, artifact/blob changes or missing files use normal readers/errors.
+Indexes are reread each time, and response source metadata is copied so caller
+edits cannot alter a cached header. The cache belongs to one playback-server
+`ExplanationStore` and never enters recordings, checkpoints or model artifacts.
+
+A regression probe compared a baseline plus four edited predictions with
+header reuse against forced fresh header reads, separately for pooled and
+legacy inline-weight archives. Champion artifact JSON reads fell from five to
+one (80% fewer for those five queries), and the final explanation responses
+matched exactly. This does not remove initial model preparation, inference,
+local derivatives, index reads or replay-context misses. No end-to-end training
+speedup, measured RAM reduction or disk saving is claimed.
+
+## Profiled native and replay data flow
+
+The [data-flow rollout](releases/0.1.0.8.md) targets repeated allocation and replay
+decoding while keeping arithmetic, private learning state and saved formats exact.
+It is separate from the playground-only operation counts above.
+
+### Native update lifetime
+
+The augmented native PPO path—ordinary PPO with late/auxiliary heads, masked PPO
+and MAPPO—reuses prediction tapes, backward deltas, layer/gradient references
+and auxiliary scratch within one rollout update. Each sample still performs
+forward/backward calculations with the current parameters. Accepted minibatches
+retain their original accumulation order and optimizer commits; KL rejection
+does not commit actor, adapter or auxiliary proposals.
+
+Late-evidence rows depend on the captured observation, not current model weights.
+When an update's rows fit a 64 KiB admission calculation, including double values
+and vector-row metadata, they are prepared once and reused across epochs. Larger
+rollouts instead reuse one sample's row buffers. This is a staging bound, not a
+64 KiB limit on all training scratch or process RAM. Scratch expires with the
+update, belongs to one learner and is absent from checkpoints and recordings.
+
+Native GRPO restores each participant's initial RNG checkpoint once, then copies
+the typed MT state for each trial. That replaces retained boxed RNG-word trees
+and repeated conversion of 624 words per participant/trial. Each copy still owns
+its evolving state; the focal generator is reseeded with the same group draw.
+Trial worlds, newborn controllers and recurrent memory remain isolated. This
+change does not introduce a reusable mutable trial-world cache.
+
+Native `Value` field lookups accept transient `std::string_view` keys instead of
+constructing temporary owned strings for each lookup. Stored object keys remain
+owned strings, and insertion/error paths make their own copies. Deletion is
+deliberately different: `erase` takes an owned `std::string` by value for the
+entire compaction. A key supplied from the object's own fields can otherwise be
+moved or freed while later fields are examined. No borrowed lookup key survives
+its call, no lookup-index cache is introduced, and field order/copy-on-write
+ownership remains unchanged. This is a smaller boundary improvement than
+replacing the world's dynamic record representation.
+
+### Replay-query lifetime
+
+The binary reader checks and reads single-byte tags/varints directly from its
+existing memory view. It avoids constructing a slice view for every byte while
+retaining integer limits, nesting/truncation checks and exact numeric decoding.
+
+Movement reconstruction also counts resolved competitions and skipped ticks in
+that same pass. A later matching event-count request can use those scalars, and
+a repeated matching movement request can reuse its summary. One `RecordingStore`
+retains at most two such results with a total 256 KiB deep-sized payload budget;
+larger grids bypass admission. The budget counts cached keys and result payloads,
+not interpreter allocator overhead, response copies or total server peak RSS.
+
+The complete cache key includes recording/run/frame, movement species/grouping
+and a fixed-size SHA-256 source fingerprint. Every lookup streams the manifest
+and all contributing chunk path/size/mtime/ctime identities into that fingerprint;
+it does not retain a list of identities growing with run length. A changed
+identity prevents reuse; missing files follow the ordinary reader error path.
+Returned summaries are detached. No decoded frames, future prefix, model output or simulation state
+is cached; the cold path still streams one chunk at a time. These derived entries
+add no replay fields, heatmap files or checkpoint data.
+
+### Measuring the scoped change
+
+Use a frozen source tree that includes the intended pre-change files and its
+own freshly built native extension. A previously built `.so` is not evidence that
+the baseline matches those sources. Run alternating fresh-process pairs:
+
+```sh
+.venv/bin/python -m work.benchmark_dataflow \
+  --baseline /path/to/frozen-wtf \
+  --repeats 5 --steps 256 --seed 100 \
+  --output .cache/dataflow-benchmark/report.json
+```
+
+The maintained probe fixes world seeds and checks full logical checkpoint hashes,
+including weights, biases, optimizer and RNG state. Capture cases additionally
+hash every decoded replay frame. Native loop timers exclude initialization and
+verification. The capture timer includes native recording/recovery writes, but
+does not export champion models. The server timer includes six repeated/backward
+movement, competition and telemetry query groups against one immutable 768-step
+fixture; HTTP transport and browser rendering are outside that timer. Peak host
+RSS is sampled before verification and includes worker imports/initialization.
+
+The world is based on `ppo.json`, with 64 resource eaters and six prey eaters.
+The PPO networks use widths 16 and 64/32. The other learner cases substitute
+their preset templates while retaining this world and ordered action menus.
+Workers record the actual per-species algorithm map and compare it within each
+pair; method regressions distinguish the `q_network` and `dqn` case names.
+The historically named `dqn.json` preset
+contains legacy `q_network` learners, so the benchmark labels that case
+`q_network`. Its separate scalar `dqn` case uses the QR-DQN preset's compatible
+MLP/Adam settings with `type: dqn` and no quantile count. This changes benchmark
+configuration only, not the maintained presets.
+The shorter GRPO case instead uses eight q-network resource eaters and four GRPO
+prey eaters for 64 steps, with GRPO trials every eight steps. These benchmark
+controls do not modify maintained presets. Raw reports and the immutable fixture
+remain under ignored caches; temporary capture cases are deleted after checking.
+
+Five alternating fresh-process pairs on macOS 26.7.3 ARM64 / CPython 3.12.9
+compared the rebuilt frozen pre-change source against the final reviewed
+implementation, including owned deletion keys and the explicit scalar-DQN case.
+Workers resolve the chosen source in isolated interpreters, including when
+launched outside the checkout. Native loop measurements enable the same phase counters on
+both sides. Values below are medians of elapsed time and of worker peak RSS;
+the aggregate cache budget is not used as a substitute for measuring process RAM.
+
+| Workload | Before / after elapsed time | Speedup | Before / after peak host RSS |
+| --- | ---: | ---: | ---: |
+| Native ordinary PPO, late head | 0.682052 / 0.572709 s | 1.191× | 43.20 / 43.52 MiB |
+| Native masked PPO, late head | 0.753342 / 0.635495 s | 1.185× | 43.59 / 43.78 MiB |
+| Native legacy `q_network` | 0.228667 / 0.203927 s | 1.121× | 50.69 / 50.92 MiB |
+| Native scalar DQN | 0.607192 / 0.558173 s | 1.088× | 58.58 / 58.86 MiB |
+| Native A2C | 0.292966 / 0.270458 s | 1.083× | 39.34 / 39.39 MiB |
+| Native q-network/GRPO mixed case | 0.108021 / 0.089977 s | 1.201× | 32.61 / 32.44 MiB |
+| Native PPO with recording/recovery writes | 1.427670 / 1.334680 s | 1.070× | 70.05 / 69.78 MiB |
+| Six server movement/competition/telemetry query groups | 9.046316 / 3.179164 s | 2.846× | 45.45 / 47.02 MiB |
+
+Every pair matched complete logical checkpoint hashes/work counts and, for
+capture, every decoded replay-frame hash. Server responses matched exactly;
+chunk decodes fell from 138 to 60 in every query-workload repetition. The final
+server aggregates retained 48,362 deep-sized payload bytes (about 47.2 KiB),
+below the 256 KiB budget. Server peak RSS nevertheless rose about 1.57 MiB in
+this sample: reduced time is accompanied by a small measured memory tradeoff,
+not a claim of zero additional RAM. Native peak medians changed by no more than
+about 0.32 MiB in these cases. These
+are combined-patch results, not isolated attribution of each optimization or a
+universal speedup for every model, map or history length. Auxiliary/MAPPO scratch
+correctness is checked separately; these rows do not isolate its performance.
+
+### Remaining design boundaries
+
+The audit also inspected native metrics recomputation, viewer history allocation,
+GRPO world construction and dynamic `Value` field access. The native metrics
+phase was about 0.2% in the scoped ordinary-PPO loop profile. A synthetic snapshot
+probe with 2,048 metric rows and empty animal/event lists measured about 0.023 ms
+per call over 10,000 calls; it does not measure inspector DOM or full browser
+rendering. These observations did not justify additional metrics/history caches.
+A separate three-second GRPO native stack sample used `grpo.json` with eight
+q-network resource eaters, four GRPO prey eaters, trial cadence eight and horizon
+four. Its action menus therefore differ from the `ppo.json`-world timing fixture
+above. It placed substantial work in trial physics, observation and allocation,
+with 72 of 1,363 samples at trial construction and 95 at repeated participant
+RNG restoration. Samples guide prioritization; they are not a cross-platform
+timing breakdown or an end-to-end speedup measurement.
+
+The typed-world-state rewrite remains a separate architectural proposal. CUDA
+late-head coverage and publication/transfer ownership also remain separate work;
+this local ARM64 validation is not an NVIDIA benchmark. No biology, precision,
+learning cadence, observation values or playback controls are changed to obtain
+a faster result.

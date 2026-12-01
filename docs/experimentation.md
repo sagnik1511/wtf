@@ -89,6 +89,7 @@ preserves links to the finer implementation history.
 | PERF-11 Thin Python scheduler and C++ artifact ownership | Compared with an already-native loop plus Python artifacts: four paired workflows improved 1.69–2.56×; host peaks 122.6–199.3→70.2–101.3 MiB. Twelve pairs matched decoded states/weights/RNG/metrics/replays with provenance normalization. | Adopted native execution boundary; small detached Python queries remain. Local ARM64 results, not Linux/GPU timings. [Performance](performance.md). |
 | PERF-12 Whole-project Go/C rewrite | Discussed as alternatives; existing native arithmetic meant language choice alone could not explain whole-loop costs. | Not implemented or benchmarked. Do not record a successful rewrite that did not occur. |
 | PERF-13 Intra/inter-module flow review | Shared buffers, reusable packed samples, bounded caches and reduced reporting/export projections target duplicated work. Changes still require measured scoped benefit and lifecycle invalidation. | Adopt useful measured changes; no claim optimization is complete. [Performance](performance.md). |
+| PERF-14 Profiled native update, key and replay-prefix reuse | Update-local tapes/evidence staging, typed GRPO trial RNG copies and transient field-key views reduce repeated allocation/conversion; deletion retains owned keys. Binary byte reads and small shared movement/competition summaries reduce replay decoding without retaining frames. Final paired local checks matched exact states/responses. Measured benefits and the small server peak-RAM tradeoff are scoped in the authoritative comparison. | Adopted bounded mechanisms; small metrics/viewer costs did not justify more caches. [Measurements and method](performance.md#measuring-the-scoped-change), [pending rollout](releases/0.1.0.8.md). |
 
 ## CUDA experimentation
 
@@ -120,6 +121,7 @@ preserves links to the finer implementation history.
 | VIEW-02 Temporal metrics and arbitrary-species heatmaps | Cumulative step-aware metrics and movement maps avoid static end-run summaries. All-species map and per-species dashboard views have separate roles. | Adopted; [recording/dashboard guide](recording.md). |
 | VIEW-03 Themes, sunlight/shadows, resource animation and loading logo | Light/dark interface and recorded day/night are separate axes. Motion should not change simulation; reduced-motion and static playback branding remain relevant. | Adopted presentation features; [visual reference](viewer-visual-reference.md). |
 | VIEW-04 Explainability and theme-aware documentation demos | Input/output and selected-agent sampled activity are more useful than huge decorative networks. Animated SVG demos replace stale recordings and must be labeled illustrative. | Adopted display approach, not proof of causal policy explanations. [Explainability](explainability.md), [visual catalog](visuals.md). |
+| VIEW-05 Saved-brain input playground and bounded reuse | A private editable observation vector feeds explicit, revision-guarded archived inference; the local schematic is not a simulated world. Deferred consequence diagrams and bounded header reuse remove redundant construction/reads, with exact response checks. | Adopted read-only workflow; operation counts do not establish training speed or ecological improvement. [Playground](explainability.md#saved-brain-input-playground), [data-flow review](performance.md#saved-brain-playground-data-flow). |
 | ENG-01 Namespace/package restructuring and installability | Responsibility-based `wtf` replaced `ecosystem`; bundled viewer/presets, Python 3.12 minimum, native portability and fresh-install checks define the packaging contract. | Adopted engineering work, not a learning experiment. [Package layout](package-layout.md), [installation](getting-started/index.md). |
 | ENG-02 Docker, compatibility, customization and tutorials | Reproducible setup and explicit extension contracts support users; container files do not imply every image was executed. | Supported workflows; [compatibility](compatibility.md), [customization](customization.md). |
 | ENG-03 GitHub Pages, Zensical, link/access audits and source graphs | Replaced fragmented documentation paths with a navigable site; graph coverage, theme assets and home reachability require checks. | Adopted documentation infrastructure; [directory](directory.md), [access map](access-map.md). |
@@ -288,7 +290,9 @@ Coverage: **125 numbered rollout records**, plus the unpromoted/rolled-back prot
 | [0.1.0.0](releases/0.1.0.0.md) | Native C++ core and Python queries | Committed |
 | [0.1.0.1](releases/0.1.0.1.md) | Common species lifecycle and feature-aware analysis | Committed |
 | [0.1.0.2](releases/0.1.0.2.md) | Viewer fixes | Committed |
-| [0.1.0.3](releases/0.1.0.3.md) | Reciprocal current sight for mating | Pending |
-| [0.1.0.4](releases/0.1.0.4.md) | Optional consent-priority and aligned mate seeking | Pending |
-| [0.1.0.6](releases/0.1.0.6.md) | Default late V7 routing and learner-specific final-output integration | Pending |
-| [0.1.0.5](releases/0.1.0.5.md) | Fresh consequence and sensing defaults | Pending |
+| [0.1.0.3](releases/0.1.0.3.md) | Reciprocal current sight for mating | Committed |
+| [0.1.0.4](releases/0.1.0.4.md) | Optional consent-priority and aligned mate seeking | Committed |
+| [0.1.0.5](releases/0.1.0.5.md) | Fresh consequence and sensing defaults | Committed |
+| [0.1.0.6](releases/0.1.0.6.md) | Default late V7 routing and learner-specific final-output integration | Committed |
+| [0.1.0.7](releases/0.1.0.7.md) | Saved-brain input playground, live local preview and responsive inspection workspace | Pending |
+| [0.1.0.8](releases/0.1.0.8.md) | Bounded native learner workspaces, typed GRPO trial RNGs and shared replay aggregates | Pending |

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Brain playground · WTF</title>
+    <link rel="icon" href="/branding/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="playground-page">
+    <header class="playground-header">
+      <div class="playground-identity">
+        <a href="/" class="playground-logo" aria-label="WTF viewer">
+          <img
+            class="brand-on-light"
+            src="/branding/wtf-symbol-light.svg"
+            alt=""
+            width="36"
+            height="36"
+          />
+          <img
+            class="brand-on-dark"
+            src="/branding/wtf-symbol-dark.svg"
+            alt=""
+            width="36"
+            height="36"
+          />
+        </a>
+        <div>
+          <p class="playground-eyebrow">WTF · EXPLAINABILITY</p>
+          <h1>Brain playground</h1>
+        </div>
+      </div>
+      <nav class="playground-header-actions" aria-label="Playground navigation">
+        <a href="/">Back to viewer</a>
+        <button id="theme-toggle">Light mode</button>
+      </nav>
+    </header>
+    <main class="playground-main">
+      <div class="playground-context">
+        <p id="playground-model"></p>
+        <details class="playground-help">
+          <summary>How it works</summary>
+          <p>
+            Inputs start from the recorded observation. Edit them to explore a
+            saved champion’s predictions, not the selected animal’s historical
+            weights. The local view updates immediately; model outputs update
+            only with Run prediction. Geometry and action masks stay fixed, and
+            edited combinations can describe an impossible world. Nothing is
+            trained, saved or changed in replay.
+          </p>
+        </details>
+      </div>
+      <div class="playground-toolbar">
+        <label
+          >Saved champion<select
+            id="playground-criterion"
+            aria-label="Champion criterion"
+          ></select
+        ></label>
+        <p class="playground-workflow">
+          Edit inputs <span>→</span> inspect the local view <span>→</span> run
+          prediction
+        </p>
+        <button id="playground-reset" disabled>Reset inputs</button>
+        <button id="playground-reload">Reload brain</button>
+        <button id="playground-run" class="playground-primary" disabled>
+          Run prediction
+        </button>
+      </div>
+      <p
+        id="playground-status"
+        class="playground-status"
+        role="status"
+        aria-live="polite"
+      ></p>
+      <div class="playground-workspace">
+        <section
+          class="playground-card playground-input-panel"
+          aria-labelledby="playground-input-title"
+        >
+          <div class="playground-panel-heading">
+            <div>
+              <span class="playground-step">01</span>
+              <h2 id="playground-input-title">Observation inputs</h2>
+            </div>
+            <span id="playground-modified" class="playground-tag"
+              >0 modified</span
+            >
+          </div>
+          <p class="playground-panel-note">
+            Original values appear on hover or focus.
+          </p>
+          <fieldset
+            id="playground-inputs"
+            class="playground-panel-scroll"
+            aria-label="Grouped observation controls"
+            disabled
+          ></fieldset>
+        </section>
+        <section
+          class="playground-card playground-preview-panel"
+          aria-labelledby="playground-preview-title"
+        >
+          <div class="playground-panel-heading">
+            <div>
+              <span class="playground-step">02</span>
+              <h2 id="playground-preview-title">Local view</h2>
+            </div>
+            <span class="playground-tag live">Live draft</span>
+          </div>
+          <p class="playground-panel-note">
+            Input schematic · north is up · no visibility recalculation
+          </p>
+          <div
+            id="playground-local-view"
+            class="playground-local-view playground-panel-scroll"
+            role="region"
+            tabindex="0"
+            aria-label="Edited local observation preview"
+            aria-live="off"
+          ></div>
+        </section>
+        <section
+          class="playground-card playground-output-panel"
+          aria-labelledby="playground-output-title"
+        >
+          <div class="playground-panel-heading">
+            <div>
+              <span class="playground-step">03</span>
+              <h2 id="playground-output-title">Predictions</h2>
+            </div>
+            <span id="playground-output-state" class="playground-tag"
+              >Baseline</span
+            >
+          </div>
+          <p class="playground-panel-note playground-output-legend">
+            <span class="original">Original</span
+            ><span class="edited">Edited</span><span>Δ = change</span>
+          </p>
+          <div
+            id="playground-output"
+            class="playground-panel-scroll"
+            role="region"
+            tabindex="0"
+            aria-label="Original and edited action predictions"
+          ></div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/playground.mjs"></script>
+  </body>
+</html>

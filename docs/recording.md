@@ -159,6 +159,11 @@ and proximity does not imply cooperative behavior or shared brains.
 The server derives telemetry from old or new replays on demand, in pages of at
 most 128 frames, reading bounded chunks. The browser caches at most 12 pages of
 scalar summaries; there are no additional result files, models or simulations.
+The server separately reuses at most two movement/competition aggregate results
+under a total 256 KiB deep-sized payload budget, with complete prefix-source
+fingerprints and detached responses. Oversized grids remain streamed; decoded
+frames are not cached. See [replay query lifetime](performance.md#replay-query-lifetime)
+for invalidation and the distinction between payload accounting and peak RAM.
 Live recording pages refresh when additional frames are committed. The read-only
 API is `GET /api/recordings/{id}/runs/{run}/telemetry/{page}` (zero-based page).
 The **Behavior & learning** panel remains a separate whole-run summary.

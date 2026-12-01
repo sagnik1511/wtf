@@ -35,6 +35,7 @@ narrow screens. The top tabs open the same section pages.
 | Selected animal's observation circle and predictions | [Agent inspector](recording.md#visual-agent-inspector), [brain activity](explainability.md#recorded-animal-activations) |
 | Population, health, births/deaths and action trends over time | [Metrics dashboard](recording.md#per-step-species-dashboard) |
 | Archived weights, inputs, activations and explanation routes | [Saved-brain comparison](explainability.md#archived-comparison) |
+| Change several saved-brain inputs and compare predictions | [Input playground](explainability.md#saved-brain-input-playground) |
 | Replay files, model weights, optimizer, RNG and buffers | [Replay/artifact map](replay-data-structures.md), [checkpoint structures](checkpoint-data-structures.md) |
 | Any configurable field or supported command | [Field definitions](configuration-reference.md), [CLI reference](command-reference.md) |
 | Add a policy, species, map or action | [Customization handbook](customization.md), [contributor context](project-context.md) |

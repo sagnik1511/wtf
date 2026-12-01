@@ -166,9 +166,22 @@ def make_handler(state):
                             "action",
                             "feature",
                             "value",
+                            "overrides",
+                            "model_revision",
                         } or any(len(v) != 1 for v in query.values()):
                             raise ValueError("Invalid explanation query")
                         options = {k: v[0] for k, v in query.items()}
+                        if "overrides" in options:
+                            if len(options["overrides"]) > 60000:
+                                raise ValueError("Input draft is too large")
+                            try:
+                                options["overrides"] = json.loads(options["overrides"])
+                            except RecursionError as error:
+                                raise ValueError(
+                                    "Input draft JSON is too deeply nested"
+                                ) from error
+                            if not isinstance(options["overrides"], list):
+                                raise ValueError("Input draft must be a list of edits")
                         if "feature" in options:
                             options["feature"] = int(options["feature"])
                         if "value" in options:

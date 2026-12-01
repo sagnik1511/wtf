@@ -70,6 +70,8 @@ class NativeGRPOTrialTests(unittest.TestCase):
                 )
                 # Seed recurrent hidden/cell memory and pending state; frozen
                 # queries must preserve both exactly, along with private RNGs.
+                brains[0].rng.gauss(0, 1)
+                self.assertIsNotNone(brains[0].rng.getstate()[2])
                 for _ in range(2):
                     brains[0].choose(world.observe(world.animals[0]))
                 self.assert_group(world, brains, 1)

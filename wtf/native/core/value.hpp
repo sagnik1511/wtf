@@ -6,6 +6,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -150,29 +151,31 @@ struct Value {
         return *p;
     }
     const Object &fields() const { return *std::get<ObjectPtr>(data); }
-    bool contains(const std::string &key) const {
+    bool contains(std::string_view key) const {
         const auto *p = std::get_if<ObjectPtr>(&data);
         if (!p)
             return false;
         return std::any_of((*p)->begin(), (*p)->end(),
                            [&](const auto &x) { return x.first == key; });
     }
-    Value &operator[](const std::string &key) {
+    Value &operator[](std::string_view key) {
         if (null())
             data = std::make_shared<Object>();
         for (auto &entry : fields())
             if (entry.first == key)
                 return entry.second;
-        fields().emplace_back(key, Value{});
+        // Lookup keys are borrowed only for this call. New stored keys own
+        // their bytes, including when the caller supplied a temporary string.
+        fields().emplace_back(std::string(key), Value{});
         return fields().back().second;
     }
-    const Value &at(const std::string &key) const {
+    const Value &at(std::string_view key) const {
         for (const auto &entry : fields())
             if (entry.first == key)
                 return entry.second;
-        throw std::runtime_error("Missing native field: " + key);
+        throw std::runtime_error("Missing native field: " + std::string(key));
     }
-    const Value &get(const std::string &key) const {
+    const Value &get(std::string_view key) const {
         static const Value none;
         if (auto p = std::get_if<ObjectPtr>(&data))
             for (const auto &entry : **p)
@@ -180,24 +183,26 @@ struct Value {
                     return entry.second;
         return none;
     }
-    double num(const std::string &key, double fallback = 0) const {
+    double num(std::string_view key, double fallback = 0) const {
         const auto &v = get(key);
         return v.null() ? fallback : v.number();
     }
-    int integer(const std::string &key, int fallback = 0) const {
+    int integer(std::string_view key, int fallback = 0) const {
         const auto &value = get(key);
         return value.null() ? fallback : value.as_int();
     }
-    bool flag(const std::string &key, bool fallback = false) const {
+    bool flag(std::string_view key, bool fallback = false) const {
         const auto &v = get(key);
         return v.null() ? fallback : v.boolean();
     }
-    std::string text(const std::string &key,
+    std::string text(std::string_view key,
                      const std::string &fallback = "") const {
         const auto &v = get(key);
         return v.null() ? fallback : v.str();
     }
-    void erase(const std::string &key) {
+    // Compaction can move/free a key borrowed from this object's own fields.
+    // Own this infrequent mutation key while keeping hot lookups non-owning.
+    void erase(std::string key) {
         auto &v = fields();
         v.erase(std::remove_if(v.begin(), v.end(),
                                [&](const auto &x) { return x.first == key; }),

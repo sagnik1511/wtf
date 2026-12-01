@@ -676,6 +676,122 @@ function compactSenses(observation) {
   return root;
 }
 
+// Reuse the inspector's input decoder and graphics for a hypothetical vector.
+// This draws beliefs only; it never queries a world or recalculates masks/LOS.
+export function localObservationPreview(
+  features,
+  template,
+  spec = {},
+  sections = {},
+) {
+  const root = section('Edited local observation · schematic');
+  root.children[0].className = 'visually-hidden';
+  const observation = observationView(features, template);
+  if (!observation) {
+    root.append(
+      el(
+        'p',
+        'Observation layout is unavailable or the edited values cannot be decoded. Inputs remain editable.',
+        'muted',
+      ),
+    );
+    return root;
+  }
+  const chart = radar(observation, 1, spec.body?.field_of_view_degrees ?? 360);
+  chart.setAttribute(
+    'aria-label',
+    'Edited local observation radar. Hypothetical inputs; north is up.',
+  );
+  const legend = el('div', undefined, 'local-target-legend');
+  for (const [category, name] of [
+    ['food', '■ Food'],
+    ['prey', '● Prey'],
+    ['predator', '▲ Predator'],
+    ['mate', '○ Mate'],
+  ]) {
+    const item = el('span', name);
+    item.style.color = TARGET_COLORS[category];
+    legend.append(item);
+  }
+  const gauges = el('div', undefined, 'local-body-gauges');
+  gauges.append(
+    gauge('Energy', observation.energy),
+    gauge('Health', observation.health),
+  );
+  const blocks = el('div', undefined, 'local-blocks');
+  observation.blocked.forEach((value, i) => {
+    const name = ['Front', 'Right', 'Back', 'Left'][i];
+    const item = el(
+      'span',
+      `${name}: ${value ? 'blocked' : 'open'}`,
+      value ? 'blocked' : 'open',
+    );
+    blocks.append(item);
+  });
+  root.append(chart, legend, gauges, blocks);
+  if (observation.compactScents?.length) {
+    const senses = el('div', undefined, 'local-senses');
+    senses.append(compactSenses(observation));
+    root.append(senses);
+  }
+  if (observation.tracking?.steps || observation.tracking?.scent?.length) {
+    const memory = el('details', undefined, 'local-cue-details');
+    memory.open = Boolean(sections.memory);
+    memory.ontoggle = () => {
+      sections.memory = memory.open;
+    };
+    memory.append(
+      el('summary', 'Movement memory & scent details'),
+      trackingPanel(observation.tracking),
+    );
+    root.append(memory);
+  }
+  if (observation.terrain || observation.mating || observation.opportunities) {
+    const details = el('details', undefined, 'local-cue-details');
+    details.open = Boolean(sections.terrain);
+    details.ontoggle = () => {
+      sections.terrain = details.open;
+    };
+    details.append(el('summary', 'Terrain, readiness & opportunity cues'));
+    if (observation.terrain) {
+      const t = observation.terrain;
+      details.append(
+        el(
+          'p',
+          `Local terrain inputs · depth ${t.depth.toFixed(3)} · elevation ${t.elevation.toFixed(3)} · flow (${t.flow.map((v) => v.toFixed(3)).join(', ')})`,
+        ),
+      );
+      for (const [i, neighbor] of t.neighbors.entries())
+        details.append(
+          el(
+            'p',
+            `${['Front', 'Right', 'Back', 'Left'][i]} cue · water ${neighbor.depth.toFixed(3)} · climb ${neighbor.climb.toFixed(3)}`,
+          ),
+        );
+    }
+    if (observation.mating)
+      details.append(
+        el(
+          'p',
+          `Mating inputs · self ${observation.mating.ready ? 'ready' : 'not ready'} · mate ${observation.mating.present ? 'present' : 'absent'} · mate ${observation.mating.mateReady ? 'ready' : 'not ready'}`,
+        ),
+      );
+    if (observation.opportunities)
+      details.append(
+        el(
+          'p',
+          'Opportunity inputs · ' +
+            Object.entries(observation.opportunities)
+              .map(([action, value]) => `${action}: ${value ? 'yes' : 'no'}`)
+              .join(' · ') +
+            '. Recorded action masks remain fixed.',
+        ),
+      );
+    root.append(details);
+  }
+  return root;
+}
+
 export function inspectorGraphs({
   consequenceSchedule = 'continuous',
   collectiveAverages = null,

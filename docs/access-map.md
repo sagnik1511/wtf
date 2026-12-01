@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **358 public documentation pages**, **133 visual files**
+Coverage: **362 public documentation pages**, **135 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -162,6 +162,7 @@ and **8 identical viewer branding copies**.
 | [Rollout record lifecycle (SVG)](visual-previews/diagrams/rollout-record-lifecycle-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Rollout record lifecycle (SVG)](visual-previews/diagrams/rollout-record-lifecycle-svg.md) |
 | [Run continue or view (SVG)](visual-previews/diagrams/run-continue-or-view-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Run continue or view (SVG)](visual-previews/diagrams/run-continue-or-view-svg.md) |
 | [Runtime boundaries (SVG)](visual-previews/diagrams/runtime-boundaries-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Runtime boundaries (SVG)](visual-previews/diagrams/runtime-boundaries-svg.md) |
+| [Saved brain input playground (SVG)](visual-previews/diagrams/saved-brain-input-playground-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Saved brain input playground (SVG)](visual-previews/diagrams/saved-brain-input-playground-svg.md) |
 | [Scent patch selection (SVG)](visual-previews/diagrams/scent-patch-selection-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Scent patch selection (SVG)](visual-previews/diagrams/scent-patch-selection-svg.md) |
 | [Seeking and charts use separate data (SVG)](visual-previews/diagrams/seeking-and-charts-use-separate-data-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Seeking and charts use separate data (SVG)](visual-previews/diagrams/seeking-and-charts-use-separate-data-svg.md) |
 | [Sensing decision loop (SVG)](visual-previews/diagrams/sensing-decision-loop-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Sensing decision loop (SVG)](visual-previews/diagrams/sensing-decision-loop-svg.md) |
@@ -239,6 +240,7 @@ and **8 identical viewer branding copies**.
 | [Observation v6 layout (SVG)](visual-previews/viewer/observation-v6-layout-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation v6 layout (SVG)](visual-previews/viewer/observation-v6-layout-svg.md) |
 | [Observation v6 (SVG)](visual-previews/viewer/observation-v6-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation v6 (SVG)](visual-previews/viewer/observation-v6-svg.md) |
 | [Observation v7 (SVG)](visual-previews/viewer/observation-v7-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation v7 (SVG)](visual-previews/viewer/observation-v7-svg.md) |
+| [Playground workspace (SVG)](visual-previews/viewer/playground-workspace-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Playground workspace (SVG)](visual-previews/viewer/playground-workspace-svg.md) |
 | [River feeding (SVG)](visual-previews/viewer/river-feeding-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [River feeding (SVG)](visual-previews/viewer/river-feeding-svg.md) |
 | [Social learning (SVG)](visual-previews/viewer/social-learning-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Social learning (SVG)](visual-previews/viewer/social-learning-svg.md) |
 | [Terrain and sight (SVG)](visual-previews/viewer/terrain-and-sight-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Terrain and sight (SVG)](visual-previews/viewer/terrain-and-sight-svg.md) |
@@ -371,6 +373,8 @@ and **8 identical viewer branding copies**.
 | [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |
 | [0.1.0.5 Fresh consequence and sensing defaults](releases/0.1.0.5.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.5](releases/0.1.0.5.md) |
 | [0.1.0.6 Late consequence routing across learners](releases/0.1.0.6.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.6](releases/0.1.0.6.md) |
+| [0.1.0.7 Saved-brain playground and responsive inspection workspace](releases/0.1.0.7.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.7](releases/0.1.0.7.md) |
+| [0.1.0.8 Bounded native and replay data-flow reuse](releases/0.1.0.8.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.8.md) |
 | [Release and commit rollout hub](releases/README.md) | [Home](index.md) → [release records](releases/README.md) |
 | [X.X.X.X Descriptive rollout title](releases/TEMPLATE.md) | [Home](index.md) → [Development](development.md) → [release template](releases/TEMPLATE.md) |
 
@@ -433,6 +437,7 @@ and **8 identical viewer branding copies**.
 | `assets/diagrams/rollout-record-lifecycle.svg` | [Home](index.md) → [All visuals](visuals.md) → [rollout-record-lifecycle.svg](assets/diagrams/rollout-record-lifecycle.svg) |
 | `assets/diagrams/run-continue-or-view.svg` | [Home](index.md) → [All visuals](visuals.md) → [run-continue-or-view.svg](assets/diagrams/run-continue-or-view.svg) |
 | `assets/diagrams/runtime-boundaries.svg` | [Home](index.md) → [All visuals](visuals.md) → [runtime-boundaries.svg](assets/diagrams/runtime-boundaries.svg) |
+| `assets/diagrams/saved-brain-input-playground.svg` | [Home](index.md) → [All visuals](visuals.md) → [saved-brain-input-playground.svg](assets/diagrams/saved-brain-input-playground.svg) |
 | `assets/diagrams/scent-patch-selection.svg` | [Home](index.md) → [All visuals](visuals.md) → [scent-patch-selection.svg](assets/diagrams/scent-patch-selection.svg) |
 | `assets/diagrams/seeking-and-charts-use-separate-data.svg` | [Home](index.md) → [All visuals](visuals.md) → [seeking-and-charts-use-separate-data.svg](assets/diagrams/seeking-and-charts-use-separate-data.svg) |
 | `assets/diagrams/sensing-decision-loop.svg` | [Home](index.md) → [All visuals](visuals.md) → [sensing-decision-loop.svg](assets/diagrams/sensing-decision-loop.svg) |
@@ -539,6 +544,7 @@ and **8 identical viewer branding copies**.
 | `assets/viewer/observation-v6-layout.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-v6-layout.svg](assets/viewer/observation-v6-layout.svg) |
 | `assets/viewer/observation-v6.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-v6.svg](assets/viewer/observation-v6.svg) |
 | `assets/viewer/observation-v7.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-v7.svg](assets/viewer/observation-v7.svg) |
+| `assets/viewer/playground-workspace.svg` | [Home](index.md) → [All visuals](visuals.md) → [playground-workspace.svg](assets/viewer/playground-workspace.svg) |
 | `assets/viewer/river-feeding.svg` | [Home](index.md) → [All visuals](visuals.md) → [river-feeding.svg](assets/viewer/river-feeding.svg) |
 | `assets/viewer/social-learning.svg` | [Home](index.md) → [All visuals](visuals.md) → [social-learning.svg](assets/viewer/social-learning.svg) |
 | `assets/viewer/terrain-and-sight.svg` | [Home](index.md) → [All visuals](visuals.md) → [terrain-and-sight.svg](assets/viewer/terrain-and-sight.svg) |

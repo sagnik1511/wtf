@@ -47,6 +47,7 @@ local regeneration. Physics SVGs and animated vector demonstrations are ordinary
 | Why does seeking not load every run? | [Playback and chart data](recording.md#seeking-and-charts-use-separate-data) |
 | Why do inspector inputs lag the board? | [Current sight, sampled inputs and prediction graphs](recording.md#visual-agent-inspector) |
 | How does the selected animal’s brain change during replay? | [Actual activation sampling and playback](explainability.md#recorded-animal-activations) |
+| How can I change saved-brain inputs and compare outputs? | [Three-panel playground illustration](viewer-visual-reference.md#saved-brain-playground) |
 | How does a saved brain respond to an animal’s observation? | [Selected inputs, archived weights and explanation views](explainability.md#what-is-being-explained) |
 | When is a whole network shown versus a summary? | [Input/output first and hidden-rank threshold](explainability.md#inputoutput-first-and-the-rank-threshold) |
 | What do weighted links, activations and local input influence mean? | [Worked forward and reverse pass](explainability.md#worked-activation-example) |

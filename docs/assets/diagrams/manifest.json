@@ -313,5 +313,14 @@
     "asset": "native-ppo-episode.svg",
     "nodes": 15,
     "edges": 17
+  },
+  {
+    "title": "Saved-brain input playground: private drafts and read-only inference",
+    "document": "docs/explainability.md",
+    "anchor": "saved-brain-input-playground",
+    "source": "saved-brain-input-playground.mmd",
+    "asset": "saved-brain-input-playground.svg",
+    "nodes": 15,
+    "edges": 16
   }
 ]

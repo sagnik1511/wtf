@@ -214,7 +214,27 @@ sampled activations during playback. When its sample has valid late-consequence
 diagnostics, the expanded window uses the [same score/marker/prediction component](#before-adjustment-and-after-late-consequences)
 as the sidebar; otherwise its recorded prediction bars remain available.
 **Explain saved brain** instead evaluates
-an archived species/sex champion on those inputs. Colored action bars show that
+an archived species/sex champion on those inputs.
+Its **Open input playground** link opens a separate tab with grouped controls
+initialized from the captured observation, then original-versus-edited prediction
+comparison after **Run prediction**. Its compact workspace separates **Observation
+inputs**, **Local view** and **Predictions** into independently scrolling cards: three
+columns on wide screens, inputs beside stacked preview/output cards at intermediate
+widths, and stacked cards on mobile. Original full-precision values are available
+on hover or focus, while modified-row accents and the count badge identify edits.
+Its baseline revision guard requires
+**Reload brain** if training replaces the selected champion, keeping each
+comparison on the same model. It does not follow or control replay. Its edited
+local-observation schematic
+redraws immediately from the draft using normalized radar/gauge cues; only
+**Run prediction** refreshes the model outputs. Status badges distinguish pending
+edits from evaluated results; the expandable **Main net & consequence breakdown**
+keeps detailed evidence available without crowding the comparison. The schematic
+does not reconstruct
+a terrain map, unseen geometry or a new action mask. See
+[launch, controls and inference limits](explainability.md#saved-brain-input-playground).
+
+Colored action bars in the archived explanation show that
 archive's inference; gray comparison bars show recorded scores. Masked actions
 are labeled. Value-based brains show action values rather than probabilities.
 
@@ -227,6 +247,18 @@ Structure links show connectivity, not causal importance or weight strength.
 The [brain guide](explainability.md) includes current-viewer clips of both data
 sources and explains recurrent memory, weighted routes,
 local input sensitivity, what-if inputs and unavailable data.
+
+## Saved-brain playground
+
+![Controlled three-panel playground illustration with grouped inputs, live local preview and baseline-versus-edited output comparisons](assets/viewer/playground-workspace.svg)
+
+Read the workspace left to right: **Observation inputs → Local view → Predictions**.
+Edits redraw the schematic immediately; **Run prediction** refreshes the output
+comparison. The image shows a selected subset of controls and authored scores,
+using the actual radar/scent SVG and output formatter. It is an interface
+illustration, not evidence of learned behavior. [Open the full-size SVG](assets/viewer/playground-workspace.svg);
+it follows the page's light/dark palette. The live page also supports narrower
+layouts described in the [workspace guide](explainability.md#workspace-layout).
 
 ## Project header
 

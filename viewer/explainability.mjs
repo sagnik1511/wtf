@@ -1,3 +1,4 @@
+import { playgroundURL } from './brain-playground.mjs';
 import { lateConsequenceView } from './late-consequence-view.mjs';
 import { visualColor } from './theme.mjs';
 import {
@@ -416,6 +417,7 @@ export class BrainExplanation {
       this.latest = null;
       this.renderedContext = null;
       this.result = null;
+      $('explain-playground').hidden = true;
       this.key = null;
       $('explain-content').replaceChildren();
     };
@@ -508,6 +510,7 @@ export class BrainExplanation {
     return this.load();
   }
   clearOptions() {
+    $('explain-playground').hidden = true;
     for (const id of ['explain-criterion', 'explain-action', 'explain-feature'])
       $(id).replaceChildren();
     $('explain-apply').disabled = true;
@@ -531,6 +534,7 @@ export class BrainExplanation {
       this.invalidate();
       this.context = null;
       this.result = null;
+      $('explain-playground').hidden = true;
       this.key = null;
       this.sampleKey = null;
       $('explain-content').replaceChildren();
@@ -546,6 +550,7 @@ export class BrainExplanation {
       this.override = null;
       this.failure = null;
       this.result = null;
+      $('explain-playground').hidden = true;
       this.key = null;
       $('explain-content').replaceChildren();
     }
@@ -648,6 +653,8 @@ export class BrainExplanation {
           const r = await this.loadJSON(job.path);
           if (job.token !== this.request || !$('explain-dialog').open) continue;
           this.result = r;
+          $('explain-playground').href = playgroundURL(job.context, r);
+          $('explain-playground').hidden = false;
           this.renderedContext = { ...job.context };
           this.key = job.identity(r.criterion);
           this.options(
@@ -673,6 +680,7 @@ export class BrainExplanation {
           this.result = null;
           this.key = null;
           this.failure = true;
+          $('explain-playground').hidden = true;
           $('explain-content').replaceChildren();
           $('explain-apply').disabled = true;
           $('explain-status').textContent =

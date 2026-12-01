@@ -5,6 +5,7 @@ They contain no run IDs, measurements, recordings or saved model weights.
 
 | Asset | Contents |
 | --- | --- |
+| [Three-panel playground](playground-workspace.svg) | Schematic wide-screen interface with source-rendered local radar/scent and comparison formatting; authored inputs/scores |
 | [Compact V7](observation-v7.svg) | Numeric movement/scent summaries, evidence side channel and source-rendered learned logit adjustments |
 | [V5 → V6 data comparison](observation-v5-v6.svg) | Same sensed values before/after semantic encoding, unchanged raw flags and optional block widths |
 | [V6 input layout](observation-v6-layout.svg) | Ordered vector blocks, actual preset offsets, optional tails and one 12-channel target slot |
@@ -39,6 +40,17 @@ observation overlay. The inspector radar, archive output chart and small-brain
 structure come from their actual JavaScript SVG components through a small DOM
 adapter. Checks verify expected component structure, palette assumptions and
 byte-for-byte regeneration. No simulation or browser is started.
+
+The playground sheet is authored in
+[`work/build_playground_visual.mjs`](../../../work/build_playground_visual.mjs)
+and composed by the same generator. Its layout, controls and chrome are a
+portable SVG illustration; its local-view drawings come from
+`localObservationPreview`, and its action values/deltas use `outputComparison`.
+Checks validate the illustrated input names/control types, changed-input count,
+probability totals and expected component structure. All example predictions
+are authored independently of weights. It depicts a subset of the wide-screen
+controls, not every setting or responsive breakpoint.
+
 
 Board scenes use enlarged cells. Events freeze age zero and omit canvas shadow
 glow. These sheets are identification references, not pixel-exact screenshots

@@ -230,6 +230,116 @@ class ExplanationStoreTests(unittest.TestCase):
                 },
             )
 
+    def test_multi_input_draft_is_independent_and_validated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _, animal, _ = self.fixture(root)
+            store = ExplanationStore(RecordingStore(root))
+            baseline = store.explain("saved", 1, 0, animal)
+            edited = store.explain(
+                "saved", 1, 0, animal, overrides=[[0, 0.25], [1, 0.5]]
+            )
+            self.assertEqual([r["value"] for r in edited["features"][:2]], [0.25, 0.5])
+            self.assertEqual(len(edited["intervention"]["overrides"]), 2)
+            self.assertEqual(
+                edited["recorded_predictions"], baseline["recorded_predictions"]
+            )
+            self.assertEqual(store.explain("saved", 1, 0, animal), baseline)
+            for overrides in (
+                {"0": 1},
+                [[0, 1], [0, 0]],
+                [[True, 0]],
+                [[0, True]],
+                [[0, float("nan")]],
+                [[0, 10**400]],
+                [[9999, 0]],
+                [[0]],
+                [[0, 2]],
+            ):
+                with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                    store.explain("saved", 1, 0, animal, overrides=overrides)
+            with self.assertRaises(ValueError):
+                store.explain("saved", 1, 0, animal, overrides=[], feature=0, value=0)
+            self.assertEqual(
+                store.explain("saved", 1, 0, animal, overrides=[]), baseline
+            )
+
+    def test_expected_revision_rejects_changed_pooled_and_inline_models(self):
+        # Keep artifact publication, guarded inference and legacy recovery together.
+        # pylint: disable=too-many-locals,import-outside-toplevel
+        from wtf.storage.model_io import (
+            read_model,
+            write_model,
+            publish_models,
+            model_path,
+        )
+
+        for inline in (False, True):
+            with self.subTest(inline=inline), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                _, animal, run = self.fixture(root)
+                store = ExplanationStore(RecordingStore(root))
+                first = store.explain("saved", 1, 0, animal, criterion="health")
+                path = (
+                    run
+                    / "champions/run_0001"
+                    / first["species"]
+                    / first["sex"]
+                    / "health.json"
+                )
+                artifact = json.loads(path.read_text())
+                model = read_model(path, artifact["model"])
+                pool = model_path(path, artifact["model"]).parent
+                if inline:
+                    artifact.update(brain_artifact_version=2, model=model)
+                    path.write_text(json.dumps(artifact))
+                baseline = store.explain("saved", 1, 0, animal, criterion="health")
+                revision = baseline["model_revision"]
+                self.assertEqual(len(revision), 64)
+                # Evidence edits keep the same loaded model and private baseline.
+                edited = store.explain(
+                    "saved",
+                    1,
+                    0,
+                    animal,
+                    criterion="health",
+                    overrides=[[0, 0.25]],
+                    model_revision=revision,
+                )
+                self.assertEqual(edited["model_revision"], revision)
+                self.assertEqual(
+                    store.explain("saved", 1, 0, animal, criterion="health"), baseline
+                )
+                model["parameters"][-1]["bias"][0] += 0.25
+                if inline:
+                    artifact["model"] = model
+                else:
+                    staging = root / "staging"
+                    artifact["model"] = write_model(model, staging, pool)
+                    publish_models(staging, pool)
+                path.write_text(json.dumps(artifact))
+                with patch("wtf.inspection.explanations.explain_model") as inference:
+                    with self.assertRaisesRegex(ValueError, "Reload brain"):
+                        store.explain(
+                            "saved",
+                            1,
+                            0,
+                            animal,
+                            criterion="health",
+                            overrides=[[0, 0.25]],
+                            model_revision=revision,
+                        )
+                    inference.assert_not_called()
+                fresh = store.explain("saved", 1, 0, animal, criterion="health")
+                self.assertNotEqual(fresh["model_revision"], revision)
+                self.assertNotEqual(fresh["outputs"], baseline["outputs"])
+                self.assertEqual(
+                    fresh["features"][0]["value"], baseline["features"][0]["value"]
+                )
+                for invalid in (True, "", "invalid", "a" * 63, "A" * 64):
+                    with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                        store.explain("saved", 1, 0, animal, model_revision=invalid)
+
     def test_missing_archives_invalid_queries_paths_and_absent_animals(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -287,9 +397,39 @@ class ExplanationAPITests(unittest.TestCase):
                     result = json.load(response)
                 self.assertEqual(result["animal"], animal)
                 self.assertEqual(result["diagnostic_tick"], 0)
+                with urlopen(
+                    base
+                    + "?overrides=[[0,0.25]]&model_revision="
+                    + result["model_revision"]
+                ) as response:
+                    self.assertEqual(
+                        json.load(response)["model_revision"], result["model_revision"]
+                    )
+                with self.assertRaises(HTTPError) as stale:
+                    urlopen(base + "?overrides=[[0,0.25]]&model_revision=" + "0" * 64)
+                self.assertEqual(stale.exception.code, 400)
                 with urlopen(base + "?feature=0&value=0.25") as response:
                     self.assertEqual(json.load(response)["features"][0]["value"], 0.25)
+                with urlopen(
+                    base + "?overrides=%5B%5B0%2C0.4%5D%2C%5B1%2C0.6%5D%5D"
+                ) as response:
+                    edited = json.load(response)
+                    self.assertEqual(edited["features"][0]["value"], 0.4)
+                    self.assertEqual(edited["features"][1]["value"], 0.6)
+                with urlopen(
+                    base.replace(
+                        "/api/recordings/saved/runs/1/explain/" + str(animal) + "/0",
+                        "/playground.html",
+                    )
+                ) as response:
+                    self.assertIn(b"Brain playground", response.read())
                 for query in (
+                    "?overrides=%5B%5B0%2C2%5D%5D",
+                    "?overrides=not-json",
+                    "?overrides=null",
+                    "?overrides=" + "[" * 1100 + "]" * 1100,
+                    "?model_revision=invalid",
+                    "?overrides=%5B%5D&feature=0&value=0",
                     "?feature=0&value=nan",
                     "?criterion=../../x",
                     "?action=eat&action=rest",
@@ -301,6 +441,42 @@ class ExplanationAPITests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=5)
+
+    def test_large_numeric_draft_fits_read_only_get_transport(self):
+        # A bounded local handler proves the URL fits before model lookup occurs.
+        # pylint: disable=import-outside-toplevel,consider-using-with
+        import threading
+        from http.server import ThreadingHTTPServer
+        from types import SimpleNamespace
+        from urllib.request import urlopen
+        from wtf.server import make_handler
+
+        edits = [[i, 0.1234567890123456] for i in range(2048)]
+        calls = []
+
+        def explain(*args, overrides=None, **kwargs):
+            calls.append((args, overrides, kwargs))
+            return {"count": len(overrides)}
+
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            make_handler(
+                SimpleNamespace(explanations=SimpleNamespace(explain=explain))
+            ),
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            path = "/api/recordings/saved/runs/1/explain/0/0?overrides=" + json.dumps(
+                edits, separators=(",", ":")
+            )
+            with urlopen(f"http://127.0.0.1:{server.server_port}" + path) as response:
+                self.assertEqual(json.load(response)["count"], 2048)
+            self.assertEqual(calls[0][1], edits)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
 
     def test_server_analysis_does_not_import_live_brains_or_world(self):
 
@@ -322,6 +498,102 @@ class ExplanationAPITests(unittest.TestCase):
 
 
 class ExplanationCacheContractTests(unittest.TestCase):
+    def test_repeated_drafts_reuse_bounded_headers_without_retaining_inline_weights(
+        self,
+    ):
+        # Keep the cache/reference comparison and its two archive formats together.
+        # pylint: disable=too-many-locals,import-outside-toplevel
+        from wtf.storage.model_io import read_model
+
+        for inline in (False, True):
+            with self.subTest(inline=inline), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                _, animal, run = ExplanationStoreTests().fixture(root)
+                store = ExplanationStore(RecordingStore(root))
+                first = store.explain("saved", 1, 0, animal, criterion="health")
+                path = (
+                    run
+                    / "champions/run_0001"
+                    / first["species"]
+                    / first["sex"]
+                    / "health.json"
+                ).resolve()
+                if inline:
+                    artifact = json.loads(path.read_text())
+                    artifact["model"] = read_model(path, artifact["model"])
+                    artifact["brain_artifact_version"] = 2
+                    path.write_text(json.dumps(artifact))
+                store = ExplanationStore(RecordingStore(root))
+                reads = []
+                original_read = Path.read_text
+
+                def read(target, *args, **kwargs):
+                    # The scoped mock is consumed synchronously within this format.
+                    # pylint: disable=cell-var-from-loop
+                    if target == path:
+                        reads.append(target)
+                    return original_read(target, *args, **kwargs)
+
+                with patch.object(Path, "read_text", read):
+                    baseline = store.explain("saved", 1, 0, animal, criterion="health")
+                    baseline["source"]["species"] = "caller mutation"
+                    for value in (0.1, 0.2, 0.3, 0.4):
+                        cached = store.explain(
+                            "saved",
+                            1,
+                            0,
+                            animal,
+                            criterion="health",
+                            overrides=[[0, value]],
+                        )
+                        self.assertEqual(cached["source"]["species"], first["species"])
+                    self.assertEqual(len(reads), 1)
+                    store.artifacts.clear()
+                    reference = store.explain(
+                        "saved", 1, 0, animal, criterion="health", overrides=[[0, 0.4]]
+                    )
+                    self.assertEqual(cached, reference)
+                    self.assertEqual(len(reads), 2)
+                    # Artifact entries do not keep evicted prepared models alive.
+                    store.models.clear()
+                    reloaded = store.explain(
+                        "saved", 1, 0, animal, criterion="health", overrides=[[0, 0.4]]
+                    )
+                    self.assertEqual(reloaded, reference)
+                    self.assertEqual(len(reads), 3)
+                self.assertLessEqual(len(store.artifacts), 2)
+                for header, pointer, key in store.artifacts.values():
+                    self.assertNotIn("model", header)
+                    self.assertIn(key, store.models)
+                    self.assertEqual(pointer is None, inline)
+                path.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    store.explain("saved", 1, 0, animal, criterion="health")
+
+    def test_header_cache_reloads_metadata_and_skips_large_headers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _, animal, run = ExplanationStoreTests().fixture(root)
+            store = ExplanationStore(RecordingStore(root))
+            first = store.explain("saved", 1, 0, animal, criterion="health")
+            directory = run / "champions/run_0001" / first["species"] / first["sex"]
+            path = directory / "health.json"
+            artifact = json.loads(path.read_text())
+            artifact["model_generation"] = 123
+            path.write_text(json.dumps(artifact))
+            fresh = store.explain("saved", 1, 0, animal, criterion="health")
+            self.assertEqual(fresh["model_generation"], 123)
+            self.assertEqual(fresh["outputs"], first["outputs"])
+            for criterion in ("food", "kills", "lifespan"):
+                store.explain("saved", 1, 0, animal, criterion=criterion)
+            self.assertEqual(len(store.artifacts), 2)
+            store.artifacts.clear()
+            artifact["source"]["description"] = "x" * 65536
+            path.write_text(json.dumps(artifact))
+            oversized = store.explain("saved", 1, 0, animal, criterion="health")
+            self.assertEqual(oversized["source"], artifact["source"])
+            self.assertFalse(store.artifacts)
+
     def test_blob_dedup_freshness_and_legacy_inline_weights(self):
 
         # Keep setup, action and assertions together as one regression scenario.

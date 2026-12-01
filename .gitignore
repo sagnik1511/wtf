@@ -82,6 +82,8 @@ Thumbs.db
 
 # Legacy one-off diagnostic and study-only documentation artifacts.
 /work/check_hunting.py
+# Retired screen-recording export recipe; retain only in the local checkout.
+/work/export_terrain_gifs.py
 /docs/assets/diagrams/historical-calibration-study-flow.svg
 /docs/releases/0.0.1.18.md
 

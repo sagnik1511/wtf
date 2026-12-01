@@ -18,6 +18,15 @@ export async function api(path, fetchImpl = globalThis.fetch) {
   if (!response.ok) {
     if (
       path.includes('/explain/') &&
+      path.includes('overrides=') &&
+      response.status === 400 &&
+      value.error === 'Invalid explanation query'
+    )
+      throw new Error(
+        'Restart the playback server with ./run.sh, then reload the playground. The running server does not support grouped input edits.',
+      );
+    if (
+      path.includes('/explain/') &&
       response.status === 404 &&
       value.error === 'Recording endpoint not found'
     )

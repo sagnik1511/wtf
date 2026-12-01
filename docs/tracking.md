@@ -204,8 +204,14 @@ For a distant seek the read-only movement-prefix endpoint accepts
 returns combined and per-species counts together. Its optional
 `?species=<URL-encoded-name>` mode returns just one group for other clients;
 the two query modes cannot be combined. Without either query it retains the
-legacy combined response shape. The server retains one chunk and shared prior
-positions during reconstruction and discards them afterwards. The browser never
+legacy combined response shape. On a cold request the server retains one chunk
+and shared prior positions during reconstruction and discards them afterwards.
+It may retain the final movement summary and its competition/skipped-tick scalars
+in a two-entry, 256 KiB deep-sized aggregate cache, shared with event-count
+requests. Source fingerprints include all contributing chunks; oversized grids
+bypass admission. No frames or position histories are retained by that cache.
+See [the cache lifetime and memory limits](performance.md#replay-query-lifetime).
+The browser never
 downloads the whole run for this rebuild. Full-run behavior responses omit unused
 heatmap grids; CLI analysis may still include the combined full-run grid.
 

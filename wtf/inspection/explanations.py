@@ -1,7 +1,9 @@
 """Bounded on-demand archived champion analysis for the playback server."""
 
 from collections import OrderedDict
+from copy import deepcopy
 import json
+import hashlib
 import math
 from pathlib import Path
 from threading import RLock
@@ -27,11 +29,79 @@ def _stamp(path):
     return str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
+def _model_key(artifact_path, reference):
+    if "weights_file" in reference:
+        blob = model_path(artifact_path, reference)
+        return _stamp(blob), json.dumps(reference, sort_keys=True)
+    return (_stamp(artifact_path),)
+
+
+def _edit_inputs(features, overrides):
+    """Validate a bounded independent draft before applying any edits."""
+    if not isinstance(overrides, list) or len(overrides) > min(len(features), 2048):
+        raise ValueError(
+            "What-if overrides must be a bounded list of index/value pairs"
+        )
+    changes = []
+    seen = set()
+    for pair in overrides:
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError("What-if overrides need index/value pairs")
+        index, value = pair
+        # Exact types reject booleans as both indices and numeric edits.
+        # pylint: disable=unidiomatic-typecheck
+        valid_index = (
+            type(index) is int and 0 <= index < len(features) and index not in seen
+        )
+        valid_value = (
+            type(value) in (int, float) and -1 <= value <= 1 and math.isfinite(value)
+        )
+        if not valid_index or not valid_value:
+            raise ValueError(
+                "What-if overrides need unique valid indices and finite values between -1 and 1"
+            )
+        seen.add(index)
+        changes.append({"index": index, "original": features[index], "value": value})
+    for row in changes:
+        features[row["index"]] = row["value"]
+    return {"overrides": changes} if changes else None
+
+
+def _intervention(features, feature, value, overrides):
+    """Apply legacy or grouped edits to a private observation copy only."""
+    # Exact types preserve legacy rejection of boolean numeric inputs.
+    # pylint: disable=unidiomatic-typecheck
+    intervention = None
+    if overrides is not None:
+        if feature is not None or value is not None:
+            raise ValueError("Use either one input override or multiple overrides")
+        intervention = _edit_inputs(features, overrides)
+    if feature is not None or value is not None:
+        if (
+            type(feature) is not int
+            or not 0 <= feature < len(features)
+            or type(value) not in (float, int)
+            or not math.isfinite(value)
+            or not -1 <= value <= 1
+        ):
+            raise ValueError(
+                "What-if needs a valid feature index and a finite value between -1 and 1"
+            )
+        intervention = {
+            "index": feature,
+            "original": features[feature],
+            "value": value,
+        }
+        features[feature] = value
+    return intervention
+
+
 class ExplanationStore:
     """Two packed models / one million parameters total; two tiny frame contexts.
 
     Cache keys include recording/run/frame/animal and artifact/blob/chunk stat
-    identities. Never retain a decoded replay chunk or cache mutable inference.
+    identities. Two small artifact headers reference only resident model keys.
+    Never retain a decoded replay chunk or cache mutable inference.
     """
 
     # This record/owner deliberately keeps its related fields and lifecycle operations
@@ -41,6 +111,7 @@ class ExplanationStore:
     def __init__(self, recordings):
         self.recordings = recordings
         self.models = OrderedDict()
+        self.artifacts = OrderedDict()
         self.contexts = OrderedDict()
         self.lock = RLock()
 
@@ -96,23 +167,24 @@ class ExplanationStore:
 
     def _model(self, artifact_path, artifact):
         reference = artifact["model"]
-        blob = (
-            model_path(artifact_path, reference)
-            if "weights_file" in reference
-            else None
-        )
-        key = (
-            (_stamp(blob), json.dumps(reference, sort_keys=True))
-            if blob
-            else (_stamp(artifact_path),)
-        )
+        key = _model_key(artifact_path, reference)
         with self.lock:
             if key in self.models:
                 self.models.move_to_end(key)
-                return self.models[key]
+                return self.models[key], key
             # Serialize cache misses to bound decompression/preparation peak RAM.
-            model = read_model(artifact_path, reference) if blob else reference
+            model = (
+                read_model(artifact_path, reference)
+                if "weights_file" in reference
+                else reference
+            )
             prepared = prepare_model(model)
+            # The existing immutable cache key already identifies the captured
+            # artifact/reference and its file revision; hash metadata once per
+            # preparation, never model arrays on every what-if request.
+            prepared["model_revision"] = hashlib.sha256(
+                json.dumps(key, separators=(",", ":")).encode()
+            ).hexdigest()
             while self.models and (
                 len(self.models) >= 2
                 or sum(m["parameters"] for m in self.models.values())
@@ -121,7 +193,54 @@ class ExplanationStore:
             ):
                 self.models.popitem(last=False)
             self.models[key] = prepared
-            return prepared
+            return prepared, key
+
+    def _archive(self, path, species, sex, criterion):
+        """Reuse small headers only while the existing prepared model is resident.
+
+        Two entries, each at most 64 KiB of serialized metadata, hold no model
+        arrays or additional model owners. Artifact/blob stat changes or model
+        eviction force the ordinary reader; indices stay fresh on every request.
+        """
+        # Keep the short cache lifecycle together with its bounded admission rule.
+        # pylint: disable=too-many-locals
+        stamp = _stamp(path)
+        with self.lock:
+            cached = self.artifacts.get(stamp)
+            if cached:
+                header, reference, key = cached
+                current = _model_key(path, reference) if reference else (stamp,)
+                if (
+                    current == key
+                    and key in self.models
+                    and header.get("source", {}).get("species") == species
+                    and header.get("source", {}).get("sex") == sex
+                    and header.get("criterion") == criterion
+                ):
+                    self.artifacts.move_to_end(stamp)
+                    self.models.move_to_end(key)
+                    return header, self.models[key]
+            artifact = json.loads(path.read_text(encoding="utf-8"))
+            if (
+                artifact.get("source", {}).get("species") != species
+                or artifact.get("source", {}).get("sex") != sex
+            ):
+                raise ValueError("Archived champion species/sex mismatch")
+            if artifact.get("criterion") != criterion:
+                raise ValueError("Archived champion criterion mismatch")
+            model, key = self._model(path, artifact)
+            header = {
+                field: artifact[field]
+                for field in ("source", "criterion", "model_generation")
+                if field in artifact
+            }
+            reference = artifact["model"]
+            reference = reference if "weights_file" in reference else None
+            if len(json.dumps((header, reference))) <= 65536:
+                self.artifacts[stamp] = header, reference, key
+                while len(self.artifacts) > 2:
+                    self.artifacts.popitem(last=False)
+            return header, model
 
     def explain(
         self,
@@ -133,6 +252,8 @@ class ExplanationStore:
         action=None,
         feature=None,
         value=None,
+        overrides=None,
+        model_revision=None,
     ):
         """Load the requested saved brain and explain it in the supplied context."""
 
@@ -151,6 +272,12 @@ class ExplanationStore:
 
         if any(type(v) is not int or v < 0 for v in (run, frame, animal)) or run < 1:
             raise ValueError("Invalid explanation run/frame/animal")
+        if model_revision is not None and (
+            type(model_revision) is not str
+            or len(model_revision) != 64
+            or any(c not in "0123456789abcdef" for c in model_revision)
+        ):
+            raise ValueError("Invalid saved-brain revision")
         if criterion is not None and criterion not in CRITERIA:
             raise ValueError("Unknown champion criterion")
         manifest, context = self._context(recording_id, run, frame, animal)
@@ -192,15 +319,11 @@ class ExplanationStore:
             root, index_path.parent / index.get("model_directory", index_path.stem)
         )
         path = _inside(directory, directory / entry["file"])
-        artifact = json.loads(path.read_text(encoding="utf-8"))
-        if (
-            artifact.get("source", {}).get("species") != species
-            or artifact.get("source", {}).get("sex") != sex
-        ):
-            raise ValueError("Archived champion species/sex mismatch")
-        if artifact.get("criterion") != requested:
-            raise ValueError("Archived champion criterion mismatch")
-        model = self._model(path, artifact)
+        artifact, model = self._archive(path, species, sex, requested)
+        if model_revision is not None and model_revision != model["model_revision"]:
+            raise ValueError(
+                "Saved brain changed. Reload brain before comparing edited inputs."
+            )
         sig = model["signature"]
         template = manifest["config"]["brains"][spec["brain"]]
         if (
@@ -243,24 +366,7 @@ class ExplanationStore:
         ):
             raise ValueError("Recorded action mask is missing or incompatible")
         features = list(diagnostic["features"])
-        intervention = None
-        if feature is not None or value is not None:
-            if (
-                type(feature) is not int
-                or not 0 <= feature < len(features)
-                or type(value) not in (float, int)
-                or not math.isfinite(value)
-                or not -1 <= value <= 1
-            ):
-                raise ValueError(
-                    "What-if needs a valid feature index and a finite value between -1 and 1"
-                )
-            intervention = {
-                "index": feature,
-                "original": features[feature],
-                "value": value,
-            }
-            features[feature] = value
+        intervention = _intervention(features, feature, value, overrides)
         result = explain_model(model, features, action, diagnostic.get("action_mask"))
         result.update(
             species=species,
@@ -272,8 +378,9 @@ class ExplanationStore:
             diagnostic_tick=diagnostic["tick"],
             criterion=requested,
             available_criteria=available,
-            source=artifact.get("source", entry.get("source", {})),
+            source=deepcopy(artifact.get("source", entry.get("source", {}))),
             model_generation=artifact.get("model_generation"),
+            model_revision=model["model_revision"],
             recorded_predictions=diagnostic.get(
                 "action_probabilities", diagnostic.get("action_values", {})
             ),

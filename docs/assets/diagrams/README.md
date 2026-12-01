@@ -20,6 +20,7 @@ light/dark styles and an opaque light fallback for simpler image renderers.
 | [Scent patch selection](scent-patch-selection.svg) | [Worked scent guide](../../learning/memory-and-scent.md#scent-deposit-fade-choose-a-patch) | `scent-patch-selection.mmd` |
 | [Consequence publication clocks](consequence-episode-clock.svg) | [Evidence and learning](../../learning/consequence-pipeline.md#continuous-versus-episode-publication) | `consequence-episode-clock.mmd` |
 | [V7 late consequence policy](v7-late-consequence.svg) | [Guide](../../observations.md#opt-in-late-consequence-policy) | `v7-late-consequence.mmd` |
+| [Saved-brain input playground](saved-brain-input-playground.svg) | [Launch and controls](../../explainability.md#saved-brain-input-playground) | `saved-brain-input-playground.mmd` |
 | [V6 coefficient reuse](v6-coefficient-reuse.svg) | [Guide](../../performance.md#v6-semantic-encoding-and-auxiliary-work) | `v6-coefficient-reuse.mmd` |
 | [Collective evidence and private auxiliary heads](collective-auxiliary.svg) | [Guide](../../social-learning.md#auxiliary-outcome-prediction-for-private-ppo-brains) | `collective-auxiliary.mmd` |
 | [CUDA DQN/DDQN data flow](cuda-dqn-dataflow.svg) | [Guide](../../cuda.md#where-the-cuda-path-saves-work) | `cuda-dqn-dataflow.mmd` |

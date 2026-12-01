@@ -8,10 +8,10 @@ The rollout history links implementation commits to their behavior changes,
 compatibility requirements and validation. Open a version below for its detailed
 child document. Operational instructions remain in the relevant project guides.
 
-**Latest committed rollout:** [0.1.0.2](0.1.0.2.md), `83091df`.
-**Latest committed runtime implementation:** [0.1.0.2](0.1.0.2.md), `83091df`.
+**Latest committed rollout:** [0.1.0.6](0.1.0.6.md), `dae0303`.
+**Latest committed runtime implementation:** [0.1.0.6](0.1.0.6.md), `dae0303`.
 **Published package:** [0.0.2.9 on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.0.2.9/).
-**Pending rollouts:** [0.1.0.6](0.1.0.6.md) — default late V7 routing across all learners with captured input compatibility; [0.1.0.5](0.1.0.5.md) — fresh general consequence inputs/durable totals with movement history opt-in; [0.1.0.4](0.1.0.4.md) — optional observed-consent mate priority and aligned lifetime progress; [0.1.0.3](0.1.0.3.md) — reciprocal current sight for mate cues, approach feedback, physical masks and births; [0.0.2.32](0.0.2.32.md) — persistent collective totals and private PPO outcome heads; [0.0.2.33](0.0.2.33.md) — optional forward vision; [0.0.2.34](0.0.2.34.md) — body-relative V5 observations; [0.0.2.35](0.0.2.35.md) — soft semantic V6 observations; [0.0.3.0](0.0.3.0.md) — exact V6 coefficient reuse and auxiliary allocation reduction; [0.0.3.1](0.0.3.1.md) — compact V7 and private late consequence adjustments; [0.0.3.2](0.0.3.2.md) — native late-adapter PPO batching and inspector text cleanup; [0.0.3.3](0.0.3.3.md) — compact data flow and native auxiliary batching; [0.0.3.4](0.0.3.4.md) — V7 sensory defaults across maintained presets.
+**Pending rollouts:** [0.1.0.8](0.1.0.8.md) — bounded native learner scratch, typed GRPO trial RNGs and shared replay-prefix results; [0.1.0.7](0.1.0.7.md) — standalone saved-brain input playground, immediate local previews and responsive workspace; [0.0.2.32](0.0.2.32.md) — persistent collective totals and private PPO outcome heads; [0.0.2.33](0.0.2.33.md) — optional forward vision; [0.0.2.34](0.0.2.34.md) — body-relative V5 observations; [0.0.2.35](0.0.2.35.md) — soft semantic V6 observations; [0.0.3.0](0.0.3.0.md) — exact V6 coefficient reuse and auxiliary allocation reduction; [0.0.3.1](0.0.3.1.md) — compact V7 and private late consequence adjustments; [0.0.3.2](0.0.3.2.md) — native late-adapter PPO batching and inspector text cleanup; [0.0.3.3](0.0.3.3.md) — compact data flow and native auxiliary batching; [0.0.3.4](0.0.3.4.md) — V7 sensory defaults across maintained presets.
 
 New release records include a **Fixes and optimizations** section maintained by
 `wtf-reviewer` after stable-diff review. It distinguishes verified fixes,
@@ -27,10 +27,12 @@ dates, or explicitly labeled preparation dates for pending work.
 
 | Version | Status | Date | Implementation commit | Scope |
 | --- | --- | --- | --- | --- |
-| [0.1.0.6](0.1.0.6.md) | Pending | 2026-11-30 | Not committed | Fresh V7 late routing across all 14 learners, exact legacy input restore and private targets/references |
-| [0.1.0.5](0.1.0.5.md) | Pending | 2026-11-30 | Not committed | Fresh general consequences, movement history off, explicit opt-ins and exact legacy restore |
-| [0.1.0.4](0.1.0.4.md) | Pending | 2026-11-30 | Not committed | Optional consent-priority mate cues and aligned lifetime approach feedback |
-| [0.1.0.3](0.1.0.3.md) | Pending | 2026-11-30 | Not committed | Fresh mutual mating sight with explicit legacy behavior and native capability 8 |
+| [0.1.0.8](0.1.0.8.md) | Pending | 2026-12-01 | Not committed | Profiled native update reuse, typed GRPO trial RNG copies and bounded shared replay-prefix aggregates |
+| [0.1.0.7](0.1.0.7.md) | Pending | 2026-12-01 | Not committed | Separate saved-brain playground, guarded input comparisons, live local preview and responsive workspace |
+| [0.1.0.6](0.1.0.6.md) | Committed | 2026-12-01 | `dae0303` | Fresh V7 late routing across all 14 learners, exact legacy input restore and private targets/references |
+| [0.1.0.5](0.1.0.5.md) | Committed | 2026-12-01 | `dae0303` | Fresh general consequences, movement history off, explicit opt-ins and exact legacy restore |
+| [0.1.0.4](0.1.0.4.md) | Committed | 2026-12-01 | `dae0303` | Optional consent-priority mate cues and aligned lifetime approach feedback |
+| [0.1.0.3](0.1.0.3.md) | Committed | 2026-12-01 | `dae0303` | Fresh mutual mating sight with explicit legacy behavior and native capability 8 |
 | [0.1.0.2](0.1.0.2.md) | Committed | 2026-11-30 | `83091df` | Viewer seek compatibility, visible animal attributes, starvation/competition counters and themed outcome cues |
 | [0.1.0.1](0.1.0.1.md) | Committed | 2026-11-30 | `e20da0e..a4d1a40` | Core species aging/youth drive, safe persistent consent, feature-aware analysis and 210° predator vision defaults |
 | [0.1.0.0](0.1.0.0.md) | Committed | 2026-11-27 | `e20da0e` | Opt-in C++ world and all 14 CPU learners, native lifecycle, Python queries and unchanged artifacts |

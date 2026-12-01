@@ -10,6 +10,9 @@ plays. **Explain saved brain** opens the separate archived-champion comparison.
 These are different data sources; the recorded activity view needs no champion
 archive or explanation API request.
 
+To edit several inputs outside playback, open the separate [saved-brain input
+playground](#saved-brain-input-playground) from an archived explanation.
+
 ## Recorded animal activations
 
 ![Animated vector demonstration: animal brain; illustrative states, not an experiment recording](assets/viewer/animation-animal-brain.svg)
@@ -114,6 +117,184 @@ observations and champion artifacts. Older recordings can therefore use it even
 when their hidden-activation samples were never recorded, provided their
 observations and matching champions are available.
 
+## Saved-brain input playground
+
+![Schematic: grouped recorded inputs become a private draft, then read-only champion inference compares original and edited predictions](assets/diagrams/saved-brain-input-playground.svg)
+
+This diagram describes data ownership and requests; it is not a measured experiment.
+The playground is a **separate viewer URL**, independent of the replay playhead:
+
+1. Load a saved recording, choose a run and select an animal.
+2. Click **Explain saved brain** and wait for the archived explanation to load.
+3. Click **Open input playground**. A new tab captures that rendered recording,
+   run, animal, frame index and champion criterion.
+4. Edit any combination of inputs. The **Edited local observation · schematic**
+   view updates immediately; click **Run prediction** once to refresh model
+   outputs. Moving a slider or changing a checkbox sends no inference request.
+5. Compare the original-input prediction with the edited-input prediction, or
+   click **Reset inputs** to restore the recorded values, local view and baseline.
+
+**Restart the viewer server after updating this feature**, then refresh the page:
+the grouped-input API is implemented in Python as well as JavaScript. The page
+shows restart guidance if an older server rejects the grouped override request.
+Use **Reload brain** to retry after resolving a missing archive or server error.
+This page needs the running replay server; GitHub Pages hosts its documentation,
+not saved-brain inference.
+
+The URL shape on that viewer server is:
+
+```text
+/playground.html?recording=<recording-id>&run=<run-number>&animal=<animal-id>&frame=<frame-index>&criterion=<criterion>
+```
+
+`frame` is the saved frame index, not the simulation tick. Use the generated link
+to capture a valid context. On the default server its origin is
+`http://127.0.0.1:8000`; retain your configured origin/port otherwise. The tab does
+not follow or control playback, and later selection/seek changes in the original
+tab do not retarget it. Its URL retains a successfully loaded criterion, so a
+refresh keeps that choice. Draft input edits are not included in the URL or saved.
+The original dialog's single-input what-if draft is not transferred: this page
+starts from the actual recorded observation.
+
+### Keep one saved-brain revision per comparison
+
+The initial report includes an opaque `model_revision`, and edited requests echo
+that token. It is response metadata, not a new field written into champion or
+replay artifacts. If ongoing training replaces the selected champion, the server rejects
+the comparison with **Saved brain changed. Reload brain before comparing edited
+inputs** rather than comparing two sets of weights. Click **Reload brain** to
+fetch the current archive, reset the input draft and establish a new baseline.
+A response revision mismatch is rejected in the browser too.
+
+This guard creates no model snapshots/history and does not reserve old weights
+indefinitely. It identifies the prepared model used for this comparison. Current
+servers return revisions for legacy readable champion artifacts too. Old API
+requests without the optional guard remain compatible; the playground itself
+requires the token. If an older server supplies no revision, restart the playback
+server and click **Reload brain**.
+
+### Grouped controls and initial values
+
+Every control is initialized from the captured animal's recorded feature vector,
+not a zero-filled example or generic species defaults. The champion criterion
+picker reloads a matching model for that recorded species/sex and resets the
+draft to the same observation. Its source champion and observation step remain
+visible; they may belong to different animals or times.
+
+| Input kind | Control and meaning |
+| --- | --- |
+| Recognized binary flags | Checkbox for blockage, presence, readiness, consent and immediate opportunities when the recorded value is 0 or 1 |
+| `Sex` at −1/+1 | Female/male dropdown; changing this input does not change the selected species/sex champion bank |
+| Other normalized values | Slider plus an exact numeric box, accepting finite values in [−1, 1] |
+| Unknown, legacy or soft-membership cues | Continuous controls preserve their numeric nature rather than inventing a binary/category rule |
+
+Groups cover body/movement, visible targets, terrain/opportunities,
+mating/readiness, optional history, scent, local witnesses, general consequences
+and context consequences. Only blocks in the saved contract appear. Initial
+values and feature indices are available on hover and through accessible control
+descriptions; focusing a row also reveals its original value. Group headings show
+input counts, while edited rows and the modified-input badge identify the draft
+changes without repeating metadata beside every control. Sliders step by 0.001;
+the exact numeric box accepts any valid finite value in range. Valid numeric typing
+updates the draft and local preview immediately while preserving the typed decimal
+or scientific text and caret until the value is committed. Incomplete input stays
+editable; invalid committed text returns to the last valid draft value. Untouched
+inputs retain their full recorded precision even if a slider's visual position
+snaps to a step. A recorded
+value outside the editable range is retained until explicitly changed; loading
+does not silently clip the saved observation.
+
+Inputs remain independent. For example, clearing a target-presence flag does not
+rewrite its coordinates, and changing a consequence confidence does not generate
+physical evidence. This lets you test the archived model's response but can
+produce combinations no valid world would generate.
+
+### Workspace layout
+
+![Illustrative three-panel playground: grouped observation controls, immediate local schematic, and original-versus-edited predictions](assets/viewer/playground-workspace.svg)
+
+[Open the full-size adaptive SVG](assets/viewer/playground-workspace.svg). This is
+a controlled illustration of the wide-screen interface, with selected controls
+and authored probabilities. The radar/scent drawings and comparison formatting
+use the actual viewer components; it is not a recording or measured model result.
+The same SVG adapts to the documentation's light/dark theme. See
+[asset sources and regeneration](assets/viewer/README.md#sources-and-regeneration).
+
+
+The compact header and saved-champion toolbar sit above three separate cards:
+**Observation inputs**, **Local view** and **Predictions**. At widths of at least
+1,200 pixels they appear side by side. From 761 to 1,199 pixels the input card
+stays on the left, with the other two stacked on the right; narrower screens stack
+all three. Each panel scrolls independently so long target lists do not push the
+preview and predictions down a single long page. **How it works** keeps the
+workflow and interpretation limits available without repeating them throughout
+the controls.
+
+### Immediate local observation preview
+
+The **Local view** card draws the current input draft as an edited, hypothetical
+schematic using the inspector's existing observation decoder and radar/gauges. It
+refreshes locally on each control edit, initial load, reset and criterion reload. It also appears if layout metadata arrives after the brain
+report. The prediction comparison keeps its last evaluated result until you
+click **Run prediction**; immediate preview movement is not a new model inference.
+
+The preview shows normalized food/prey-role/predator-role and mate slots, heading
+and configured field of view, energy/health, blocked-direction flags, local
+terrain/neighbor and mating/opportunity cues. The compact view keeps the radar,
+legend, energy/health, blockage chips and available scent visible; expandable
+details hold terrain/readiness/opportunity cues and movement-memory/scent detail.
+Their open/closed choices survive draft edits, Reset and layout-metadata redraws
+within the playground.
+Optional history and scent displays appear only when present in the saved layout.
+Changing presence can hide a marker; changing a coordinate moves its input representation. These are edited,
+hypothetical observations, not a reconstructed world map. The page does not
+recover terrain walls, unseen cells or paths, recompute line of sight/visibility,
+move real animals, or recalculate action masks/eligibility.
+
+One recording-metadata GET runs alongside the initial brain request. The page
+retains only the brain-layout and species contracts needed to interpret inputs,
+not map rows or replay chunks. If metadata/layout is unavailable, the preview
+shows a fallback message while input editing and explicit prediction remain
+usable. Refresh the page to retry the metadata load. Draft redraws require no
+additional server request, training or recorded data, and follow the existing
+light/dark theme.
+
+### Compare predictions, not simulated outcomes
+
+For categorical models, blue output bars represent the **same archived champion
+on original recorded inputs**; green bars represent that champion on the edited
+draft. This baseline is not the animal's separately recorded prediction. Outputs
+show probabilities and signed changes in percentage points; tiny nonzero changes
+use scientific notation rather than rounding to zero. Value models instead show
+numeric original → edited Q-return estimates and a signed return change, without
+softmax or probability bars. If an extreme Q difference exceeds the finite number
+range, the page says so instead of displaying a misleading numeric delta. The
+output badge distinguishes **Baseline**, **Edits pending**, **Running**,
+**Updated** and **Unavailable**, so editing a local schematic cannot be mistaken
+for a fresh inference. When available, expand **Main net & consequence breakdown**
+for raw main-network scores, consequence changes and final predictions, with its
+evidence labeled **What-if evidence** for edited inputs. The disclosure retains
+its open/closed state while results update. Its diagram and evidence controls are
+built only when first opened, then reused on close/reopen for that displayed
+report. A new result or Reset replaces the report; reloading releases the old
+diagram immediately, including while a request is pending or fails.
+
+The backend edits a private observation copy. It never changes recorded samples,
+champion weights, cached model parameters, the simulated world or training state.
+All unedited inputs and the recorded action mask stay fixed; eligibility,
+visibility and geometry are not recomputed. For masked PPO, editing readiness or
+target presence does **not** unmask reproduce/attack: choose a source observation
+where that action was allowed to probe its final probability. Masked raw scores
+and evidence remain visible in the late chart. Unmasked learners do not acquire
+an invented eligibility mask from this page. Recurrent archived inference starts
+from zero prior memory as in the existing explanation window. Neither output
+differences nor slider experiments establish a causal ecological effect or
+historical intent. No learning, replay fields or new recording artifacts are added.
+
+The original single-input what-if in **Explain saved brain** remains available.
+Use it for one local input change; use this separate page for grouped multi-input
+drafts. Both are read-only archived-model inference, not simulation rollouts.
+
 ## What is being explained
 
 ![A selected observation and a matching archived champion feed a stateless analysis; recorded scores remain separate](assets/structures/brain-explanation-flow.svg)
@@ -163,7 +344,9 @@ prediction, or a measure of learned biological knowledge. Zero-valued inputs
 have zero input×gradient even when their derivative is nonzero. Large changes
 can leave the local approximation; saturation can make gradients small.
 
-What-if controls accept one finite value between −1 and 1. They do not advance
+The explanation window's single-input what-if accepts one finite value between
+−1 and 1; the [input playground](#saved-brain-input-playground) accepts a grouped
+draft under the same per-value bounds. They do not advance
 the world, recompute visibility, move neighbors, change health/energy bodies,
 re-evaluate mating/swim eligibility or retrain weights. Changing one feature can
 create an observation that no valid world could produce. Reset restores the
@@ -232,10 +415,30 @@ The example uses hypothetical values and adds no replay capture or neural work.
 
 ## Data access and cost
 
-The window requests only
+Archived inference uses
 `GET /api/recordings/{id}/runs/{run}/explain/{animal}/{frame_index}`.
+The separate playground also requests recording metadata once through
+`GET /api/recordings/{id}` to decode its local schematic; it does not fetch replay
+chunks or issue inference requests when input controls change.
 `frame_index` is the run's recorded frame index, not a simulation tick. Optional
-query fields are `criterion`, `action`, or the paired `feature`/`value` override.
+query fields are `criterion`, `action`, the paired legacy `feature`/`value`
+override, `overrides` for a grouped draft, and the optional `model_revision` guard.
+The two override forms are mutually exclusive. `overrides` is one JSON-list query
+value containing `[index, value]` pairs, with at most `min(input_count, 2048)`
+unique valid integer indices and finite numeric values in [−1, 1]. Boolean
+indices/values, duplicate indices and invalid pairs are rejected before applying
+any edits. Non-list values (including `null`), malformed and excessively nested
+JSON return HTTP 400. The JSON text is capped at 60,000 characters.
+
+For example, the decoded query value `[[0, 0.3], [1, 0.8]]` changes two inputs.
+The client leaves legal numeric JSON delimiters unescaped inside this query value
+so a large exact-value draft does not expand brackets/commas threefold and hit
+HTTP request-line limits. Other characters/parameters retain normal URL encoding.
+It also rejects a generated request path/query longer than 64,000 characters with
+an **Edit fewer inputs** message. Limits are checked before issuing that request.
+Use the opaque revision returned by the baseline report when pinning a request;
+do not derive a token from a criterion name or input values.
+
 Unsupported/duplicate query fields fail clearly. The server uses the same
 published chunks and portable run-local champion indexes as playback. Binary/XZ
 version-3 model references and legacy inline-weight archives with known sex are
@@ -260,6 +463,15 @@ selected-animal diagnostic contexts. File-stat keys invalidate changed
 chunks/weights; shared weight blobs are reused across champion criteria. One
 chunk is decoded on a context miss and released. See the
 [optimization review](performance.md#on-demand-brain-explanations) for limits.
+
+Repeated archived queries also reuse at most two lightweight champion headers,
+each admitted only when its serialized metadata/reference is at most 64 KiB.
+These hold model-cache keys, not duplicate weight arrays or extra prepared-model
+owners. Every hit rechecks artifact and pooled-blob file identities; changed or
+deleted files and prepared-model eviction fall back to the ordinary read path.
+Champion indexes remain freshly read, and returned source metadata is detached
+from the cached header. No edited prediction is cached. See
+[playground data-flow reuse](performance.md#saved-brain-playground-data-flow).
 
 Restart an existing playback server after updating this patch, then refresh the
 page. No training restart, artifact conversion or native rebuild is needed.

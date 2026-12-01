@@ -229,9 +229,13 @@ class Decoder:
             return result
 
         def uint():
+            nonlocal position
             value = 0
             for shift in range(0, 56, 7):
-                byte = take(1)[0]
+                if position >= len(view):
+                    raise ValueError("Truncated binary value")
+                byte = view[position]
+                position += 1
                 value += (byte & 127) << shift
                 if not byte & 128:
                     if value > 2 * MAX_SAFE_INTEGER + 1:
@@ -259,7 +263,10 @@ class Decoder:
             nonlocal position
             if depth > 128:
                 raise ValueError("Binary nesting too deep")
-            tag = take(1)[0]
+            if position >= len(view):
+                raise ValueError("Truncated binary value")
+            tag = view[position]
+            position += 1
             if tag == 0:
                 return None
             if tag == 1:

@@ -77,15 +77,17 @@ std::vector<const DenseLayer *> layer_refs(const DenseNetwork &network) {
         out.push_back(&l);
     return out;
 }
-DenseNetwork::Tape forward_refs(const std::vector<const DenseLayer *> &layers,
-                                const Vector &observation) {
-    DenseNetwork::Tape tape{observation};
+void forward_refs(const std::vector<const DenseLayer *> &layers,
+                  const Vector &observation, DenseNetwork::Tape &tape) {
+    tape.resize(layers.size() + 1);
+    tape[0] = observation;
     for (std::size_t j = 0; j < layers.size(); ++j) {
         const auto &l = *layers[j];
-        const auto &x = tape.back();
+        const auto &x = tape[j];
         if (x.size() != l.inputs)
             throw std::runtime_error("Augmented forward width mismatch");
-        Vector out(l.bias.size());
+        auto &out = tape[j + 1];
+        out.resize(l.bias.size());
         for (std::size_t k = 0; k < out.size(); ++k) {
             Sum sum;
             for (std::size_t i = 0; i < l.inputs; ++i)
@@ -93,19 +95,19 @@ DenseNetwork::Tape forward_refs(const std::vector<const DenseLayer *> &layers,
             double v = double(l.bias[k]) + sum.result();
             out[k] = j + 1 == layers.size() ? v : std::tanh(v);
         }
-        tape.push_back(std::move(out));
     }
-    return tape;
 }
 void backward_refs(const std::vector<const DenseLayer *> &layers,
-                   const DenseNetwork::Tape &tape, Vector delta,
-                   const std::vector<Vector *> &gradient) {
+                   const DenseNetwork::Tape &tape, const Vector &output_delta,
+                   const std::vector<Vector *> &gradient, Vector &delta,
+                   Vector &prior) {
+    delta = output_delta;
     for (std::size_t j = layers.size(); j-- > 0;) {
         const auto &l = *layers[j];
         const auto &x = tape[j];
         auto &dw = *gradient[2 * j];
         auto &db = *gradient[2 * j + 1];
-        Vector prior(j ? l.inputs : 0, 0.0);
+        prior.assign(j ? l.inputs : 0, 0.0);
         for (std::size_t k = 0; k < l.bias.size(); ++k) {
             double d = delta[k];
             db[k] += d;
@@ -122,12 +124,13 @@ void backward_refs(const std::vector<const DenseLayer *> &layers,
         }
     }
 }
-void backward(const DenseNetwork &network, const DenseNetwork::Tape &tape,
-              Vector delta, Gradient &gradient, std::size_t offset = 0) {
+std::vector<Vector *> gradient_refs(const DenseNetwork &network,
+                                    Gradient &gradient,
+                                    std::size_t offset = 0) {
     std::vector<Vector *> g;
     for (std::size_t i = 0; i < 2 * network.layers.size(); ++i)
         g.push_back(&gradient[offset + i]);
-    backward_refs(layer_refs(network), tape, std::move(delta), g);
+    return g;
 }
 struct Optimizer {
     Value layout, variance_layout;
@@ -459,28 +462,44 @@ struct AugmentedPPO::Impl {
         }
         return p;
     }
-    std::vector<Vector> feature_rows(const Vector &obs) const {
-        Vector needs = {1.0, std::fmax(0.0, 1 - obs[0]),
-                        std::fmax(0.0, 1 - obs[1]), obs.at(ready_index)};
-        std::vector<Vector> rows;
+    void predict_into(const Vector &obs, Prediction &p) const {
+        network.forward_into(physical(obs), p.actor);
+        p.out = p.actor.back();
+        if (central) {
+            critic.forward_into(critic_inputs(obs), p.critic);
+            p.out.push_back(p.critic.back()[0]);
+        }
+    }
+    void feature_rows(const Vector &obs, std::vector<Vector> &rows) const {
+        const std::array<double, 4> needs = {1.0, std::fmax(0.0, 1 - obs[0]),
+                                             std::fmax(0.0, 1 - obs[1]),
+                                             obs.at(ready_index)};
+        rows.resize(actions.size());
         for (std::size_t i = 0; i < actions.size(); ++i) {
-            std::vector<std::size_t> offsets;
+            std::array<std::size_t, 3> offsets{};
+            std::size_t count = 0;
             if (!config.get("social_observation").null())
-                offsets.push_back(layout.physical_width +
-                                  4 * action_group(actions[i]));
+                offsets[count++] =
+                    layout.physical_width + 4 * action_group(actions[i]);
             for (std::size_t block = 0;
                  block < std::size_t(scope == "both" ? 2 : 1); ++block)
-                offsets.push_back(layout.consequence_start +
-                                  4 * (block * layout.actions.size() + i));
-            Vector row;
-            row.reserve(late_features);
-            for (auto offset : offsets)
+                offsets[count++] = layout.consequence_start +
+                                   4 * (block * layout.actions.size() + i);
+            auto &row = rows[i];
+            row.resize(late_features);
+            std::size_t position = 0;
+            for (std::size_t k = 0; k < count; ++k) {
+                const auto offset = offsets[k];
                 for (std::size_t outcome = 1; outcome < 4; ++outcome)
                     for (double need : needs)
-                        row.push_back(obs.at(offset) *
-                                      obs.at(offset + outcome) * need);
-            rows.push_back(std::move(row));
+                        row[position++] =
+                            obs.at(offset) * obs.at(offset + outcome) * need;
+            }
         }
+    }
+    std::vector<Vector> feature_rows(const Vector &obs) const {
+        std::vector<Vector> rows;
+        feature_rows(obs, rows);
         return rows;
     }
     Vector residuals(const Vector &obs,
@@ -675,6 +694,31 @@ void AugmentedPPO::Impl::update() {
         normalize(advantages);
     auto g = zeros(parameters_of_policy());
     Gradient late_g = has_late ? zeros(parameters(late)) : Gradient{};
+    // Update-local scratch is reused across samples/epochs, never across brains
+    // or checkpoints. Bound immutable evidence staging including row metadata;
+    // larger rollouts use one reusable sample instead of growing a cache.
+    std::vector<std::vector<Vector>> late_samples;
+    std::vector<Vector> late_rows;
+    const auto row_bytes =
+        sizeof(std::vector<Vector>) +
+        actions.size() * (sizeof(Vector) + late_features * sizeof(double));
+    if (has_late && row_bytes && n <= 65536 / row_bytes) {
+        late_samples.resize(n);
+        for (std::size_t i = 0; i < n; ++i)
+            feature_rows(rollout[i].observation, late_samples[i]);
+    }
+    Prediction prediction;
+    Vector p, logs, late_values, delta, actor_delta, critic_delta,
+        backward_delta, backward_prior;
+    const auto actor_layers = layer_refs(network);
+    const auto actor_gradient = gradient_refs(network, g);
+    const auto critic_layers =
+        central ? layer_refs(critic) : std::vector<const DenseLayer *>{};
+    const auto critic_gradient =
+        central ? gradient_refs(critic, g, 2 * network.layers.size())
+                : std::vector<Vector *>{};
+    Gradient aux_g;
+    DenseNetwork::Tape auxiliary_tape;
     std::vector<AuxiliarySample> auxiliary_samples;
     if (has_auxiliary)
         for (const auto &s : rollout)
@@ -701,12 +745,17 @@ void AugmentedPPO::Impl::update() {
             for (std::size_t index = offset; index < end; ++index) {
                 std::size_t i = indices[index];
                 const auto &s = rollout[i];
-                auto prediction = predict(s.observation);
-                Vector p, logs, late_values;
-                auto late_rows = has_late ? feature_rows(s.observation)
-                                          : std::vector<Vector>{};
+                predict_into(s.observation, prediction);
+                const std::vector<Vector> *evidence = nullptr;
+                if (has_late) {
+                    if (late_samples.empty()) {
+                        feature_rows(s.observation, late_rows);
+                        evidence = &late_rows;
+                    } else
+                        evidence = &late_samples[i];
+                }
                 distribution(prediction.out, s.observation, p, logs, nullptr,
-                             nullptr, has_late ? &late_rows : nullptr,
+                             nullptr, evidence,
                              has_late ? &late_values : nullptr);
                 double log_ratio = std::fmax(
                            -60.0, std::fmin(60.0, logs[s.action] - s.logp)),
@@ -723,7 +772,7 @@ void AugmentedPPO::Impl::update() {
                 for (std::size_t j = 0; j < p.size(); ++j)
                     entropy_sum.add(p[j] * logs[j]);
                 double entropy = -entropy_sum.result();
-                Vector delta(actions.size() + 1);
+                delta.resize(actions.size() + 1);
                 for (std::size_t j = 0; j < actions.size(); ++j) {
                     delta[j] =
                         derivative * ((int(j) == s.action ? 1.0 : 0.0) - p[j]) +
@@ -735,19 +784,25 @@ void AugmentedPPO::Impl::update() {
                 double error = prediction.out.back() - targets[i];
                 delta.back() = config.num("value_coefficient") * error;
                 if (central) {
-                    backward(network, prediction.actor,
-                             Vector(delta.begin(), delta.end() - 1), g);
-                    backward(critic, prediction.critic, {delta.back()}, g,
-                             2 * network.layers.size());
+                    actor_delta.assign(delta.begin(), delta.end() - 1);
+                    backward_refs(actor_layers, prediction.actor, actor_delta,
+                                  actor_gradient, backward_delta,
+                                  backward_prior);
+                    critic_delta.assign(1, delta.back());
+                    backward_refs(critic_layers, prediction.critic,
+                                  critic_delta, critic_gradient, backward_delta,
+                                  backward_prior);
                 } else
-                    backward(network, prediction.actor, delta, g);
+                    backward_refs(actor_layers, prediction.actor, delta,
+                                  actor_gradient, backward_delta,
+                                  backward_prior);
                 if (has_late) {
                     for (std::size_t a = 0; a < actions.size(); ++a) {
                         double value = late_values[a],
                                scale = delta[a] * bound * (1 - value * value);
                         for (std::size_t j = 0; j < late_features; ++j)
                             late_g[0][a * late_features + j] +=
-                                scale * late_rows[a][j];
+                                scale * (*evidence)[a][j];
                     }
                 }
                 metrics[0] += policy_loss;
@@ -761,9 +816,11 @@ void AugmentedPPO::Impl::update() {
                 stopped = true;
                 break;
             }
-            Gradient aux_g;
             if (has_auxiliary) {
-                aux_g = zeros(parameters(auxiliary));
+                if (aux_g.empty())
+                    aux_g = zeros(parameters(auxiliary));
+                else
+                    clear(aux_g);
                 std::vector<const DenseLayer *> view;
                 std::vector<Vector *> view_grad;
                 for (std::size_t j = 0; j + 1 < network.layers.size(); ++j) {
@@ -779,9 +836,9 @@ void AugmentedPPO::Impl::update() {
                     if (!sample.active)
                         continue;
                     metrics[6] += 1;
-                    auto tape = forward_refs(view, sample.input);
-                    const auto &out = tape.back();
-                    Vector delta(36);
+                    forward_refs(view, sample.input, auxiliary_tape);
+                    const auto &out = auxiliary_tape.back();
+                    delta.resize(36);
                     for (std::size_t action = 0; action < 12; ++action) {
                         double confidence = sample.targets[action][0];
                         for (std::size_t outcome = 0; outcome < 3; ++outcome) {
@@ -800,7 +857,8 @@ void AugmentedPPO::Impl::update() {
                             delta[k] = scale * (probability - target);
                         }
                     }
-                    backward_refs(view, tape, delta, view_grad);
+                    backward_refs(view, auxiliary_tape, delta, view_grad,
+                                  backward_delta, backward_prior);
                 }
             }
             optimizer.apply(parameters_of_policy(), g, count,

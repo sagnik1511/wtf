@@ -13,6 +13,7 @@ below lead directly to each part of that workflow.
 | [Inspect sight and observations](../../recording.md#visual-agent-inspector) | Current visible cells versus sampled brain inputs and prediction graphs. |
 | [Watch an animal brain](../../explainability.md#recorded-animal-activations) | The selected animal’s sampled inputs, outputs and activations as playback advances. |
 | [Compare a saved brain](../../explainability.md#archived-comparison) | Fixed champion weights evaluated on replay observations. |
+| [Edit saved-brain inputs](../../explainability.md#saved-brain-input-playground) | Separate URL with grouped controls and original-versus-edited predictions; no simulation or learning. |
 | [Follow species metrics](../../recording.md#per-step-species-dashboard) | Population, health, births/deaths and action trends over saved time. |
 | [Understand terrain and sight overlays](../../viewer-visual-reference.md#terrain-and-current-sight) | Water, elevation, flow arrows and visibility. |
 | [Understand lighting and themes](../../viewer-visual-reference.md#interface-themes) | Light/dark interface colors and simulated day/night. |

@@ -198,6 +198,16 @@ The server caches at most four derived 128-frame telemetry pages. Entries includ
 manifest and source-chunk stat fingerprints, so updated files or extended active
 recordings invalidate them. Returned data is detached from the cached copy.
 There is no whole-recording cache, model-output cache or simulation-state cache.
+Movement reconstruction additionally shares its competition/skipped-tick counts
+with event-count queries. At most two detached aggregate results are retained
+under a total 256 KiB deep-sized payload budget; oversized grids use the streaming
+path. A fixed-size key fingerprints the manifest and every contributing chunk's
+path, size, mtime and ctime, together with the requested recording/run/frame and
+movement filters. There is no retained decoded chunk or growing per-frame grid
+history. See [query lifetime and measured scope](performance.md#replay-query-lifetime).
+The payload cap excludes interpreter/allocator overhead and is not a server-RSS
+limit. The binary decoder's direct byte reads retain the existing format and
+validation; no replay conversion is required.
 Recording also skips sorting/copying static obstacles and world dimensions that
 are already stored once in run metadata.
 

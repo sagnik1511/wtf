@@ -9,8 +9,10 @@ from collections import OrderedDict
 from threading import RLock
 import csv
 import gzip
+import hashlib
 import json
 import lzma
+import sys
 from pathlib import Path
 from wtf.storage.replay_io import chunk_path, load_chunk
 from wtf.storage.replay_codec import DeltaEncoder
@@ -333,7 +335,76 @@ class RecordingStore:
     def __init__(self, results):
         self.results = Path(results).resolve()
         self.telemetry_cache = OrderedDict()
+        self._prefix_cache = OrderedDict()
+        self._prefix_cache_bytes = 0
         self._cache_lock = RLock()
+
+    def _prefix_key(self, recording_id, run, frame_index, size):
+        """Stream all source identities into one fixed-size prefix fingerprint."""
+        count = frame_index // size + 1
+        folder = self._folder(recording_id)
+        digest = hashlib.sha256()
+
+        def stamp(path):
+            stat = path.stat()
+            digest.update(
+                json.dumps(
+                    (str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+                ).encode()
+            )
+
+        stamp(folder / "recording.json")
+        for index in range(count):
+            stamp(chunk_path(folder, run, index))
+        return recording_id, run, frame_index, digest.hexdigest()
+
+    def _remember_prefix(self, key, movement, events):
+        """At most two aggregate results and 256 KiB of deep-sized payloads.
+
+        Large grids keep the streaming path. Never cache world frames,
+        and detach responses so callers cannot mutate retained aggregates.
+        """
+        if key is None:
+            return
+        budget = 256 * 1024
+        seen = set()
+
+        def size(value):
+            identity = id(value)
+            if identity in seen:
+                return 0
+            seen.add(identity)
+            total = sys.getsizeof(value)
+            children = (
+                (item for pair in value.items() for item in pair)
+                if isinstance(value, dict)
+                else iter(value) if isinstance(value, (list, tuple)) else ()
+            )
+            for child in children:
+                total += size(child)
+                if total > budget:
+                    break
+            return total
+
+        # Check before copying an oversized response, then account the actual copy.
+        if size((key, movement, events)) > budget:
+            return
+        cached = copy.deepcopy(movement), events.copy()
+        seen.clear()
+        weight = size((key, cached))
+        if weight > budget:
+            return
+        with self._cache_lock:
+            previous = self._prefix_cache.pop(key, None)
+            if previous is not None:
+                self._prefix_cache_bytes -= previous[2]
+            while self._prefix_cache and (
+                len(self._prefix_cache) >= 2
+                or self._prefix_cache_bytes + weight > budget
+            ):
+                self._prefix_cache_bytes -= self._prefix_cache.popitem(last=False)[1][2]
+            self._prefix_cache[key] = (*cached, weight)
+            self._prefix_cache_bytes += weight
 
     def _folder(self, recording_id):
         if (
@@ -420,24 +491,50 @@ class RecordingStore:
             not isinstance(species, str) or species not in manifest["config"]["species"]
         ):
             raise ValueError("Unknown movement species")
+        size = manifest["recording"]["frames_per_chunk"]
+        prefix = self._prefix_key(recording_id, run, frame_index, size)
+        key = (prefix, species, by_species) if prefix is not None else None
+        with self._cache_lock:
+            if key is not None and key in self._prefix_cache:
+                self._prefix_cache.move_to_end(key)
+                return copy.deepcopy(self._prefix_cache[key][0])
         counts = MovementCounts(
             manifest["config"]["world"]["width"],
             manifest["config"]["world"]["height"],
             species,
             manifest["config"]["species"] if by_species else (),
         )
-        size = manifest["recording"]["frames_per_chunk"]
         folder = self._folder(recording_id)
+        contests, gaps, previous = 0, 0, -1
         for index in range(frame_index // size + 1):
             frames = load_chunk(chunk_path(folder, run, index))
             end = min(len(frames), frame_index - index * size + 1)
             for local in range(end):
                 counts.consume(frames[local])
+                frame = frames[local]
+                contests += sum(
+                    e["kind"] == "contest_won" for e in frame.get("events", [])
+                )
+                gaps += max(0, frame["tick"] - previous - 1)
+                previous = frame["tick"]
             del frames
-        return dict(counts.summary(), frame_index=frame_index, tick=counts.tick)
+        result = dict(counts.summary(), frame_index=frame_index, tick=counts.tick)
+        self._remember_prefix(
+            key,
+            result,
+            {
+                "frame_index": frame_index,
+                "competitions": contests,
+                "gaps": gaps,
+                "tick": previous,
+            },
+        )
+        return result
 
     def event_counts(self, recording_id, run, frame_index):
         """Stream recorded contests through a playhead; retain no frame/history cache."""
+        # Keep validation, bounded aggregate lookup and its streaming fallback together.
+        # pylint: disable=too-many-locals
         # Persisted indexes require exact integers, excluding bool aliases.
         # pylint: disable=unidiomatic-typecheck
         if type(run) is not int or type(frame_index) is not int or frame_index < 0:
@@ -447,6 +544,13 @@ class RecordingStore:
         if entry is None or frame_index >= entry["frame_count"]:
             raise FileNotFoundError("Recorded event-count frame not found")
         size = manifest["recording"]["frames_per_chunk"]
+        prefix = self._prefix_key(recording_id, run, frame_index, size)
+        with self._cache_lock:
+            if prefix is not None:
+                for key in reversed(self._prefix_cache):
+                    if key[0] == prefix:
+                        self._prefix_cache.move_to_end(key)
+                        return self._prefix_cache[key][1].copy()
         contests, gaps, previous = 0, 0, -1
         for index in range(frame_index // size + 1):
             frames = load_chunk(chunk_path(self._folder(recording_id), run, index))

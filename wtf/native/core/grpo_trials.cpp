@@ -33,12 +33,16 @@ Value collect_group(World &world,
         throw std::runtime_error("No simulation steps remain for a GRPO trial");
     Value initial_world = world.checkpoint();
     initial_world["lifespans"] = Value::array();
-    std::map<int, Value> initial_rng;
+    // Restore each checkpoint once, then copy its small typed state per trial.
+    // This avoids repeatedly boxing/parsing 624 RNG words and retains less RAM
+    // than a Value tree. Copies own their MT state; real controller RNGs stay
+    // idle.
+    std::map<int, Random> initial_rng;
     bool has_masks = false;
     for (const auto &a : world.animals()) {
         int id = a.integer("id");
         auto &brain = *brains.at(id);
-        initial_rng[id] = brain.rng_state();
+        initial_rng[id].restore(brain.rng_state());
         has_masks |= brain.kind() == "maskable_ppo";
     }
     Value group = Value::array();
@@ -47,11 +51,11 @@ Value collect_group(World &world,
         World trial(initial_world, world.geography());
         std::map<int, Controller *> policies;
         std::map<int, std::unique_ptr<Controller>> newborns;
-        std::map<int, Random> generators;
+        auto generators = initial_rng;
         std::map<int, Value> memories;
         for (const auto &[id, state] : initial_rng) {
+            (void)state;
             policies[id] = brains.at(id).get();
-            generators[id].restore(state);
             memories[id] = policies.at(id)->trial_memory();
         }
         generators[focal_id].reseed(focal.group_rng().bits(64));

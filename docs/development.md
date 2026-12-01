@@ -314,6 +314,27 @@ checkpoint continuation for all algorithms, recording transparency, atomic
 verified conversion, legacy HTTP fallback and bounded/invalidation-safe telemetry
 caching. [Binary storage](binary-storage.md) documents formats and migration.
 
+`tests/test_dataflow_reuse.py` checks shared movement/event-count decode reuse,
+detached responses, earlier-chunk/manifest edits and deletion, fixed-size source
+identities, entry/payload bounds and oversized-grid bypass. Its native case
+compares complete Python/native weights, biases, optimizer and RNG state for a
+128-sample masked-PPO rollout that exceeds evidence-staging admission. The
+existing augmented-PPO suite covers admitted small rollouts, auxiliary updates,
+centralized contexts and KL rejection; GRPO trial tests retain isolated RNG,
+world, birth and recurrent-memory checks, including cached Gaussian RNG state.
+Native numeric/key tests cover transient lookup keys and owned long Unicode
+insertion keys. Deletion owns its key throughout compaction, including a key
+borrowed from the same object's fields. On Linux/macOS, the optional-native
+suite compiles an AddressSanitizer regression for that aliasing case when a C++
+compiler is available. This distinguishes cheap borrowed lookups from the
+required ownership of inserted/deleted keys. Use
+`python -m work.benchmark_dataflow --help` for paired process time/RSS probes;
+its method regression distinguishes legacy `q_network` templates from actual
+scalar `dqn` templates and verifies the configured algorithm names. An isolated
+worker regression launches outside the checkout with Python's isolated import
+mode and verifies source resolution and the reported algorithm map. Timing
+thresholds are not unit-test assertions.
+
 `tests/test_simulation_caches.py` verifies the bounded per-world visibility LRU,
 obstacle/implementation invalidation, checkpoint exclusion, current target
 selection, reproduction timing flag reuse, one-pass populations and final-only
@@ -480,6 +501,15 @@ endpoint. `tests/explainability-view.test.mjs` checks signed charts, explicit
 selected-animal requests, missing-model behavior, stale-response rejection and
 release on close. Keep archived predictions distinct from recorded animal scores;
 never label zero-state GRU analysis as historical recurrent inference.
+
+The same Python suite checks grouped-input validation, revision-pinned requests
+and bounded lightweight champion-header reuse for both pooled and legacy inline
+archives. It compares cached versus forced-fresh responses, including header/blob
+changes, model eviction, source-metadata mutation, deletion and oversized-header
+admission. `tests/brain-playground.test.mjs` covers exact draft values, stale
+responses, missing metadata, Reset, local-preview updates and first-open-only
+consequence diagram construction/reuse. Playback remains a separate read-only
+flow; these checks do not require a training campaign.
 
 `tests/test_activation_diagnostics.py` checks all fourteen learners for unchanged
 controller/world checkpoints and existing prediction fields with recording on
