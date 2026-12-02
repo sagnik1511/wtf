@@ -952,9 +952,16 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         a["last_reward"] = result.rewards.at(id);
     }
     const auto &r = config.at("resources");
+    const auto &aquatic = config.get("aquatic_resources");
     for (auto &patch : resources()) {
-        Value grown = add(patch.at("quantity"), r.at("growth_per_step"));
-        patch["quantity"] = minimum(r.at("capacity_per_patch"), grown);
+        const auto &rules =
+            !aquatic.null() && terrain_ &&
+                    terrain_->depth[patch.integer("y") * width() +
+                                    patch.integer("x")]
+                ? aquatic
+                : r;
+        Value grown = add(patch.at("quantity"), rules.at("growth_per_step"));
+        patch["quantity"] = minimum(rules.at("capacity_per_patch"), grown);
     }
     frame["tick"] = tick() + 1;
     advance_scent(*this, last_dead_animals);

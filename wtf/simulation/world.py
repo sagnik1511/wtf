@@ -234,8 +234,15 @@ class World:
                     ],
                     aquatic_patches,
                 )
+        aquatic = config.get("aquatic_resources", r)
         self.resources = {
-            p: Resource(*p, r["initial_quantity_per_patch"]) for p in resource_cells
+            p: Resource(
+                *p,
+                (aquatic if self.geography and self.geography.depth(p) else r)[
+                    "initial_quantity_per_patch"
+                ],
+            )
+            for p in resource_cells
         }
         layout.shuffle(free)
         if placement:
@@ -1501,18 +1508,29 @@ class World:
                     )
             a.last_reward = rewards[i]
         r = self.config["resources"]
-        native_growth = kernels.available(
-            "resource_growth"
-        ) and kernels.native.resource_growth(
-            self.resources.values(),
-            Resource,
-            r["capacity_per_patch"],
-            r["growth_per_step"],
+        aquatic = self.config.get("aquatic_resources")
+        native_growth = (
+            aquatic is None
+            and kernels.available("resource_growth")
+            and kernels.native.resource_growth(
+                self.resources.values(),
+                Resource,
+                r["capacity_per_patch"],
+                r["growth_per_step"],
+            )
         )
         if not native_growth:
             for patch in self.resources.values():
+                rules = (
+                    aquatic
+                    if aquatic is not None
+                    and self.geography
+                    and self.geography.depth((patch.x, patch.y))
+                    else r
+                )
                 patch.quantity = min(
-                    r["capacity_per_patch"], patch.quantity + r["growth_per_step"]
+                    rules["capacity_per_patch"],
+                    patch.quantity + rules["growth_per_step"],
                 )
         self.tick += 1
         if self._tracking is not None and self._tracking.scent is not None:
@@ -1988,6 +2006,10 @@ class World:
             "metrics": self.metrics() if metrics is None else copy.deepcopy(metrics),
         }
         if include_static:
+            if "aquatic_resources" in self.config:
+                data["aquatic_resources"] = copy.deepcopy(
+                    self.config["aquatic_resources"]
+                )
             return dict(
                 width=self.width,
                 height=self.height,

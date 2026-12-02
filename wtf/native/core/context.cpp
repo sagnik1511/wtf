@@ -147,6 +147,14 @@ std::map<std::string, std::vector<double>> central_contexts(World &world) {
     const auto &resources = world.config.at("resources");
     double capacity =
         resources.num("patch_count") * resources.num("capacity_per_patch");
+    if (!world.config.get("aquatic_resources").null()) {
+        double count = resources.num("aquatic_patch_count");
+        capacity =
+            (resources.num("patch_count") - count) *
+                resources.num("capacity_per_patch") +
+            count *
+                world.config.at("aquatic_resources").num("capacity_per_patch");
+    }
     double max_steps = world.config.at("world").num("max_steps");
     Sum food;
     std::int64_t integer_food = 0;

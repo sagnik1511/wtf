@@ -18,7 +18,7 @@ calibration result or a promise of stable populations.
 
 Use `--engine python` instead if you want the reference implementation; it does
 not need a native build. For a quick smoke run, append `--steps 100`. Native
-capability 12 is required; a stale extension should be rebuilt rather than used
+capability 13 is required; a stale extension should be rebuilt rather than used
 with incomplete habitat rules.
 
 Load the recording in the local viewer and select an animal. Fish should begin
@@ -53,6 +53,14 @@ config["species"]["bird"]["feeding"]["threats"] = ["forager"]
 # Deliberately change the preset's water quota for this custom example.
 # This is a subset of patch_count, not an additional number of patches.
 config["resources"]["aquatic_patch_count"] = 44
+# Water supply is independent of land supply. These are example values,
+# not an adopted survival calibration.
+config["aquatic_resources"] = {
+    "capacity_per_patch": 20,
+    "initial_quantity_per_patch": 12,
+    "growth_per_step": 0.1,
+    "appearance": "algae",
+}
 validate(config)
 
 for name, spec in config["species"].items():

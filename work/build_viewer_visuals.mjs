@@ -255,6 +255,7 @@ function board({
   contests = [],
   theme = 'dark',
   day_night = null,
+  aquatic_resources = null,
   tick = 0,
   tracking = null,
   reduced = false,
@@ -283,6 +284,7 @@ function board({
               ]),
             ),
       resource_capacity: 20,
+      aquatic_resources,
       contest_highlights: contests,
       birth_highlights: births,
       feeding_highlights: feedings,
@@ -402,6 +404,19 @@ const objectCards = [
     ['Full leafy patch (20/20)'],
     { resources: [{ x: 1, y: 1, quantity: 20 }] },
   ],
+  ...[0, 10].map((quantity) => [
+    quantity ? 'Aquatic resource · full' : 'Aquatic resource · empty',
+    [quantity ? 'Algae fronds (10/10)' : 'Surface ripple (0/10)'],
+    {
+      definition: {
+        width: 3,
+        rows: ['~~~', '~~~', '~~~'],
+        legend: { '~': { water_depth: 1, flow: [1, 0] } },
+      },
+      aquatic_resources: { capacity_per_patch: 10, appearance: 'algae' },
+      resources: [{ x: 1, y: 1, quantity }],
+    },
+  ]),
   ['Obstacle', ['Faceted rock; blocks whole cell'], { obstacles: [[1, 1]] }],
   [
     'Selected animal',
@@ -1341,7 +1356,7 @@ const environmentScene = {
 const environmentFrames = sheet(
   'Resources and obstacles during playback',
   'Actual renderer · saved-tick phases · fixed rock footprints · reduced motion freezes decorative movement',
-  630,
+  900,
   [0, 14, 28]
     .map((tick, i) =>
       tile(
@@ -1383,6 +1398,28 @@ const environmentFrames = sheet(
           title,
           ['Same cells; no invented growth'],
           board(scene),
+          360,
+          240,
+        ),
+      )
+      .join('') +
+    [0, 5, 10]
+      .map((quantity, i) =>
+        tile(
+          28 + i * 384,
+          624,
+          `Aquatic algae · ${quantity}/10`,
+          ['Separate capacity; submerged fronds; surface ripple'],
+          board({
+            definition: {
+              width: 3,
+              rows: ['~~~', '~~~', '~~~'],
+              legend: { '~': { water_depth: 1, flow: [1, 0] } },
+            },
+            aquatic_resources: { capacity_per_patch: 10, appearance: 'algae' },
+            resources: [{ x: 1, y: 1, quantity }],
+            tick: 14,
+          }),
           360,
           240,
         ),

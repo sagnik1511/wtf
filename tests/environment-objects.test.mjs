@@ -146,3 +146,44 @@ test('Very small cells stay finite and invalid dimensions skip drawing', () => {
   drawEnvironmentObjects(empty, [], [[1, 1]], 20, 0, 0);
   assert.equal(empty.calls.length, 0);
 });
+
+const wetTerrain = { width: 2, cells: new Map([[0, { depth: 1 }]]) };
+const aquaticResources = { capacity_per_patch: 10, appearance: 'algae' };
+test('Aquatic style is opt-in, water-only and uses its own capacity', () => {
+  const options = {
+    terrain: wetTerrain,
+    aquaticResources,
+    reducedMotion: true,
+  };
+  assert.notDeepEqual(scene(options, 10, []), scene({}, 10, []));
+  assert.deepEqual(scene(options, 10, []), scene(options, 20, []));
+  assert.deepEqual(scene({ terrain: wetTerrain }, 10, []), scene({}, 10, []));
+  assert.deepEqual(
+    scene({ ...options, terrain: null }, 10, []),
+    scene({}, 10, []),
+  );
+  assert.notDeepEqual(scene(options, 0, []), scene(options, 10, []));
+  assert.notDeepEqual(
+    scene(options, 10, []),
+    scene({ ...options, light: true }, 10, []),
+  );
+  assert.deepEqual(
+    scene({ ...options, tick: 0 }),
+    scene({ ...options, tick: 900 }),
+  );
+  for (const call of scene(options, 0, []))
+    assert(call.args.every(Number.isFinite));
+});
+test('Aquatic plant appearance retains land glyph using the water capacity', () => {
+  assert.deepEqual(
+    scene(
+      {
+        terrain: wetTerrain,
+        aquaticResources: { capacity_per_patch: 20, appearance: 'plant' },
+      },
+      10,
+      [],
+    ),
+    scene({}, 10, []),
+  );
+});

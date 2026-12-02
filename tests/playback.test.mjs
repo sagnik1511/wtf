@@ -946,3 +946,24 @@ test('A failed run-metrics load cannot relabel the preceding run frames', async 
   assert.equal(snapshot.run, 2);
   assert.equal(snapshot.metrics.food, 20);
 });
+
+test('Aquatic settings are projected from metadata across seeks without modifying frames', async () => {
+  const { p, manifest } = setup();
+  const aquatic = {
+    capacity_per_patch: 10,
+    initial_quantity_per_patch: 4,
+    growth_per_step: 0.2,
+    appearance: 'algae',
+  };
+  manifest.config.aquatic_resources = aquatic;
+  await p.open('test');
+  assert.deepEqual(p.snapshot().aquatic_resources, aquatic);
+  assert(p.frames.every((frame) => !Object.hasOwn(frame, 'aquatic_resources')));
+  await p.seek(6);
+  assert.deepEqual(p.snapshot().aquatic_resources, aquatic);
+  await p.seek(0);
+  assert.deepEqual(p.snapshot().aquatic_resources, aquatic);
+  const legacy = setup().p;
+  await legacy.open('test');
+  assert.equal(Object.hasOwn(legacy.snapshot(), 'aquatic_resources'), false);
+});

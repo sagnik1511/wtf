@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **370 public documentation pages**, **138 visual files**
+Coverage: **371 public documentation pages**, **138 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -375,6 +375,7 @@ and **8 identical viewer branding copies**.
 | [0.1.0.1 Common species lifecycle and feature-aware analysis](releases/0.1.0.1.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.1](releases/0.1.0.1.md) |
 | [0.1.0.10 Lean inference and shared habitat setup](releases/0.1.0.10.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.10.md) |
 | [0.1.0.11 Sharp, compact board playback](releases/0.1.0.11.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.11](releases/0.1.0.11.md) |
+| [0.1.0.12 Separate aquatic resource settings](releases/0.1.0.12.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.12](releases/0.1.0.12.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
 | [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |

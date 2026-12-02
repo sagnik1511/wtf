@@ -19,9 +19,10 @@ The checkout includes the committed [0.1.0.1 lifecycle changes](releases/0.1.0.1
 and pending [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
 [0.1.0.4 optional mate seeking](releases/0.1.0.4.md) and
 [0.1.0.5 fresh general consequences](releases/0.1.0.5.md).
-It requires native lifecycle capability version 12: rebuild an older extension to
+It requires native lifecycle capability version 13: rebuild an older extension to
 avoid retired pursuit/cycle rewards, stale 210° geometry and missing reciprocal
-mating sight, optional mate seeking or missing fresh general-consequence inputs.
+mating sight, optional mate seeking, fresh general-consequence inputs or separate
+aquatic resource growth and capacity.
 Compatible historical
 playbacks remain readable; [retired settings and ledgers reject explicitly](compatibility.md#retired-approach-feedback).
 

@@ -89,6 +89,13 @@ def central_contexts(world):
         world.config["resources"]["patch_count"]
         * world.config["resources"]["capacity_per_patch"]
     )
+    if "aquatic_resources" in world.config:
+        count = world.config["resources"].get("aquatic_patch_count", 0)
+        capacity = (world.config["resources"]["patch_count"] - count) * world.config[
+            "resources"
+        ]["capacity_per_patch"] + count * world.config["aquatic_resources"][
+            "capacity_per_patch"
+        ]
     prefix = (
         world.tick / world.config["world"]["max_steps"],
         (

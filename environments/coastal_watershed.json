@@ -692,5 +692,11 @@
     "enabled": true,
     "cycle_steps": 400,
     "start_phase": 0.25
+  },
+  "aquatic_resources": {
+    "capacity_per_patch": 20,
+    "initial_quantity_per_patch": 12,
+    "growth_per_step": 0.1,
+    "appearance": "algae"
   }
 }

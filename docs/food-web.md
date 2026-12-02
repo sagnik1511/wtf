@@ -151,8 +151,45 @@ in animal replay records and does not add a dry-duration input to V8.
 
 `resources.aquatic_patch_count` selects the water portion of the existing total:
 with `patch_count: 120` and `aquatic_patch_count: 44`, there are 44 water patches
-and 76 dry patches. These use the same resource quantity/capacity/growth system;
-water patches are not a second vegetation simulation. Omission means zero.
+and 76 dry patches. Omission means zero water patches; `aquatic_patch_count`
+is never added to the total.
+
+An optional top-level block gives water patches their own food budget and glyph:
+
+```json
+"aquatic_resources": {
+  "capacity_per_patch": 20,
+  "initial_quantity_per_patch": 12,
+  "growth_per_step": 0.1,
+  "appearance": "algae"
+}
+```
+
+All three numeric fields are required when the block is present. Capacity must
+be positive (at least 0.001); initial quantity is between zero and capacity;
+growth is nonnegative. Each tick adds growth and clamps quantity to that
+patch's capacity. Land patches continue to use `resources`. Surface type comes
+from the static terrain: any positive water depth selects aquatic settings.
+The settings are independent of which animal visits or eats the patch.
+
+`appearance` accepts `algae` (the default inside this block) or `plant`. Algae
+use short water-colored fronds with a surface ripple; empty patches retain only
+the ripple. They have no tall land-plant shadow. Choosing `plant` keeps the
+leafy glyph while retaining the separate aquatic budget. Omit the entire block
+to preserve legacy shared growth/capacity/initial quantity and plant appearance.
+Without water patches the block has no effect on food supply.
+
+The maintained coastal watershed supplies this block with the same 20 capacity,
+12 initial quantity and 0.1 growth as its land patches; its numeric budget is
+unchanged. Food-specific energy gains and rewards remain species feeding rules,
+not resource appearance settings. MAPPO's centralized food fraction uses the
+combined land/water capacity. Other observation layouts and brain shapes stay
+unchanged.
+
+The viewer reads aquatic settings once from recording configuration, classifies
+patches through the cached terrain and draws their current recorded quantity.
+No patch-kind tag or repeated aquatic configuration is added to dynamic frames.
+See the [land/water visual comparison](viewer-visual-reference.md#resource-and-obstacle-motion).
 
 Mixed habitats or aquatic patches currently require explicit obstacles and do
 not combine with the enclosure `placement` block. Capacity checks separately
@@ -224,5 +261,5 @@ signatures. Changing feeding/habitat settings changes the task even when tensor
 sizes do not change. Shared consequence imports also compare these physical
 contracts, rather than merging knowledge across different food/habitat rules.
 New species-static settings remain in existing configuration/recording metadata;
-old replay codecs remain readable. Rebuild native execution for capability 12
+old replay codecs remain readable. Rebuild native execution for capability 13
 before selecting the C++ engine for the new setup. See [compatibility](compatibility.md).

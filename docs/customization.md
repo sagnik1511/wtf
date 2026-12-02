@@ -39,7 +39,7 @@ for changed settings; `--resume` restores saved configuration/state instead.
 | Goal | Edit / entry point | Details |
 | --- | --- | --- |
 | World size, episode length, seed | `world`, `seed`, `experiment.world_seed_policy`; CLI `--steps`, `--seed`, `--seed-policy` | [World definitions](configuration-reference.md), [run seeds](running.md#randomized-and-reproducible-runs) |
-| Food supply and regrowth | `resources` | [Configuration](configuration.md), [calibration](calibration.md) |
+| Food supply and regrowth | `resources`; optional `aquatic_resources` | [Configuration](configuration.md), [water settings](food-web.md#water-resources-and-placement-limits), [calibration](calibration.md) |
 | Obstacles and enclosure placement | `obstacles`, `placement` | [Geography](geography.md), schema definitions |
 | Rivers, currents, height, new map shape | `terrain` and its map JSON; `species.<name>.locomotion` | [Map editing and physics](geography.md), [physics cases](physics.md) |
 | Add another animal species | Add a complete `species.<name>` entry with an existing diet | [Step-by-step species guide](species.md) |

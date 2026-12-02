@@ -499,6 +499,7 @@ function drawWorld() {
     sun,
   );
   drawEnvironmentShadows(ctx, state, cw, ch, sun, {
+    terrain,
     light: palette.light,
     reducedMotion: reducedMotion.matches,
   });
@@ -563,6 +564,8 @@ function drawWorld() {
     ch,
     {
       tick: state.tick,
+      terrain,
+      aquaticResources: state.aquatic_resources,
       light: palette.light,
       reducedMotion: reducedMotion.matches,
     },

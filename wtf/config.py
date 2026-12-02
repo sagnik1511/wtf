@@ -115,6 +115,7 @@ def validate(c):
             "day_night",
             "scent_trails",
             "consequence_learning",
+            "aquatic_resources",
         ),
     )
     if "consequence_learning" in c:
@@ -236,6 +237,26 @@ def validate(c):
         r["capacity_per_patch"],
     )
     num(r["growth_per_step"], "resources.growth_per_step")
+    if "aquatic_resources" in c:
+        aquatic = c["aquatic_resources"]
+        obj(
+            aquatic,
+            "aquatic_resources",
+            ("capacity_per_patch", "initial_quantity_per_patch", "growth_per_step"),
+            optional=("appearance",),
+        )
+        num(
+            aquatic["capacity_per_patch"], "aquatic_resources.capacity_per_patch", 0.001
+        )
+        num(
+            aquatic["initial_quantity_per_patch"],
+            "aquatic_resources.initial_quantity_per_patch",
+            0,
+            aquatic["capacity_per_patch"],
+        )
+        num(aquatic["growth_per_step"], "aquatic_resources.growth_per_step")
+        if aquatic.get("appearance", "algae") not in ("plant", "algae"):
+            fail("aquatic_resources.appearance", "must be plant or algae")
     if not isinstance(c["brains"], dict) or not c["brains"]:
         fail("brains", "at least one template required")
     for name, b in c["brains"].items():

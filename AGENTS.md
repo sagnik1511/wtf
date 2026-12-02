@@ -140,7 +140,12 @@ V1–V7 captured behavior stays exact. Land/aquatic/flying rules share one occup
 grid and walls, with habitat-aware capacity, founder/pair placement, mating routes,
 birth cells and masks in Python/C++. Private progressive stranding counters
 checkpoint once; species-static rules stay metadata. Mixed habitats need explicit
-obstacles and do not combine with enclosure placement. Native capability 12 is
+obstacles and do not combine with enclosure placement. Optional top-level
+`aquatic_resources` owns water initial quantity/capacity/growth and algae/plant
+appearance; `resources.aquatic_patch_count` remains a subset of the total patch
+count. Absence keeps shared legacy budgets/glyphs. Persist static settings once
+in config metadata; do not add repeated kind/config fields to dynamic frames.
+Native capability 13 is
 required. Never turn threat lists or food preferences into forced actions.
 
 

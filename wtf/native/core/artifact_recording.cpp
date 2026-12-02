@@ -198,7 +198,8 @@ std::string padded(int n, int width) {
 }
 Value prepared(Session &s, bool diagnostics, bool activations) {
     Value frame = s.snapshot(diagnostics, activations);
-    for (auto key : {"width", "height", "resource_capacity", "obstacles"})
+    for (auto key : {"width", "height", "resource_capacity",
+                     "aquatic_resources", "obstacles"})
         frame.erase(key);
     if (frame.contains("diagnostics"))
         for (auto &[key, row] : frame["diagnostics"].fields()) {

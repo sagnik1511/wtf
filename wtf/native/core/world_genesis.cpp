@@ -338,11 +338,17 @@ Value make_world(const Value &config, std::uint64_t seed) {
         }
     }
     Value patches = Value::array();
-    for (auto p : resource_cells)
+    for (auto p : resource_cells) {
+        const auto &rules = !config.get("aquatic_resources").null() &&
+                                    terrain &&
+                                    terrain->depth[p.second * width + p.first]
+                                ? config.at("aquatic_resources")
+                                : resources;
         patches.push(
             object({{"x", p.first},
                     {"y", p.second},
-                    {"quantity", resources.at("initial_quantity_per_patch")}}));
+                    {"quantity", rules.at("initial_quantity_per_patch")}}));
+    }
     layout.shuffle(free);
     std::map<std::string, std::vector<Pos>> spawn_pools;
     if (!placement.null())
@@ -445,6 +451,8 @@ Value make_world(const Value &config, std::uint64_t seed) {
                 {"animals", animals},
                 {"events", Value::array()},
                 {"metrics", metrics}});
+    if (!config.get("aquatic_resources").null())
+        snapshot["aquatic_resources"] = config.at("aquatic_resources");
     Random world_rng(seed ^ 0x12345678ULL);
     Value result =
         object({{"config", config},

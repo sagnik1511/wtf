@@ -152,7 +152,7 @@ the model signature, so start fresh or load matching saved weights.
 | Perception radius | `species.<name>.body.vision_radius` |
 | Visible targets per category | `brains.<template>.observation_top_k` (1–16, default 1; [input layout](observations.md)) |
 | Sight extension across water | `species.<name>.body.water_vision_bonus` ([directional sight](geography.md#directional-sight-across-water)) |
-| Food supply/regrowth | `resources` |
+| Food supply/regrowth | `resources`; optional `aquatic_resources` for water quantity, capacity, growth and appearance ([water settings](food-web.md#water-resources-and-placement-limits)) |
 | Founder zones and boundary food | `placement` ([layout guide](geography.md#enclosed-valley-starting-layout)) |
 | Adjacent female/male founders | `species.<name>.spawn.mode` (`random` or `adjacent_pairs`; [details](species.md#adjacent-founder-pairs)) |
 | Terrain map | `terrain.map_file`, resolved into embedded rows and legend |

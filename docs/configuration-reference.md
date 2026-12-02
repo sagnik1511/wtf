@@ -28,6 +28,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `day_night` | Optional repeating sunlight cycle; omitted or disabled leaves static body values and lighting. | object | Optional; — |
 | `scent_trails` | Optional anonymous ground-scent field. Traces persist after their maker leaves or dies, merge per cell/species/sex, and do not cross water or sealed obstacles. | object | Optional; — |
 | `consequence_learning` | Species consequence knowledge enabled for fresh runs by default, with independent animal policies and explicit opt-outs. Captured legacy omission stays off. | object | Optional; — |
+| `aquatic_resources` | Optional independent settings for resource patches on water cells. Omission preserves shared resource values and legacy plant appearance; placement counts remain in resources. | object | Optional; — |
 
 ## `config.terrain (oneOf variant 1)`
 
@@ -1515,4 +1516,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `update_schedule` | When collected outcome evidence becomes visible as consequence estimates: continuous updates immediately after closed windows; episode freezes the published model and publishes staged evidence before the next episode starts. | string; choices: `["continuous", "episode"]` | Optional; `"continuous"` |
 | `persistent_action_totals` | Fresh runs retain general species/action totals independently of bounded context eviction by default. Explicit false preserves context-derived totals; captured legacy omission retains false. Publication follows update_schedule. | boolean | Optional; `true` |
 
-Field entries documented: **852**.
+## `config.aquatic_resources`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `capacity_per_patch` | Maximum food quantity held by each patch. | number; min: `0.001` | Required; — |
+| `initial_quantity_per_patch` | Starting food quantity in each patch; cannot exceed capacity. | number; min: `0` | Required; — |
+| `growth_per_step` | Food quantity regenerated per patch per simulation step, capped by capacity. | number; min: `0` | Required; — |
+| `appearance` | Water-patch glyph: algae uses aquatic fronds and a surface ripple; plant retains the legacy plant glyph. | string; choices: `["plant", "algae"]` | Optional; `"algae"` |
+
+Field entries documented: **857**.

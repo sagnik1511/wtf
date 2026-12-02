@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="672" height="564" viewBox="0 0 672 564" role="img" aria-labelledby="title desc">
 <style>/* Shared source for standalone viewer/inspector SVG specimens. */
 @media (prefers-color-scheme: light) {
+  [stroke='#9ff5c8'] {
+    stroke: #123e35;
+  }
+  [stroke='#a9eaf4'] {
+    stroke: #164d63;
+  }
   [fill='#03091c'] {
     fill: #304c52;
   }

@@ -562,8 +562,8 @@ Value Session::run_owned(int steps, const std::string &path,
                 diagnostic && (capture_index_ % per_chunk == 0 || finished_ ||
                                world_.tick() - last_diagnostic_ >= diagnostic);
             auto frame = snapshot(sample, options.flag("record_activations"));
-            for (const auto *key :
-                 {"width", "height", "resource_capacity", "obstacles"})
+            for (const auto *key : {"width", "height", "resource_capacity",
+                                    "aquatic_resources", "obstacles"})
                 frame.erase(key);
             if (sample) {
                 for (auto &[id, value] : frame["diagnostics"].fields()) {

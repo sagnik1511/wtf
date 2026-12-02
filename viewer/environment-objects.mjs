@@ -7,6 +7,8 @@ const palettes = {
     stem: '#a2c76b',
     leaf: '#63ab6f',
     tip: '#a1c8b0',
+    waterStem: '#9ff5c8',
+    ripple: '#a9eaf4',
     rock: '#3a4b5c',
     face: '#61798f',
     edge: '#8b9cad',
@@ -16,6 +18,8 @@ const palettes = {
     stem: '#5c741a',
     leaf: '#34784a',
     tip: '#416d55',
+    waterStem: '#123e35',
+    ripple: '#164d63',
     rock: '#6a7d89',
     face: '#617385',
     edge: '#667788',
@@ -51,6 +55,39 @@ function leaf(ctx, x, y, direction, size) {
   ctx.quadraticCurveTo(x + direction * size * 0.8, y + size * 0.3, x, y);
 }
 
+// Static terrain is already indexed by the board; no per-frame classification map.
+function waterSettings(resource, terrain, aquaticResources) {
+  return aquaticResources &&
+    terrain?.cells.get(resource.y * terrain.width + resource.x)?.depth > 0
+    ? aquaticResources
+    : null;
+}
+
+function algae(ctx, x, base, cw, ch, growth, sway, colors) {
+  ctx.strokeStyle = colors.ripple;
+  ctx.lineWidth = Math.max(0.65, Math.min(cw, ch) * 0.025);
+  ctx.beginPath();
+  ctx.moveTo(x - cw * 0.24, base);
+  ctx.quadraticCurveTo(x, base + ch * 0.11, x + cw * 0.24, base);
+  ctx.stroke();
+  if (!growth) return;
+  ctx.strokeStyle = colors.waterStem;
+  ctx.lineWidth = Math.max(0.8, Math.min(cw, ch) * 0.065);
+  ctx.beginPath();
+  for (const direction of [-1, 0, 1]) {
+    const height = ch * (0.16 + growth * (direction ? 0.37 : 0.55));
+    const spread = direction * cw * 0.16 * growth;
+    ctx.moveTo(x + spread * 0.3, base);
+    ctx.quadraticCurveTo(
+      x + spread - sway,
+      base - height * 0.5,
+      x + spread + sway,
+      base - height,
+    );
+  }
+  ctx.stroke();
+}
+
 export function drawEnvironmentObjects(
   ctx,
   resources,
@@ -58,7 +95,13 @@ export function drawEnvironmentObjects(
   capacity,
   cw,
   ch,
-  { tick = 0, light = false, reducedMotion = false } = {},
+  {
+    tick = 0,
+    light = false,
+    reducedMotion = false,
+    terrain = null,
+    aquaticResources = null,
+  } = {},
 ) {
   if (!(cw > 0 && ch > 0)) return;
   const colors = light ? palettes.light : palettes.dark;
@@ -116,11 +159,13 @@ export function drawEnvironmentObjects(
     ctx.stroke();
   }
   for (const resource of resources) {
+    const wet = waterSettings(resource, terrain, aquaticResources);
+    const patchCapacity = wet?.capacity_per_patch ?? capacity;
     const fraction =
-      Number.isFinite(capacity) &&
-      capacity > 0 &&
+      Number.isFinite(patchCapacity) &&
+      patchCapacity > 0 &&
       Number.isFinite(resource.quantity)
-        ? Math.max(0, Math.min(1, resource.quantity / capacity))
+        ? Math.max(0, Math.min(1, resource.quantity / patchCapacity))
         : 0;
     const x = (resource.x + 0.5) * cw,
       base = (resource.y + 0.84) * ch;
@@ -132,6 +177,10 @@ export function drawEnvironmentObjects(
           cw *
           growth
         : 0;
+    if (wet && (wet.appearance ?? 'algae') === 'algae') {
+      algae(ctx, x, base, cw, ch, growth, sway, colors);
+      continue;
+    }
     ctx.fillStyle = colors.soil;
     ctx.beginPath();
     ctx.arc(x, base, Math.min(cw, ch) * (0.08 + 0.1 * growth), 0, Math.PI * 2);
@@ -177,7 +226,7 @@ export function drawEnvironmentShadows(
   cw,
   ch,
   illumination,
-  { light = false, reducedMotion = false } = {},
+  { light = false, reducedMotion = false, terrain = null } = {},
 ) {
   const shadow = shadowState(illumination, reducedMotion);
   if (!shadow || !(cw > 0 && ch > 0)) return;
@@ -200,8 +249,11 @@ export function drawEnvironmentShadows(
     ctx.closePath();
   };
   for (const [x, y] of state.obstacles) cast(x + 0.5, y + 0.7, 0.32, 1);
-  const capacity = state.resource_capacity;
   for (const resource of state.resources) {
+    const wet = waterSettings(resource, terrain, state.aquatic_resources);
+    // Surface algae do not cast the tall land-plant silhouette.
+    if (wet && (wet.appearance ?? 'algae') === 'algae') continue;
+    const capacity = wet?.capacity_per_patch ?? state.resource_capacity;
     if (
       !(capacity > 0) ||
       !Number.isFinite(resource.quantity) ||

@@ -66,7 +66,17 @@ restore/import retain old off/context/nonpersistent omissions. New inputs and
 scope enter model signatures: use fresh or matching brains, with no silent
 weight padding or cross-scope substitution. Stored recordings and checkpoint
 formats remain readable; this adopts existing consequence-state formats rather
-than creating a new codec. Current native execution needs capability 12.
+than creating a new codec. Current native execution needs capability 13.
+
+## Separate aquatic resource budgets
+
+Optional `aquatic_resources` gives water patches separate initial quantity,
+growth, capacity and appearance. Captured configurations without this block
+retain their legacy shared budget and plant appearance. New static settings live
+in existing configuration metadata, without a new replay codec or per-frame
+fields. Brain shapes stay unchanged, while numeric budget changes alter the
+world's food supply. Rebuild stale native extensions for capability 13. See
+[water resource configuration](food-web.md#water-resources-and-placement-limits).
 
 ## Fresh V7 late routing
 
@@ -88,7 +98,7 @@ as early-input networks. For an old-brain warm start in a fresh V7 setup, set
 `consequence_integration: input`, remove `late_consequence`, and match the entire
 saved signature. Switching routing does not migrate weights. Existing PPO/masked
 adapter archives keep their parameter format; new value/GRPO recovery heads add
-`target_late`/`reference_late` where required. Native lifecycle capability 12 is
+`target_late`/`reference_late` where required. Native lifecycle capability 13 is
 required. CUDA late-head acceleration is not implemented: mixed eligible workloads
 keep late jobs on CPU, while an all-late population rejects explicit CUDA selection.
 No path silently omits the adjustment.
@@ -134,7 +144,7 @@ weights may be reused, but performance under 360° does not establish performanc
 under 150°, 180° or 210°. Consequence knowledge uses an exact physical/body contract and
 rejects a mismatching visual-field setting. The 210° field includes 15° behind
 each side; older native extensions must be rebuilt because current wrappers
-require lifecycle capability 12. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
+require lifecycle capability 13. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
 
 ## Mutual mating visibility
 
@@ -148,7 +158,7 @@ Explicit false and captured legacy absence retain prior LOS birth/mask rules
 and one-way visual mate cues. Fresh config loading resolves the new default;
 exact checkpoint restore/native import preserve captured rules. Observation
 widths, policy signatures and artifact formats are unchanged. Current native
-wrappers require lifecycle capability 12; rebuild stale extensions rather than
+wrappers require lifecycle capability 13; rebuild stale extensions rather than
 executing the old mating rules. See [the full rule](lifecycle.md#mutual-visual-access).
 
 ## Optional consent-priority and aligned progress
@@ -165,7 +175,7 @@ private checkpoint-only ledger still holds target ID, best cost and spent credit
 no per-frame ledger or new artifact format is introduced. There is no per-cycle
 renewal or invented consent. Aligned credit is skipped for any step with forced
 actor displacement, contest movement or drift, even after a successful walk;
-this interruption guard does not change legacy distance semantics. Current native execution requires capability 12 to
+this interruption guard does not change legacy distance semantics. Current native execution requires capability 13 to
 avoid stale targeting/reward implementations. See [the formula and limits](lifecycle.md#learning-to-seek-a-ready-mate).
 
 ## Python runtime
@@ -388,4 +398,4 @@ Old playbacks remain readable, including `pursuit_progress` events and reward
 reconstruction. Brain shapes are unchanged by this removal; normal signatures
 still determine whether saved weights can initialize a new experiment. Auxiliary
 consequence heads, late adapters, lifetime mating credit, radius and consent are
-unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 12.
+unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 13.

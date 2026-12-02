@@ -376,6 +376,9 @@ export class Playback {
       width: c.world.width,
       height: c.world.height,
       resource_capacity: c.resources.capacity_per_patch,
+      ...(c.aquatic_resources
+        ? { aquatic_resources: c.aquatic_resources }
+        : {}),
       obstacles: this.run.obstacles,
       ...(c.terrain ? { terrain: c.terrain } : {}),
       species: c.species,

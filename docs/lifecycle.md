@@ -134,7 +134,7 @@ Explicit `false` and captured legacy omission retain the prior wall-LOS birth
 and mask gate and one-way visual mate cues. Exact restore/native import never
 inject the fresh default. This changes no input width, model signature or
 artifact format; compatible old weights in a fresh run follow its new world
-rules. Rebuild native execution for lifecycle capability 12.
+rules. Rebuild native execution for lifecycle capability 13.
 
 ## New runs, old brains and exact resume
 

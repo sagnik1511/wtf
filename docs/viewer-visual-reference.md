@@ -51,7 +51,8 @@ competition death using the current viewer drawing functions.
 | Coral / gold triangles | First prey-eating species: female / male |
 | Thin light body outline | Male; independent of the larger white selection ring |
 | Small dark dot | Heading, rotating with the body |
-| Leafy green patch / bare rooted patch | Resource; plant size and leaf count reflect recorded quantity, with a bare patch at zero |
+| Leafy green patch / bare rooted patch | Land or legacy resource; size and leaf count reflect recorded quantity relative to its capacity |
+| Water-colored fronds / surface ripple | Configured aquatic algae / empty aquatic patch; independent water capacity controls fullness |
 | Faceted slate rock | Blocking obstacle; its entire grid cell remains impassable |
 | Small green dot beside an eater | Confirmed food gain; fades over four saved frames |
 | Large white ring | Selected animal; selection drives the inspector |
@@ -74,11 +75,17 @@ playback storage and board layout are unchanged.
 ### Resource and obstacle motion
 
 Food patches sway gently as replay steps advance; larger recorded quantities
-produce larger, leafier plants. Depleted patches show a small bare stem. Obstacles
-have fixed faceted-rock geometry with a faint changing surface highlight. The
-whole obstacle cell still blocks movement; decorative gaps are not paths.
+produce larger, leafier plants. Depleted land patches show a small bare stem.
+With [aquatic resource settings](food-web.md#water-resources-and-placement-limits),
+water patches instead show algae fronds and a surface ripple; an empty patch has
+only the ripple. Their fullness uses aquatic capacity, and surface algae do not
+cast a tall plant shadow. `appearance: "plant"` retains the leafy style; old
+recordings without the block retain their original shared budget and appearance.
+Both glyphs follow light/dark themes. Obstacles have fixed faceted-rock geometry
+with a faint changing surface highlight. The whole obstacle cell still blocks
+movement; decorative gaps are not paths.
 
-![Resource growth states and motion phases, including reduced-motion specimens](assets/viewer/environment-objects.svg)
+![Land plants, aquatic algae, empty patches, rock motion and reduced-motion specimens](assets/viewer/environment-objects.svg)
 
 Motion is a deterministic function of saved tick and cell coordinates. Pausing
 freezes it; seeking back reproduces the same phase. The viewer respects the OS

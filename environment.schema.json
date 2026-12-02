@@ -7284,6 +7284,39 @@
           "description": "Fresh runs retain general species/action totals independently of bounded context eviction by default. Explicit false preserves context-derived totals; captured legacy omission retains false. Publication follows update_schedule."
         }
       }
+    },
+    "aquatic_resources": {
+      "type": "object",
+      "description": "Optional independent settings for resource patches on water cells. Omission preserves shared resource values and legacy plant appearance; placement counts remain in resources.",
+      "properties": {
+        "capacity_per_patch": {
+          "type": "number",
+          "minimum": 0.001,
+          "description": "Maximum food quantity held by each patch."
+        },
+        "initial_quantity_per_patch": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Starting food quantity in each patch; cannot exceed capacity."
+        },
+        "growth_per_step": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Food quantity regenerated per patch per simulation step, capped by capacity."
+        },
+        "appearance": {
+          "type": "string",
+          "enum": ["plant", "algae"],
+          "default": "algae",
+          "description": "Water-patch glyph: algae uses aquatic fronds and a surface ripple; plant retains the legacy plant glyph."
+        }
+      },
+      "required": [
+        "capacity_per_patch",
+        "initial_quantity_per_patch",
+        "growth_per_step"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

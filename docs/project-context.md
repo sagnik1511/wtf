@@ -16,7 +16,10 @@ behavior and illustrative board appearance.
 Selective food webs and land/aquatic/flying habitats are supported through
 [`feeding`/`habitat`](food-web.md). The four-species coastal watershed explicitly
 uses V8 relationship observations; most other presets retain V7. Configured
-threats inform learned actions, never automatic fleeing. Follow
+threats inform learned actions, never automatic fleeing. Optional top-level
+`aquatic_resources` separates water initial quantity, capacity, growth and algae/plant
+appearance; placement counts remain a subset of `resources.patch_count`. Omission
+preserves shared legacy budgets and glyphs. Follow
 [Tutorial 7](tutorials/07-food-web-and-habitats.md) for a complete local variant.
 
 
@@ -85,7 +88,7 @@ totals; missing timing stays continuous, contexts 512 and horizon 16. Explicit
 root/brain opt-outs, context/both scopes, episode timing and persistence false
 remain authoritative. Raw validation and exact restore/import keep old omissions
 off/context/nonpersistent. Changed input contracts require fresh or matching
-brains; native genesis uses capability 12. This requested modeling default is
+brains; native genesis uses capability 13. This requested modeling default is
 not evidence of higher births. Local witnesses and auxiliary objectives remain
 opt-in. Fresh V7 consumers use late routing, while `consequence_integration: input`
 with no adapter preserves early inputs. See [defaults and controls](social-learning.md#fresh-defaults-and-explicit-controls).
@@ -542,7 +545,7 @@ body, range and heading, with independent wall/water/night rules. Dedicated
 mate cues, approach feedback, physical masks and final birth resolution share
 this reciprocal gate independently of general target top-k. Explicit false or
 captured omission retains prior LOS/one-way-cue behavior. No brain width,
-signature or artifact format changes; native execution needs capability 12.
+signature or artifact format changes; native execution needs capability 13.
 See [lifecycle semantics](lifecycle.md#mutual-visual-access).
 
 ## Optional mate-seeking controls

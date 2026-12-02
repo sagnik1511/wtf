@@ -15,6 +15,7 @@ function render(
     light = false,
     reducedMotion = false,
     state = world,
+    terrain = null,
     cw = 20,
     ch = 12,
   } = {},
@@ -44,6 +45,7 @@ function render(
   drawEnvironmentShadows(ctx, state, cw, ch, daylight(cycle, tick), {
     light,
     reducedMotion,
+    terrain,
   });
   assert.equal(ctx.globalAlpha, 0.7);
   assert.equal(ctx.fillStyle, 'original');
@@ -94,4 +96,23 @@ test('One batched path covers rocks, growing plants and animals with theme-speci
   for (const row of render(30, { cw: 1, ch: 0.7 }))
     for (const value of row.slice(1))
       if (typeof value === 'number') assert.ok(Number.isFinite(value));
+});
+
+test('Configured surface algae omit land shadows; old recordings retain them', () => {
+  const terrain = { width: 3, cells: new Map([[4, { depth: 1 }]]) };
+  const wet = {
+    ...world,
+    aquatic_resources: { capacity_per_patch: 10, appearance: 'algae' },
+  };
+  const moves = (state) =>
+    render(30, { state, terrain }).filter((c) => c[0] === 'move').length;
+  assert.equal(moves(world), 3);
+  assert.equal(moves(wet), 2);
+  assert.equal(
+    moves({
+      ...wet,
+      aquatic_resources: { ...wet.aquatic_resources, appearance: 'plant' },
+    }),
+    3,
+  );
 });
