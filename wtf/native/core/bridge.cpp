@@ -1117,7 +1117,7 @@ PyMODINIT_FUNC PyInit__engine() {
         Py_DECREF(module);
         return nullptr;
     }
-    if (PyModule_AddIntConstant(module, "cuda_training_api_version", 1) < 0) {
+    if (PyModule_AddIntConstant(module, "cuda_training_api_version", 2) < 0) {
         Py_DECREF(module);
         return nullptr;
     }

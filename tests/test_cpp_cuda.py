@@ -70,6 +70,37 @@ class NativeCudaSessionTests(unittest.TestCase):
         self.assertFalse(status["actual_cuda"])
         return experiment
 
+    def test_dense_abi2_oracle_keeps_private_state_and_budgets_staging(self):
+        # This explicit CPU oracle validates ownership/accounting, not CUDA pinning.
+        # pylint: disable=import-outside-toplevel
+        import ctypes
+
+        library = ctypes.CDLL(str(self.library))
+        version = library.wtf_oracle_version
+        version.argtypes = [ctypes.c_int]
+        version.restype = None
+        version(2)
+        try:
+            for kind in ("ppo", "maskable_ppo", "dqn", "ddqn"):
+                with self.subTest(kind=kind):
+                    config = configuration(kind, True)
+                    cpu, accelerated = NativeExperiment(config), self.accelerated(
+                        config
+                    )
+                    cpu.run()
+                    accelerated.run()
+                    self.assertEqual(
+                        encoded(cpu.checkpoint()), encoded(accelerated.checkpoint())
+                    )
+                    status = accelerated.training_device_status()
+                    self.assertEqual(status["dense_abi_version"], 2)
+                    self.assertGreater(status["pinned_staging_bytes"], 0)
+                    self.assertLessEqual(
+                        status["pinned_staging_bytes"], status["workspace_bytes"]
+                    )
+        finally:
+            version(1)
+
     def test_four_learners_with_and_without_late_keep_exact_state_and_replay(self):
         for kind in ("ppo", "maskable_ppo", "dqn", "ddqn"):
             for late in (False, True):
@@ -396,6 +427,47 @@ class NativeCudaHardwareTests(unittest.TestCase):
             )
         else:
             self.assertEqual(expected, actual, path)
+
+    @unittest.skipUnless(
+        os.environ.get("WTF_CUDA_BEFORE_LIBRARY"),
+        "Optional legacy CUDA library for exact before/after comparison",
+    )
+    def test_pinned_cuda_matches_legacy_library_exactly(self):
+        before_library = os.environ["WTF_CUDA_BEFORE_LIBRARY"]
+        for precision in ("fp64", "fp32"):
+            for kind in ("ppo", "maskable_ppo", "dqn", "ddqn"):
+                for late in (False, True):
+                    with self.subTest(kind=kind, late=late, precision=precision):
+                        config = configuration(kind, late)
+                        before, after = NativeExperiment(config), NativeExperiment(
+                            config
+                        )
+                        old = before.set_training_device(
+                            "cuda",
+                            library=before_library,
+                            precision=precision,
+                            workspace_mb=32,
+                        )
+                        new = after.set_training_device(
+                            "cuda", precision=precision, workspace_mb=32
+                        )
+                        self.assertTrue(old["actual_cuda"] and new["actual_cuda"])
+                        self.assertEqual(old["dense_abi_version"], 1)
+                        self.assertEqual(new["dense_abi_version"], 2)
+                        before.run()
+                        after.run()
+                        self.assertEqual(
+                            encoded(before.checkpoint()), encoded(after.checkpoint())
+                        )
+                        status = after.training_device_status()
+                        self.assertTrue(
+                            status["pinned_staging"] and status["contiguous_outputs"]
+                        )
+                        self.assertGreater(status["peak_pinned_staging_bytes"], 0)
+                        self.assertLessEqual(
+                            status["peak_workspace_bytes"],
+                            status["workspace_budget_bytes"],
+                        )
 
     def test_real_fp64_device_four_learners_and_late_heads(self):
         self.assertGreaterEqual(

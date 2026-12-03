@@ -55,8 +55,13 @@ The C++ session remains the CPU owner. Optional
 offloads physical dense minibatch forward/backward for supported PPO/masked-PPO
 and DQN/DDQN configurations, including late adapters; world execution,
 objectives, late gradients, Adam, inference and artifacts remain C++ CPU.
-This is distinct from the established Python CUDA dispatcher; native GPU
-performance/parity still needs NVIDIA validation.
+This is distinct from the established Python CUDA dispatcher. The
+[native T4 measurements](native-cuda-performance.md) cover the pre-staging
+dense-ABI-1 baseline with explicit numerical/continuation limits. Current host
+CUDA API 2 accepts ABI 1 and current ABI 2; ABI 2 adds bounded pinned staging and
+contiguous outputs while keeping synchronous copies and CPU learner ownership.
+[Current staging validation](cuda.md#compare-staging-libraries-on-kaggle) still
+requires NVIDIA before/after measurements.
 C++17 support, Python development headers, zlib and liblzma development
 libraries are needed when compiling. Native wheels must ship or resolve their
 platform compression libraries. Portable Python installs and replay readers do

@@ -2,10 +2,12 @@
 
 #include "dense.hpp"
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <vector>
 #define __device__
 #define __global__
@@ -19,21 +21,56 @@ using cudaEvent_t = int *;
 constexpr int cudaSuccess = 0, cudaMemcpyHostToDevice = 1,
               cudaMemcpyDeviceToHost = 2;
 thread_local char last_error[512] = "";
+std::map<void *, size_t> device_allocations, pinned_allocations;
+int allocation_countdown = -1, pinned_creations = 0, strided_copies = 0;
+constexpr unsigned cudaHostAllocDefault = 0;
+bool deny_allocation() {
+    if (allocation_countdown < 0)
+        return false;
+    return allocation_countdown-- == 0;
+}
 int fail(int code) { return code; }
 int cudaMalloc(void **p, size_t n) {
+    *p = nullptr;
+    if (deny_allocation())
+        return 1;
     *p = std::malloc(n);
+    if (*p)
+        device_allocations[*p] = n;
     return !*p;
 }
 int cudaFree(void *p) {
+    if (p)
+        assert(device_allocations.erase(p) == 1);
     std::free(p);
     return 0;
 }
-int cudaMemcpy(void *d, const void *s, size_t n, int) {
+int cudaHostAlloc(void **p, size_t n, unsigned) {
+    *p = nullptr;
+    if (deny_allocation())
+        return 1;
+    *p = std::malloc(n);
+    if (*p) {
+        pinned_allocations[*p] = n;
+        ++pinned_creations;
+    }
+    return !*p;
+}
+int cudaFreeHost(void *p) {
+    assert(p && pinned_allocations.erase(p) == 1);
+    std::free(p);
+    return 0;
+}
+int cudaMemcpy(void *d, const void *s, size_t n, int direction) {
+    void *host =
+        direction == cudaMemcpyHostToDevice ? const_cast<void *>(s) : d;
+    assert(pinned_allocations.count(host) && pinned_allocations.at(host) >= n);
     std::memcpy(d, s, n);
     return 0;
 }
 int cudaMemcpy2D(void *d, size_t dp, const void *s, size_t sp, size_t w,
                  size_t h, int) {
+    ++strided_copies;
     for (size_t i = 0; i < h; ++i)
         std::memcpy((char *)d + i * dp, (const char *)s + i * sp, w);
     return 0;
@@ -76,7 +113,16 @@ void cpu_launch(F function, int grid, int block, A... args) {
 #include <cassert>
 #include <iostream>
 int main() {
-    assert(wtf_cuda_dense_api_version() == 1);
+    assert(wtf_cuda_dense_api_version() == 2);
+    // Seven device allocations and both pinned allocations must clean up on
+    // failure.
+    int failure_sizes[] = {3, 4, 2};
+    for (int failure = 0; failure < 9; ++failure) {
+        allocation_countdown = failure;
+        assert(!wtf_cuda_dense_create(failure_sizes, 2, 3, 0, 0));
+        assert(device_allocations.empty() && pinned_allocations.empty());
+    }
+    allocation_countdown = -1;
     using namespace wtfcore;
     for (int layers : {1, 2, 3})
         for (int batch : {1, 3, 8})
@@ -108,6 +154,16 @@ int main() {
                     deltas[i] = (int(i % 5) - 2) * .11;
                 void *w = wtf_cuda_dense_create(sizes, layers, batch, fp32, 0);
                 assert(w);
+                const int initial_pins = pinned_creations;
+                assert(pinned_allocations.size() == 2);
+                size_t pinned_bytes = 0;
+                for (const auto &allocation : pinned_allocations)
+                    pinned_bytes += allocation.second;
+                assert(wtf_cuda_dense_pinned_bytes(w) == pinned_bytes);
+                size_t allocated_device = 0;
+                for (const auto &allocation : device_allocations)
+                    allocated_device += allocation.second;
+                assert(wtf_cuda_dense_bytes(w) == allocated_device);
                 assert(!wtf_cuda_dense_forward(w, params.data(), inputs.data(),
                                                outputs.data()));
                 assert(!wtf_cuda_dense_backward(w, params.data(), inputs.data(),
@@ -138,6 +194,16 @@ int main() {
                             assert(fp32 ? std::abs(actual - value) < 1e-6
                                         : actual == value);
                         }
+                // Backward overwrites download staging; cached forward must
+                // still return the device's original contiguous outputs,
+                // without allocation.
+                auto original_outputs = outputs;
+                std::fill(outputs.begin(), outputs.end(), -999.0);
+                assert(!wtf_cuda_dense_forward(w, params.data(), inputs.data(),
+                                               outputs.data()));
+                assert(!std::memcmp(original_outputs.data(), outputs.data(),
+                                    outputs.size() * sizeof(double)));
+                assert(pinned_creations == initial_pins);
                 params[0] += .1f;
                 network.layers.front().weights.front() = params.front();
                 assert(!wtf_cuda_dense_backward(w, params.data(), inputs.data(),
@@ -165,7 +231,11 @@ int main() {
                 double stats[12] = {};
                 assert(!wtf_cuda_dense_stats(w, stats));
                 assert(stats[8] >= 1 && stats[11] == 1);
+                assert(pinned_creations == initial_pins);
+                assert(strided_copies == 0);
                 wtf_cuda_dense_destroy(w);
+                assert(pinned_allocations.empty() &&
+                       device_allocations.empty());
             }
     std::cout << "PASS host kernel emulation: 18 shape/batch/precision "
                  "combinations (not NVCC/GPU validation)\n";

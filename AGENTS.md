@@ -19,11 +19,17 @@ rather than loading every document or result into context.
   Explicit detached queries/legacy helpers remain separate.
   Native batches must not call Python per animal/step; keep private model/optimizer/RNG
   ownership, FP32 storage/FP64 arithmetic and existing artifact contracts. Native
-  optional CUDA dense ABI 1 accelerates only eligible per-learner physical NN
+  optional CUDA dense ABI 2 accelerates only eligible per-learner physical NN
   minibatch forward/backward (PPO/masked PPO without auxiliary heads, DQN/DDQN,
   including late adapters). Keep world/RNG/objectives/late gradients/masks/KL/
   Adam/inference/artifacts on C++ CPU and arrays coherent before consumers.
-  Shared bounded runtime backend/workspaces survive session replacement but are
+  Current host CUDA API 2 accepts dense ABI 1 baselines and ABI 2; old hosts
+  reject ABI 2. The established Python CUDA ABI remains 3. ABI 2 adds contiguous
+  device outputs and two reusable pinned host buffers per workspace; synchronous
+  copies and arithmetic order stay unchanged. Budget extra outputs and requested
+  pinned payloads, release them on eviction/failure, and never silently fall back
+  to unbounded/pageable staging. No async pipeline, GPU Adam or shared model state
+  is introduced. Shared bounded runtime backend/workspaces survive session replacement but are
   never serialized. Other native learners stay CPU; all-ineligible CUDA rejects.
   Native GPU selection is training-only; evaluation/random use CPU. Native GPU
   Adam/inference/inter-animal batching remain unsupported. Python CUDA

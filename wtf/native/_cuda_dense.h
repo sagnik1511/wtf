@@ -8,9 +8,11 @@ struct DenseWorkspace {
     bool fp32 = false, profile = false, tape_ready = false;
     float *weights = nullptr;
     void *inputs = nullptr, *tape = nullptr, *delta = nullptr,
-         *output_delta = nullptr, *gradient = nullptr;
+         *output_delta = nullptr, *gradient = nullptr, *outputs = nullptr;
+    void *upload_stage = nullptr, *download_stage = nullptr;
+    size_t upload_bytes = 0, download_bytes = 0;
     cudaEvent_t begin = nullptr, end = nullptr;
-    std::vector<float> cached_weights, conversion;
+    std::vector<float> cached_weights;
     std::vector<double> cached_inputs;
     size_t device_bytes = 0;
     double stats[12] = {};
@@ -21,6 +23,11 @@ struct DenseWorkspace {
         cudaFree(delta);
         cudaFree(output_delta);
         cudaFree(gradient);
+        cudaFree(outputs);
+        if (upload_stage)
+            cudaFreeHost(upload_stage);
+        if (download_stage)
+            cudaFreeHost(download_stage);
         if (begin)
             cudaEventDestroy(begin);
         if (end)
@@ -47,7 +54,7 @@ template <class R>
 __global__ void dense_forward_layer(const float *weights, const R *inputs,
                                     R *tape, int batch, int ni, int no, int po,
                                     int previous, int output, int activations,
-                                    bool first, bool last) {
+                                    bool first, bool last, R *outputs) {
     int item = blockIdx.x * blockDim.x + threadIdx.x;
     if (item >= batch * no)
         return;
@@ -59,8 +66,10 @@ __global__ void dense_forward_layer(const float *weights, const R *inputs,
     for (int h = 0; h < ni; ++h)
         sum.add(x[h] * R(weights[po + neuron * ni + h]));
     R value = R(weights[po + ni * no + neuron]) + sum.result();
-    tape[static_cast<size_t>(sample) * activations + output + neuron] =
-        last ? value : tanh(value);
+    const R result = last ? value : tanh(value);
+    tape[static_cast<size_t>(sample) * activations + output + neuron] = result;
+    if (last)
+        outputs[static_cast<size_t>(sample) * no + neuron] = result;
 }
 template <class R>
 __global__ void dense_hidden_delta(const float *weights, const R *tape,
@@ -115,7 +124,15 @@ __global__ void dense_reduce_gradient(const R *inputs, const R *tape,
 }
 bool dense_upload(DenseWorkspace *w, void *target, const void *source,
                   size_t bytes) {
-    if (fail(cudaMemcpy(target, source, bytes, cudaMemcpyHostToDevice)))
+    if (bytes > w->upload_bytes) {
+        std::snprintf(last_error, sizeof(last_error),
+                      "Generic CUDA upload exceeds pinned staging capacity");
+        return false;
+    }
+    if (source != w->upload_stage)
+        std::memcpy(w->upload_stage, source, bytes);
+    if (fail(
+            cudaMemcpy(target, w->upload_stage, bytes, cudaMemcpyHostToDevice)))
         return false;
     w->stats[4] += static_cast<double>(bytes);
     return true;
@@ -149,17 +166,22 @@ bool dense_real_upload(DenseWorkspace *w, void *target, const double *source,
     if constexpr (sizeof(R) == sizeof(double))
         return dense_upload(w, target, source, count * sizeof(double));
     else {
-        w->conversion.resize(count);
+        if (count > w->upload_bytes / sizeof(R)) {
+            std::snprintf(
+                last_error, sizeof(last_error),
+                "Generic CUDA conversion exceeds pinned staging capacity");
+            return false;
+        }
+        auto *staging = static_cast<R *>(w->upload_stage);
         for (size_t i = 0; i < count; ++i) {
-            w->conversion[i] = static_cast<float>(source[i]);
-            if (!std::isfinite(w->conversion[i])) {
+            staging[i] = static_cast<R>(source[i]);
+            if (!std::isfinite(staging[i])) {
                 std::snprintf(last_error, sizeof(last_error),
                               "Generic CUDA FP32 conversion overflow");
                 return false;
             }
         }
-        return dense_upload(w, target, w->conversion.data(),
-                            count * sizeof(float));
+        return dense_upload(w, target, staging, count * sizeof(R));
     }
 }
 template <class R>
@@ -207,30 +229,40 @@ template <class R> bool dense_tape(DenseWorkspace *w) {
             w->weights, static_cast<const R *>(w->inputs),
             static_cast<R *>(w->tape), w->batch, ni, no, w->po[layer],
             layer ? w->ao[layer - 1] : 0, w->ao[layer], w->activations,
-            layer == 0, layer + 1 == w->layers);
+            layer == 0, layer + 1 == w->layers, static_cast<R *>(w->outputs));
         if (fail(cudaGetLastError()))
             return false;
     }
     return true;
 }
-template <class R> bool dense_output(DenseWorkspace *w, double *output) {
-    const size_t count = static_cast<size_t>(w->batch) * w->sizes.back();
-    void *destination = output;
-    if constexpr (sizeof(R) != sizeof(double)) {
-        w->conversion.resize(count);
-        destination = w->conversion.data();
-    }
-    const auto *source = static_cast<const R *>(w->tape) + w->ao.back();
-    if (fail(cudaMemcpy2D(destination, w->sizes.back() * sizeof(R), source,
-                          w->activations * sizeof(R),
-                          w->sizes.back() * sizeof(R), w->batch,
-                          cudaMemcpyDeviceToHost)))
+// The final layer writes a persistent contiguous output alongside the tape.
+// Both downloads reuse one pinned buffer; tape/output caches remain
+// device-owned.
+template <class R>
+bool dense_download(DenseWorkspace *w, const void *source, double *output,
+                    size_t count) {
+    if (count > w->download_bytes / sizeof(R)) {
+        std::snprintf(last_error, sizeof(last_error),
+                      "Generic CUDA download exceeds pinned staging capacity");
         return false;
-    w->stats[5] += static_cast<double>(count * sizeof(R));
-    if constexpr (sizeof(R) != sizeof(double))
+    }
+    const size_t bytes = count * sizeof(R);
+    if (fail(cudaMemcpy(w->download_stage, source, bytes,
+                        cudaMemcpyDeviceToHost)))
+        return false;
+    w->stats[5] += static_cast<double>(bytes);
+    if constexpr (sizeof(R) == sizeof(double))
+        std::memcpy(output, w->download_stage, bytes);
+    else {
+        const auto *staging = static_cast<const R *>(w->download_stage);
         for (size_t i = 0; i < count; ++i)
-            output[i] = w->conversion[i];
+            output[i] = staging[i];
+    }
     return finite_output<double>(output, count);
+}
+template <class R> bool dense_output(DenseWorkspace *w, double *output) {
+    return dense_download<R>(w, w->outputs, output,
+                             static_cast<size_t>(w->batch) * w->sizes.back());
 }
 template <class R>
 int dense_run_forward(DenseWorkspace *w, const float *parameters,
@@ -286,20 +318,7 @@ int dense_run_backward(DenseWorkspace *w, const float *parameters,
     }
     if (!dense_stop(w, 10))
         return 1;
-    void *destination = gradient;
-    if constexpr (sizeof(R) != sizeof(double)) {
-        w->conversion.resize(w->parameters);
-        destination = w->conversion.data();
-    }
-    if (fail(cudaMemcpy(destination, w->gradient,
-                        static_cast<size_t>(w->parameters) * sizeof(R),
-                        cudaMemcpyDeviceToHost)))
-        return 1;
-    w->stats[5] += static_cast<double>(w->parameters) * sizeof(R);
-    if constexpr (sizeof(R) != sizeof(double))
-        for (int i = 0; i < w->parameters; ++i)
-            gradient[i] = w->conversion[i];
-    if (!finite_output<double>(gradient, w->parameters))
+    if (!dense_download<R>(w, w->gradient, gradient, w->parameters))
         return 1;
     w->tape_ready = true;
     w->stats[1] += 1;
@@ -308,7 +327,7 @@ int dense_run_backward(DenseWorkspace *w, const float *parameters,
 }
 } // namespace
 extern "C" {
-int wtf_cuda_dense_api_version() { return 1; }
+int wtf_cuda_dense_api_version() { return 2; }
 int wtf_cuda_dense_backend_kind() { return 1; }
 void *wtf_cuda_dense_create(const int *sizes, int layers, int batch, int fp32,
                             int profile) {
@@ -351,14 +370,24 @@ void *wtf_cuda_dense_create(const int *sizes, int layers, int batch, int fp32,
         const size_t activation_n = static_cast<size_t>(batch) * w->activations;
         w->device_bytes =
             static_cast<size_t>(w->parameters) * (sizeof(float) + real) +
-            (input_n + output_n + 2 * activation_n) * real;
+            (input_n + 2 * output_n + 2 * activation_n) * real;
+        w->upload_bytes =
+            std::max(static_cast<size_t>(w->parameters) * sizeof(float),
+                     std::max(input_n, output_n) * real);
+        w->download_bytes =
+            std::max(static_cast<size_t>(w->parameters), output_n) * real;
         bool ok =
             allocate(&w->weights, w->parameters) &&
             allocate(&w->inputs, input_n * real) &&
             allocate(&w->tape, activation_n * real) &&
             allocate(&w->delta, activation_n * real) &&
             allocate(&w->output_delta, output_n * real) &&
-            allocate(&w->gradient, static_cast<size_t>(w->parameters) * real);
+            allocate(&w->gradient, static_cast<size_t>(w->parameters) * real) &&
+            allocate(&w->outputs, output_n * real) &&
+            !fail(cudaHostAlloc(&w->upload_stage, w->upload_bytes,
+                                cudaHostAllocDefault)) &&
+            !fail(cudaHostAlloc(&w->download_stage, w->download_bytes,
+                                cudaHostAllocDefault));
         if (ok && profile)
             ok = !fail(cudaEventCreate(&w->begin)) &&
                  !fail(cudaEventCreate(&w->end));
@@ -388,6 +417,10 @@ int wtf_cuda_dense_stats(void *p, double *out) {
 }
 size_t wtf_cuda_dense_bytes(void *p) {
     return p ? static_cast<DenseWorkspace *>(p)->device_bytes : 0;
+}
+size_t wtf_cuda_dense_pinned_bytes(void *p) {
+    auto *w = static_cast<DenseWorkspace *>(p);
+    return w ? w->upload_bytes + w->download_bytes : 0;
 }
 int wtf_cuda_dense_forward(void *p, const float *parameters,
                            const double *inputs, double *outputs) {

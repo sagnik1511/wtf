@@ -14,6 +14,7 @@ struct Oracle {
     DenseNetwork network;
     int batch = 0;
     bool ready = false;
+    std::vector<unsigned char> simulated_pinned;
     std::vector<float> weights;
     std::vector<double> inputs;
     std::vector<DenseNetwork::Tape> tape;
@@ -92,6 +93,18 @@ void *wtf_cuda_dense_create(const int *sizes, int layers, int batch, int fp32,
                 {std::vector<float>(sizes[i] * sizes[i + 1]),
                  std::vector<float>(sizes[i + 1]),
                  static_cast<std::size_t>(sizes[i]), false});
+        if (version >= 2) {
+            size_t parameters = 0;
+            for (const auto &layer : w->network.layers)
+                parameters += layer.weights.size() + layer.bias.size();
+            const size_t input =
+                static_cast<size_t>(batch) * sizes[0] * sizeof(double);
+            const size_t output =
+                static_cast<size_t>(batch) * sizes[layers] * sizeof(double);
+            w->simulated_pinned.resize(
+                std::max(parameters * sizeof(float), std::max(input, output)) +
+                std::max(parameters * sizeof(double), output));
+        }
         return w.release();
     } catch (...) {
         std::snprintf(message, sizeof(message), "CPU oracle allocation failed");
@@ -100,6 +113,9 @@ void *wtf_cuda_dense_create(const int *sizes, int layers, int batch, int fp32,
 }
 void wtf_cuda_dense_destroy(void *p) { delete static_cast<Oracle *>(p); }
 size_t wtf_cuda_dense_bytes(void *) { return 0; }
+size_t wtf_cuda_dense_pinned_bytes(void *p) {
+    return static_cast<Oracle *>(p)->simulated_pinned.size();
+}
 int wtf_cuda_dense_stats(void *p, double *out) {
     auto &w = *static_cast<Oracle *>(p);
     std::copy(w.stats.begin(), w.stats.end(), out);

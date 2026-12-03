@@ -23,6 +23,11 @@ int wtf_cuda_dense_backward(void *workspace, const float *parameters,
    seconds, backward-triggered forward recomputations. */
 int wtf_cuda_dense_stats(void *workspace, double *out);
 size_t wtf_cuda_dense_bytes(void *workspace);
+/* Dense ABI 2 adds contiguous device outputs and two reusable pinned buffers.
+   Native hosts must budget the device output plus staging before creation.
+   ABI 1 libraries do not export this function and remain readable by new hosts.
+ */
+size_t wtf_cuda_dense_pinned_bytes(void *workspace);
 #ifdef __cplusplus
 }
 #endif

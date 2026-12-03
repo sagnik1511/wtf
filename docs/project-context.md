@@ -539,8 +539,20 @@ masked PPO without auxiliary heads and DQN/DDQN because objectives, late feature
 residual gradients, targets, masks and Adam remain C++ CPU. Its physical-network
 GPU work is per-learner, not inter-animal batching. CPU arrays stay authoritative
 for curation/inheritance/XAI/checkpoints. Runtime device/workspace state is not
-serialized; independent model/RNG ownership is unchanged. GPU performance/parity
-requires real NVIDIA execution, not the explicitly marked CPU-oracle transport tests.
+serialized; independent model/RNG ownership is unchanged.
+[Native CUDA measurements](native-cuda-performance.md) distinguish the passed
+real-device FP64 gate, longer CPU/GPU hash mismatches, matched timing, NVML memory
+and profiled phases. Retain 128-thread blocks/256 MiB by default; one-seed
+launch/cache tests do not justify promotion. Those T4 results use the pre-staging
+ABI-1 source at `7d41666`. Current dense ABI 2 adds contiguous device outputs and
+two reusable pinned host staging buffers while preserving operation order and
+synchronous copies. Host CUDA API 2 accepts ABI 1/2; old hosts reject ABI 2.
+Combined budgets include extra device outputs and requested pinned payloads, not
+allocator/page/driver overhead. Live/peak pinned bytes are absolute runtime
+gauges, and failed allocation cleans up without silent fallback. These buffers
+are never serialized; no native GPU Adam/inference or async scheduling is added.
+CPU-oracle/host-emulation checks are not GPU speed or execution evidence; use the
+[matched staging comparison](cuda.md#compare-staging-libraries-on-kaggle).
 
 Observation-phase occupancy, mating eligibility, spatial/scent lookups and
 visibility caches are rebuilt at decision boundaries. Template layouts and

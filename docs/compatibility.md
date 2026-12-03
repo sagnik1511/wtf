@@ -313,15 +313,33 @@ The [optional source CUDA backend](cuda.md) changes execution, not artifact form
 CPU remains the default; restored checkpoints start on CPU until CUDA is selected
 again. Native CUDA currently supports training only; evaluation/random use CPU.
 Device buffers are transient. GPU math can round differently, so trajectories
-need not match CPU bit-for-bit. CUDA compilation/execution and speedups require
-Linux/NVIDIA validation; this prototype is not a published GPU-support guarantee.
+need not match CPU bit-for-bit. [Measured T4 validation and throughput](native-cuda-performance.md)
+cover the pre-staging dense-ABI-1 source implementation; longer CPU/GPU checkpoint hashes differ. Current dense ABI 2 still needs NVIDIA old/new validation.
+This is not a published GPU-support guarantee or proof of FP32 continuation parity.
 
-The established Python CUDA source uses kernel ABI 3. The native C++ integration
-requires supplemental dense ABI 1 in the same library; rebuild the engine and
-CUDA shared library from the same checkout. Existing Python ABI-3 support alone
-does not establish native dense-ABI support. Optional `--cuda-precision fp32` changes GPU arithmetic, while model and
-optimizer storage remains FP32 as before. Backend choices remain transient;
-resume explicitly selects CUDA/precision again. Ordinary/masked PPO now publish
+The established Python CUDA source uses kernel ABI 3. New native C++ libraries
+export supplemental dense ABI 2; native host CUDA API 2 accepts legacy dense ABI
+1 for controlled baselines. Rebuild the host and library together:
+
+| Native host | CUDA library dense ABI | Result |
+| --- | --- | --- |
+| Host CUDA API 1 | ABI 1 | Original source baseline |
+| Host CUDA API 1 | ABI 2 | Explicit rejection; rebuild host |
+| Host CUDA API 2 | ABI 1 | Accepted legacy baseline/rollback |
+| Host CUDA API 2 | ABI 2 | Current contiguous outputs and pinned staging |
+
+Python ABI 3 alone does not establish native dense compatibility. ABI 2 adds
+transient output/staging buffers, not model or checkpoint fields. The combined
+workspace budget accounts extra device outputs and requested pinned host
+payloads; it is not total RSS/VRAM. Tight budgets may evict or reject earlier.
+Allocation failures are explicit, not a pageable fallback. See [buffer ownership
+and before/after testing](cuda.md#contiguous-outputs-and-pinned-staging).
+
+Optional `--cuda-precision fp32` changes GPU arithmetic, while model and optimizer
+storage remains FP32 as before. Backend choices remain transient; resume
+explicitly selects CUDA/precision again. The following device-optimizer
+publication contracts describe the **established Python dispatcher**; native
+C++ CUDA keeps its optimizer on CPU. Python ordinary/masked PPO publishes
 device-trained weights and Adam state at the completed rollout-update boundary.
 
 DQN/DDQN CUDA updates now publish online/target weights and private Adam state

@@ -106,7 +106,10 @@ preserves links to the finer implementation history.
 | GPU-02 V2 transfer, packing and batching work | DQN 16.902→10.844 s (1.559×), DDQN 23.197→11.589 s (2.002×), matched work counts. These were whole-loop samples, not kernel-only claims. | Adopted optional backend improvements; [V2 rollout](releases/0.0.2.29.md). |
 | GPU-03 V3 bulk gradient conversion and resident Adam | Three matched seeds on a Kaggle T4×2 host, one GPU per process: FP64 device optimizer overall paired speedups 1.646× DQN / 2.103× DDQN. FP32 device Adam was slower than CPU Adam in these small models but used less host RAM. | Supported optimizer/precision choices; no universal GPU-Adam or FP32 winner. [V3 evidence and settings](releases/0.0.2.30.md). |
 | GPU-04 Broader model and workload scaling | Policies differ in arithmetic intensity and transfer requirements. Host RSS excludes device memory; matching update counts does not prove matching trajectories. | Keep CPU default and CUDA optional. No dual-GPU scaling or unmeasured device-memory claim. [Benchmark method](cuda.md). |
-| GPU-05 Native C++ session CUDA integration | Eligible PPO/masked-PPO without auxiliary heads and DQN/DDQN can offload private physical dense minibatch forward/backward, including late-adapter configurations. World execution, objectives/masks, late adjustments/residual gradients, targets, KL decisions, Adam, inference and artifacts stay C++ CPU. CPU-oracle transport/state/artifact checks and host kernel emulation are correctness evidence, not NVCC/NVIDIA parity or performance evidence. | Optional pending source integration; CPU remains default. No native GPU speed/RAM benefit established until real NVIDIA benchmarks. This stage does not batch independent brains together. Historical Python/T4 results are separate. [Ownership and hardware gate](cuda.md#native-c-session-with-optional-cuda-math), [pending rollout](releases/0.1.0.14.md). |
+| GPU-05 Native C++ session CUDA integration | Real T4 FP64 hardware gate passed for four eligible families with late on/off. Three-seed matched median CPU/CUDA speedups with late on: 1.202× PPO, 1.221× masked PPO, 1.159× DQN, 1.090× DDQN; confirmed FP32 pass 1.456×/1.432×/1.337×/1.217×. Long CPU/GPU checkpoint hashes differ. Profiling places 43–68% of CUDA loop time in learning outside dense dispatch. | Optional source implementation; CPU remains default and private learner ownership is unchanged. Exact continuation and FP32 numerical equivalence are not established. [Method, memory and priorities](native-cuda-performance.md), [implementation](releases/0.1.0.14.md). |
+| GPU-06 Native launch/cache tuning | One-seed temporary variants at 128/256/512 threads and 256/512/1,024 MiB produced 16 nondefault cases matching their four default-GPU checkpoint references; 20 printed checks include four baseline self-comparisons. No cache evictions; larger-budget timing changes were marginal. 512-thread blocks slowed every learner and 256 threads regressed DQN/DDQN. | Retain 128 threads and 256 MiB. No larger-cache/block default adopted; no animal-count/minibatch crossover results supplied. [Measured decisions](native-cuda-performance.md#workspace-and-thread-block-decisions). |
+
+| GPU-07 Contiguous native outputs and bounded pinned staging | Current dense ABI 2 writes a contiguous final-output array and reuses two pinned host buffers per workspace, retaining reduction order, synchronous copies, private learners and CPU optimizer ownership. Local host emulation/oracle checks establish bounded allocation/reuse, cleanup and state contracts, not NVIDIA speed or hardware equality. Existing T4 numbers remain the ABI-1 baseline. | Implemented source mechanism, pending real-device before/after evidence. Extra output/pinned payloads count toward the workspace budget and may increase RAM or evictions; no performance default is promoted. [Ownership and comparison](cuda.md#contiguous-outputs-and-pinned-staging), [pending rollout](releases/0.1.0.15.md). |
 
 ## Storage, capture and recovery
 
@@ -173,7 +176,7 @@ claim that its hypothesis passed, that a feature remains default, or that its
 version was uploaded to PyPI. Some historical raw measurements are unavailable;
 those are not reconstructed or claimed as new evaluations.
 
-Coverage: **126 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
+Coverage: **133 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
 
 | Rollout | Recorded change | Recorded status |
 | --- | --- | --- |
@@ -306,5 +309,8 @@ Coverage: **126 numbered rollout records**, plus the unpromoted/rolled-back prot
 | [0.1.0.8](releases/0.1.0.8.md) | Bounded native learner workspaces, typed GRPO trial RNGs and shared replay aggregates | Pending |
 | [0.1.0.9](releases/0.1.0.9.md) | Selective food webs, shared-grid aquatic/flying habitats and opt-in V8 coastal setup | Pending implementation record |
 | [0.1.0.10](releases/0.1.0.10.md) | Rolling-buffer native inference, shared observation occupancy and incremental habitat founder counts | Pending |
+| [0.1.0.11](releases/0.1.0.11.md) | Compact board/fullscreen, bounded 4K and frame-loading feedback | Committed (`1f87c57`) |
+| [0.1.0.12](releases/0.1.0.12.md) | Separate aquatic resource growth, capacity, quantity and appearance | Pending |
 | [0.1.0.13](releases/0.1.0.13.md) | Non-neural General Experience Policy, configurable fuzzy scenes and selective personal/species memory | Pending |
-| [0.1.0.14](releases/0.1.0.14.md) | Optional CUDA dense minibatches inside the C++ session, with CPU-owned late adapters/objectives/optimizer and explicit hardware-evidence boundaries | Pending |
+| [0.1.0.14](releases/0.1.0.14.md) | Optional CUDA dense minibatches inside the C++ session, with CPU-owned late adapters/objectives/optimizer and explicit hardware-evidence boundaries | Committed (`7d41666`) |
+| [0.1.0.15](releases/0.1.0.15.md) | Contiguous CUDA outputs, bounded reusable pinned staging and exact-state library comparison | Pending |

@@ -85,11 +85,13 @@ struct CudaBackend::Impl {
     Forward forward = nullptr;
     Backward backward = nullptr;
     Statistics statistics = nullptr;
-    Bytes bytes = nullptr;
+    Bytes bytes = nullptr, pinned_bytes = nullptr;
+    int dense_abi = 1;
     const char *(*error)() = nullptr;
     bool fp32 = false, profile = false, actual_cuda = false;
     std::string device_name;
-    std::size_t budget = 0, live = 0, peak = 0;
+    std::size_t budget = 0, live = 0, peak = 0, live_pinned = 0,
+                peak_pinned = 0;
     std::uint64_t creations = 0, hits = 0, evictions = 0;
     double forward_wall = 0, backward_wall = 0;
     std::array<double, stat_count> retired{};
@@ -98,7 +100,7 @@ struct CudaBackend::Impl {
         int batch = 0;
         void *workspace = nullptr;
         Destroy destroy = nullptr;
-        std::size_t resident = 0, device = 0;
+        std::size_t resident = 0, device = 0, pinned = 0;
         bool packed = false;
         std::vector<float> parameters;
         std::vector<double> inputs, deltas, output, gradient;
@@ -135,11 +137,10 @@ struct CudaBackend::Impl {
         throw std::runtime_error(
             "Native CUDA requires Linux with an NVIDIA runtime");
 #endif
-        const auto version =
-            library.symbol<int (*)()>("wtf_cuda_dense_api_version")();
-        if (version != 1)
+        dense_abi = library.symbol<int (*)()>("wtf_cuda_dense_api_version")();
+        if (dense_abi != 1 && dense_abi != 2)
             throw std::runtime_error(
-                "Native CUDA dense ABI 1 required; rebuild kernels");
+                "Native CUDA dense ABI 1 or 2 required; rebuild kernels");
         int kind = library.symbol<int (*)()>("wtf_cuda_dense_backend_kind")();
         if (kind != 0 && kind != 1)
             throw std::runtime_error("Unknown native CUDA backend kind");
@@ -162,6 +163,8 @@ struct CudaBackend::Impl {
         backward = library.symbol<Backward>("wtf_cuda_dense_backward");
         statistics = library.symbol<Statistics>("wtf_cuda_dense_stats");
         bytes = library.symbol<Bytes>("wtf_cuda_dense_bytes");
+        if (dense_abi >= 2)
+            pinned_bytes = library.symbol<Bytes>("wtf_cuda_dense_pinned_bytes");
     }
     [[noreturn]] void fail(const char *stage) const {
         const char *detail = error ? error() : "unknown kernel error";
@@ -176,6 +179,7 @@ struct CudaBackend::Impl {
         for (std::size_t i = 0; i < stat_count; ++i)
             retired[i] += values[i];
         live -= entry.resident;
+        live_pinned -= entry.pinned;
         entries.pop_back();
         ++evictions;
     }
@@ -197,12 +201,24 @@ struct CudaBackend::Impl {
         const std::size_t real = fp32 ? sizeof(float) : sizeof(double);
         const std::size_t device =
             product(parameters, sizeof(float) + real) +
-            product(
-                batch,
-                product(sizes.front() + sizes.back() + 2 * activations, real));
+            product(batch, product(sizes.front() +
+                                       (dense_abi >= 2 ? 2 : 1) * sizes.back() +
+                                       2 * activations,
+                                   real));
+        const std::size_t input_bytes =
+            product(batch, product(sizes.front(), real));
+        const std::size_t output_bytes =
+            product(batch, product(sizes.back(), real));
+        const std::size_t pinned =
+            dense_abi >= 2
+                ? std::max(product(parameters, sizeof(float)),
+                           std::max(input_bytes, output_bytes)) +
+                      std::max(product(parameters, real), output_bytes)
+                : 0;
         // Includes native packing buffers and the ABI's exact weight/input
         // caches.
         const std::size_t host =
+            pinned +
             product(parameters, 2 * sizeof(float) + 2 * sizeof(double)) +
             product(batch, product(3 * sizes.front() + 3 * sizes.back(),
                                    sizeof(double)));
@@ -232,7 +248,8 @@ struct CudaBackend::Impl {
             if (!entry.workspace)
                 fail("workspace creation");
             entry.device = bytes(entry.workspace);
-            if (entry.device > device)
+            entry.pinned = pinned_bytes ? pinned_bytes(entry.workspace) : 0;
+            if (entry.device > device || entry.pinned != pinned)
                 throw std::runtime_error(
                     "Native CUDA library workspace exceeds declared allocation "
                     "contract");
@@ -241,7 +258,9 @@ struct CudaBackend::Impl {
             throw;
         }
         live += resident;
+        live_pinned += entry.pinned;
         peak = std::max(peak, live);
+        peak_pinned = std::max(peak_pinned, live_pinned);
         ++creations;
         return entry;
     }
@@ -338,7 +357,13 @@ Value CudaBackend::stats() const {
         {{"backend", state.actual_cuda ? "cuda" : "cpu_oracle"},
          {"actual_cuda", state.actual_cuda},
          {"device_name", state.device_name},
-         {"dense_abi_version", 1},
+         {"dense_abi_version", state.dense_abi},
+         {"contiguous_outputs", state.dense_abi >= 2},
+         {"pinned_staging", state.dense_abi >= 2},
+         {"pinned_staging_bytes",
+          static_cast<std::uint64_t>(state.live_pinned)},
+         {"peak_pinned_staging_bytes",
+          static_cast<std::uint64_t>(state.peak_pinned)},
          {"precision", state.fp32 ? "fp32" : "fp64"},
          {"profiled", state.profile},
          {"workspace_budget_bytes", static_cast<std::uint64_t>(state.budget)},

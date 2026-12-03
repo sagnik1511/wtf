@@ -122,7 +122,7 @@ int main(int argc, char **argv) {
     auto version =
         reinterpret_cast<void (*)(int)>(dlsym(library, "wtf_oracle_version"));
     assert(version);
-    version(2);
+    version(99);
     rejected = false;
     try {
         CudaBackend old(options);
@@ -130,6 +130,36 @@ int main(int argc, char **argv) {
         rejected = true;
     }
     assert(rejected);
+    version(2);
+    {
+        CudaBackend tight(options);
+        rejected = false;
+        try {
+            tight.forward(views(big),
+                          CudaBatch(4, std::vector<double>(128, .1)));
+        } catch (const std::runtime_error &) {
+            rejected = true;
+        }
+        assert(rejected); // ABI 1 fits here; ABI 2 must include pinned bytes.
+        assert(tight.stats().num("workspace_creations") == 0);
+        assert(tight.stats().num("pinned_staging_bytes") == 0);
+        auto staged_options = options;
+        staged_options["workspace_mb"] = 2;
+        CudaBackend staged(staged_options);
+        assert(staged.stats().integer("dense_abi_version") == 2);
+        assert(staged.stats().flag("pinned_staging"));
+        compare(expected, staged.forward(views(network), inputs));
+        assert(staged.stats().num("pinned_staging_bytes") > 0);
+        staged.forward(views(big), CudaBatch(4, std::vector<double>(128, .1)));
+        staged.forward(views(big), CudaBatch(5, std::vector<double>(128, .1)));
+        auto status = staged.stats();
+        assert(status.num("workspace_evictions") >= 1);
+        assert(status.num("peak_workspace_bytes") <= 2 * 1024 * 1024);
+        assert(status.num("pinned_staging_bytes") <=
+               status.num("workspace_bytes"));
+        assert(status.num("peak_pinned_staging_bytes") >=
+               status.num("pinned_staging_bytes"));
+    }
     version(1);
     dlclose(library);
 #endif

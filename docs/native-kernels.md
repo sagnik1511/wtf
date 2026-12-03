@@ -45,7 +45,12 @@ These are independent controls. `WTF_KERNELS=native` does not select the C++
 episode engine, and the C++ engine does not require the C numerical extension.
 A kernel speedup is not a measurement of the complete episode backend. Optional
 native CUDA moves only eligible physical dense minibatch math off the CPU owner;
-the Python dispatcher remains a separate path. See [native limits](cuda.md#native-c-session-with-optional-cuda-math).
+the Python dispatcher remains a separate path. New native CUDA source exports
+dense ABI 2, with contiguous device outputs and two bounded reusable pinned host
+buffers; host CUDA API 2 also accepts ABI 1 for baselines. Copies remain
+synchronous, with CPU objectives/Adam and no inter-animal batching. See
+[buffer ownership and build compatibility](cuda.md#contiguous-outputs-and-pinned-staging)
+and [native limits](cuda.md#native-c-session-with-optional-cuda-math).
 
 ## Build and select
 

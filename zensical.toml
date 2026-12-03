@@ -167,6 +167,7 @@ Development = [
     { "Package builds" = "packaging.md" },
     { Performance = "performance.md" },
     { "Experimental CUDA" = "cuda.md" },
+    { "Native CUDA measurements" = "native-cuda-performance.md" },
     { "GRPO trials and actor batches" = "training-workflow-performance.md" },
     { "Native C++ engine" = "native-engine.md" },
     { "Native kernels" = "native-kernels.md" },

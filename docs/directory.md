@@ -124,6 +124,7 @@ narrow screens. The top tabs open the same section pages.
 | [Package builds](packaging.md) | Wheel/sdist resources, isolated installation and release checks. |
 | [GRPO trials and actor batches](training-workflow-performance.md) | Construction/inference ownership, matched benchmarks and fallback limits. |
 | [Experimental CUDA](cuda.md) | Linux/Colab build, per-learner boundaries and full-loop benchmarking. |
+| [Native CUDA measurements](native-cuda-performance.md) | Matched T4 throughput, numerical scope, RAM/VRAM, profiling and launch/cache decisions. |
 | [Performance](performance.md) | Shared work, bounded caches, allocation reductions and invalidation. |
 | [Native C++ engine](native-engine.md) | Native episode ownership, Python queries, build/selection and compatibility limits. |
 | [Native kernels](native-kernels.md) | Optional native learning kernels and portable fallback behavior. |

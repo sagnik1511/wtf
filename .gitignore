@@ -112,3 +112,6 @@ Thumbs.db
 /notebooks/
 *.ipynb
 .ipynb_checkpoints/
+
+# Local combined benchmark transcript; publish only scoped aggregate evidence.
+/exp

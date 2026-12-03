@@ -183,7 +183,13 @@ features, including native episode initialization/chaining. Python remains the
 default and is required for Python execution overrides and exact legacy
 FP64-stored controller continuation. Optional [native CUDA training](docs/cuda.md#native-c-session-with-optional-cuda-math)
 keeps execution in C++ while selected dense minibatch math runs on Linux/NVIDIA;
-build both the C++ engine and CUDA library from that checkout. CPU-only native
-builds do not need a CUDA compiler. Native GPU parity/performance remains
-unverified until target-machine testing. Rebuild for each interpreter/platform;
+build both the C++ engine and CUDA library from that checkout. Current pinned
+staging uses native host CUDA API 2 plus dense ABI 2; the new host also accepts
+legacy dense ABI 1 for baseline/rollback, while old hosts reject ABI 2. Building
+a separate library with `--output` requires selecting it through
+`WTF_CUDA_LIBRARY`; see [the controlled comparison](docs/cuda.md#compare-staging-libraries-on-kaggle).
+CPU-only native builds do not need a CUDA compiler. [Scoped T4 device validation and performance](docs/native-cuda-performance.md)
+are available for the pre-staging ABI-1 baseline; current staging needs new
+NVIDIA validation, and exact long-run CPU/GPU continuation is not established. Rebuild
+and validate for each interpreter/platform;
 a compiler is not required to read the resulting saved recordings.
