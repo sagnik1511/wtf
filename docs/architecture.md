@@ -11,7 +11,8 @@ For trial and inference ownership, see [GRPO resets and actor batches](training-
 
 The Python reference engine owns simulation and learning. The optional
 [native CPU engine](native-engine.md) owns fresh world/controller construction,
-all 14 built-in learners, V1–V8 sensing, physical/social rules, run chaining and
+fourteen neural learners plus [GEP](gep.md), V1–V8 sensing and GEP direct scenes,
+physical/social rules, run chaining and
 artifact IO: file restore, streaming replay, checkpoints, model pools and retention.
 Python retains argument/configuration validation, bounded call scheduling, progress
 reporting and explicit detached query/import compatibility. The Python engine remains the default;

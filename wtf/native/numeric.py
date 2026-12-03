@@ -75,6 +75,8 @@ def plain(value):
 
 def precision_of(brain):
     """Return the component's persisted numeric precision."""
+    if brain.config.get("type") == "gep":
+        return "float64"
     values = brain.weights if hasattr(brain, "weights") else brain.network.layers
     leaf = (
         next(iter(values.values()))

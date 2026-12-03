@@ -156,8 +156,17 @@ same height on different maps.
 The translucent blue wash is the selected animal's **current** sight. Walls
 occlude visibility rays and water can extend permitted directions. The board
 still displays objects outside that wash: it is an inspection overlay, not
-fog of war. Heading is shown by the dot and does not create a sight cone.
-Elevation and other animals do not occlude sight. The
+fog of war. The heading dot and configured field of view orient the highlighted
+sector; captured 360° fields retain a circular footprint.
+Elevation and other animals do not occlude sight. Aquatic `habitat.vision`
+limits dry target cells to the configured land cap from either observer surface
+(fresh default 2), while water-to-water sight keeps its configured reach. When
+stranded, the whole geometric footprint also has its stranding cap (default 2). Its nearest-animal budget
+limits model inputs, not how many animals the whole playback board displays.
+The wash describes geometry, not a one-animal fog of war. Captured legacy
+`water_only_vision: true` still limits highlighted cells to water; old omissions
+and explicit false retain ordinary sight. See
+[aquatic visual cells](food-web.md#aquatic-visual-cells). The
 [physics guide](physics.md) explains the corresponding movement and visibility
 rules; the [map gallery](geography.md) shows maintained environments.
 
@@ -260,7 +269,15 @@ viewer does not discover food relationships or resume learning.
 The observation circle plots sampled target slots relative to the animal; it
 is separate from the current board sight overlay. The body step can advance
 between recorded brain samples, so compare the displayed sample timestamps.
-Inputs are normalized brain features, not necessarily physical units.
+When a recorded terrain-depth input identifies a stranded aquatic sample, its
+radar shades the configured stranded-radius cap. The current board wash also
+shows the per-cell land-target cap; the sampled radar does not reconstruct the
+shoreline. The numeric axes and target
+coordinates retain their original configured sight normalization; the diagram
+does not rescale the recorded inputs. Returning to water removes that sampled
+cap when the next waterborne sample is shown. The current board overlay follows
+the current frame independently. Inputs are normalized brain features, not
+necessarily physical units.
 
 **Watch animal brain** follows the selected animal's recorded inputs, outputs and
 sampled activations during playback. When its sample has valid late-consequence
@@ -451,3 +468,17 @@ explanations, the separate archived-versus-recorded comparison remains explicitl
 named so it is not confused with the same model's main-score-to-prediction route.
 See [how the branch is trained](learning/consequence-pipeline.md#late-consequence-adjustment)
 and [saved-brain explanation limits](explainability.md#late-consequence-explanations).
+
+## GEP matching views
+
+For the non-neural [General Experience Policy](gep.md), the animal inspector and
+Watch window show compact scene inputs, expected returns, retained-memory sizes
+and matched-case evidence. They do not draw fictional neurons or activation
+routes. Scene summaries describe fuzzy abundance and overlapping roles rather
+than exact individual target locations. The saved-brain playground compares
+private-memory predictions after input edits; its captured action mask is held
+fixed and edits do not resimulate the environment.
+
+[The GEP flow diagram](assets/diagrams/gep-policy.svg) shows the input blocks,
+private/species ownership and selective retention. It supports light/dark themes;
+its boxes explain structure, not experimental performance.

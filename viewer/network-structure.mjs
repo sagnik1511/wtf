@@ -167,6 +167,7 @@ export function animalStructure(
   template = {},
   layers = diagnostic?.activations?.layers,
 ) {
+  if ((diagnostic?.algorithm ?? template?.type) === 'gep') return null;
   template ??= {};
   if (
     !Array.isArray(diagnostic?.features) ||

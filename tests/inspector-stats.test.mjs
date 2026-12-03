@@ -350,3 +350,127 @@ print(json.dumps(cases))`;
       `${row.name} heading ${row.animal.heading} tick ${row.state.tick}`,
     );
 });
+
+test('Aquatic inspector highlights water cells while stranded and preserves legacy omission', () => {
+  const animal = { species: 'fish', x: 1, y: 2, heading: 1 };
+  const state = {
+    width: 7,
+    height: 5,
+    tick: 0,
+    obstacles: [],
+    species: {
+      fish: {
+        body: { vision_radius: 4, field_of_view_degrees: 360 },
+        habitat: { mode: 'aquatic', water_only_vision: true },
+      },
+    },
+  };
+  const terrain = { hasWater: true, width: 7, cells: new Map() };
+  for (let y = 0; y < 5; y++)
+    for (const x of [3, 4]) terrain.cells.set(y * 7 + x, { depth: 1 });
+  const cells = visibilityCells(state, animal, terrain);
+  assert.ok(cells.length > 0);
+  assert.ok(cells.every(([x]) => x === 3 || x === 4));
+  delete state.species.fish.habitat.water_only_vision;
+  assert.ok(visibilityCells(state, animal, terrain).some(([x]) => x === 1));
+});
+
+test('Aquatic stranded radius caps land and water cells without changing underwater sight', () => {
+  const animal = { id: 1, species: 'fish', x: 1, y: 2, heading: 1 };
+  const state = {
+    width: 8,
+    height: 5,
+    tick: 0,
+    obstacles: [],
+    species: {
+      fish: {
+        body: {
+          vision_radius: 4,
+          water_vision_bonus: 3,
+          field_of_view_degrees: 360,
+        },
+        habitat: {
+          mode: 'aquatic',
+          vision: { stranded_radius: 2, stranded_animal_limit: 1 },
+        },
+      },
+    },
+  };
+  const terrain = { hasWater: true, width: 8, cells: new Map() };
+  for (let y = 0; y < 5; y++)
+    for (const x of [3, 4]) terrain.cells.set(y * 8 + x, { depth: 1 });
+  const cells = visibilityCells(state, animal, terrain);
+  assert.ok(cells.some(([x, y]) => x === 0 && y === 2));
+  assert.ok(cells.some(([x, y]) => x === 3 && y === 2));
+  assert.ok(
+    cells.every(([x, y]) => (x - animal.x) ** 2 + (y - animal.y) ** 2 <= 4),
+  );
+  animal.x = 3;
+  assert.ok(
+    visibilityCells(state, animal, terrain).some(
+      ([x, y]) => x === 6 && y === 2,
+    ),
+  );
+  animal.x = 1;
+  const overlay = new ObservationOverlay();
+  const ctx = { fillStyle: '', fillRect() {} };
+  overlay.draw(ctx, state, animal, terrain, 10, 10, false);
+  assert.ok(overlay.cells.some(([x, y]) => x === 3 && y === 2));
+  state.species.fish.habitat.vision.stranded_radius = 1;
+  overlay.draw(ctx, state, animal, terrain, 10, 10, false);
+  assert.ok(
+    overlay.cells.every(
+      ([x, y]) => (x - animal.x) ** 2 + (y - animal.y) ** 2 <= 1,
+    ),
+  );
+});
+
+test('Aquatic land-target cap applies from water and land without clipping waterward vision', () => {
+  const state = {
+    width: 9,
+    height: 7,
+    tick: 0,
+    obstacles: [],
+    species: {
+      fish: {
+        body: {
+          vision_radius: 5,
+          water_vision_bonus: 3,
+          field_of_view_degrees: 360,
+        },
+        habitat: {
+          mode: 'aquatic',
+          vision: {
+            land_radius: 2,
+            stranded_radius: 2,
+            stranded_animal_limit: 1,
+          },
+        },
+      },
+    },
+  };
+  const terrain = { hasWater: true, width: 9, cells: new Map() };
+  for (let y = 0; y < 7; y++)
+    for (let x = 0; x < 5; x++) terrain.cells.set(y * 9 + x, { depth: 1 });
+  const animal = { id: 1, species: 'fish', x: 4, y: 3, heading: 1 };
+  let cells = visibilityCells(state, animal, terrain);
+  assert(cells.some(([x, y]) => x === 0 && y === 3));
+  assert(cells.some(([x, y]) => x === 6 && y === 3));
+  assert(!cells.some(([x, y]) => x === 7 && y === 3));
+  const overlay = new ObservationOverlay();
+  const ctx = { fillStyle: '', fillRect() {} };
+  overlay.draw(ctx, state, animal, terrain, 10, 10, false);
+  state.species.fish.habitat.vision.land_radius = 1;
+  overlay.draw(ctx, state, animal, terrain, 10, 10, false);
+  assert(!overlay.cells.some(([x, y]) => x === 6 && y === 3));
+  animal.x = 5;
+  cells = visibilityCells(state, animal, terrain);
+  assert(cells.every(([x, y]) => (x - 5) ** 2 + (y - 3) ** 2 <= 4));
+  delete state.species.fish.habitat.vision.land_radius;
+  animal.x = 4;
+  assert(
+    visibilityCells(state, animal, terrain).some(
+      ([x, y]) => x === 7 && y === 3,
+    ),
+  );
+});

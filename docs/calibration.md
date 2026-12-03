@@ -42,6 +42,54 @@ and routine-energy budget fixed when evaluating damage, and assess prey
 replacement alongside kills before promotion. Bird hunting remains constrained
 by fish survival; forager damage does not resolve that separate bottleneck.
 
+## GEP matching and return-window tuning
+
+Keep uniform GEP group weights and `return_horizon: 16` as the general starting
+point. For the four-species coastal watershed with captured legacy aquatic
+`water_only_vision: true` (not the new land-target/stranded `habitat.vision` defaults),
+stronger matching weights are a useful **optional recruitment control**, not a
+replacement for the current defaults:
+
+```json
+{
+  "gep": {
+    "group_weights": {"internal": 4, "geography": 4},
+    "return_horizon": 16
+  }
+}
+```
+
+The tested treatment applies these settings to all four GEP templates together.
+Three matched fresh ten-episode training chains at 1,500 steps per episode found
+higher pooled terrestrial birth rates and higher final forager populations in
+every chain. However, grazer recruitment reversed sharply in one chain, bird
+benefits were not uniform and aquatic populations still went extinct. Do not
+infer the effect of changing only one species from this community-wide treatment.
+Longer training and frozen-policy evaluation remain necessary before promotion.
+
+`internal` weights both hunger and health; `geography` includes habitat, movement
+and competition cues. These are existing feature groups, not isolated hunger or
+water-suitability coefficients. The weights affect similarity matching, not
+rewards or action logits. See [GEP matching](gep.md#match-and-choose-an-action).
+
+Increasing only `return_horizon` from 16 to 64 improved forager hunting in the
+pooled comparison, but reduced bird recruitment and shortened fish lives in all
+three matched chains. Do not use that longer window as a general aquatic-survival
+calibration. Neither treatment established sustained fish reproduction or
+coexistence. Changing GEP matching/credit settings changes its saved-model
+contract; use fresh compatible memories and preserve original checkpoints.
+
+### Aquatic founder placement
+
+Keep adjacent opposite-sex fish founders as the coastal starting control. This
+is already configured in the GEP preset; adding it again is not a new treatment.
+Starting adjacent does not guarantee that both animals remain alive, healthy
+and mutually visible at maturity. Water-interior placement can extend founder
+survival without improving recruitment and is not an adopted calibration or a
+supported JSON spawn mode. Keep it local when testing, preserve stranding/vision/
+mating rules, and assess joint adult readiness and offspring survival rather than
+lifespan alone. See the [matched-placement decision](biological-feature-decisions.md#aquatic-founder-placement).
+
 ## Current sensory defaults
 
 New runs from the maintained scenario and algorithm presets use **V7 compact

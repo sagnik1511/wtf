@@ -95,6 +95,7 @@ learned choice. No fixed “best food” policy is installed. See [reward accoun
 ```json
 "habitat": {
   "mode": "aquatic",
+  "vision": {"land_radius": 2, "stranded_radius": 2, "stranded_animal_limit": 1},
   "movement_energy_multiplier": 1.0,
   "dry_energy_cost": 2.0,
   "dry_damage": 1.0,
@@ -113,6 +114,7 @@ learned choice. No fixed “best food” policy is installed. See [reward accoun
 | Uphill effort/climb gate | Existing elevation costs and maximum climb | No terrestrial uphill charge/gate | No terrestrial uphill charge/gate |
 | Ordinary movement multiplier | Default 1 | Default 1 | Default 1.5 |
 | Resource access | Dry patches | Water patches | Either |
+| Fresh visual targets | Normal configured sight | Normal configured sight in water; configurable radius/animal cap while stranded | Normal configured sight |
 | Mating route and child cells | Suitable dry route/cells | Suitable water route/cells | Either, still respecting walls and bounded route checks |
 
 All animals share one occupancy grid: one animal per cell, including flyers.
@@ -261,5 +263,78 @@ signatures. Changing feeding/habitat settings changes the task even when tensor
 sizes do not change. Shared consequence imports also compare these physical
 contracts, rather than merging knowledge across different food/habitat rules.
 New species-static settings remain in existing configuration/recording metadata;
-old replay codecs remain readable. Rebuild native execution for capability 13
+old replay codecs remain readable. Rebuild native execution for capability 17
 before selecting the C++ engine for the new setup. See [compatibility](compatibility.md).
+
+
+### Aquatic visual cells
+
+![Illustrative 150-degree sight: waterborne observer sees farther water targets but only close land targets; stranded observer has radius two and one globally nearest animal, with separate resources](assets/diagrams/aquatic-stranded-sight.svg)
+
+The schematic uses normal radius three and an east-facing 150° field. On the
+left, water animal #19 and close land animal #7 are visible; farther land animal
+#25 exceeds the land cap. On the right, #7 is the nearest animal inside the
+stranded footprint, so #19 is not represented. The resource stays separate.
+This is an illustrative geometry/selection example, not a recording or a
+survival result.
+
+Configure these per-species controls inside `habitat`:
+
+```json
+"vision": {
+  "land_radius": 2,
+  "stranded_radius": 2,
+  "stranded_animal_limit": 1
+}
+```
+
+Aquatic animals see dry target cells only at close range, whether the observer
+is in water or on land. Water-to-water sight retains the normal configured
+range. A stranded observer additionally has a small footprint for **all**
+targets. These are extra Euclidean caps, not replacements for normal sight:
+
+| Observer cell | Target cell | Additional distance limits |
+| --- | --- | --- |
+| Water | Water | None; normal configured sight |
+| Water | Dry | `land_radius` (fresh default 2) |
+| Dry | Water | `stranded_radius` (default 2) |
+| Dry | Dry | Both `land_radius` and `stranded_radius` |
+
+Every cap uses `dx² + dy² <= radius²`. Normal range, directional water credit,
+heading field and wall occlusion still apply; no cap grants extra range.
+`land_radius` and `stranded_radius` accept integers 1–128;
+`stranded_animal_limit` accepts 1–64.
+
+Only while stranded, the animal can represent the nearest **one distinct
+visible animal** by default across all species/roles, ranked by squared distance
+then animal ID. A target can occupy several applicable roles. This is a global
+identity budget, not one per species or target category. Resource slots do not
+consume it; resources still obey the surface/range caps.
+
+Target slots, dedicated mate/peer cues, GEP visible summaries, personal tracking
+and social-neighbor inputs apply the identity budget. Physical action masks and
+mutual mating geometry remain independent of generic observation selection,
+while their visibility checks retain the geometric caps. Numeric feature
+normalization uses the original configured sight scale; unused target slots
+remain zero. No observation width, saved brain array or dynamic replay field
+changes. Dry-ground movement, progressive stranding harm, navigation/habitat
+danger and scent retain their rules. These controls do not force escape or
+establish a survival improvement.
+
+Fresh loading injects the vision block for aquatic species without either vision
+control. If an aquatic species already supplies `vision`, fresh loading fills
+missing `land_radius` with 2; omitted stranding controls resolve to 2 and 1.
+Exact restore does not inject fresh defaults: captured absence of `vision`
+retains ordinary sight; an older captured vision block without `land_radius`
+keeps its earlier cross-shore reach while retaining its captured stranding
+controls. Explicit legacy `water_only_vision: true` still limits all targets to
+water cells; false retains ordinary sight without these new caps. The old and
+new controls cannot be combined, and land/flying modes ignore them.
+
+The board and inspector current-sight overlay show the geometric footprint,
+including close-range land cells from either surface and the all-target
+stranded cap. The sampled observation radar uses its recorded depth to shade
+the stranded circle while retaining original numeric axes; it does not
+reconstruct the map's per-cell shoreline. Its timestamp can differ from the
+current body frame. The animal budget limits inputs, not how many animals
+playback displays. See [current sight](viewer-visual-reference.md#terrain-and-current-sight).

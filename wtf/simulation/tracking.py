@@ -135,7 +135,7 @@ class VisualMemory:
     def __init__(self):
         self.frames = {}
 
-    def observe(self, animal, tick, radius, k, steps, targets):
+    def observe(self, animal, tick, radius, k, steps, targets, allowed_ids=None):
         """Update visible target memory and produce its bounded input features."""
 
         # Keep this ordered phase and its shared state together; splitting it only to
@@ -167,6 +167,8 @@ class VisualMemory:
                 for i, (_, (kind, _, _)) in latest.items()
                 if kind == category and i not in current
             ]
+            if allowed_ids is not None:
+                ids = [identity for identity in ids if identity in allowed_ids]
             for slot in range(k):
                 if slot >= len(ids):
                     features.extend([0.0] * (7 + 3 * steps))

@@ -1,3 +1,4 @@
+import { gepSceneLayout } from './input-layout.mjs';
 import { lateConsequenceView } from './late-consequence-view.mjs';
 import { collectivePanel } from './collective-view.mjs';
 import { SCENT_OFFSETS, SCENT_SECTORS } from './tracking.mjs';
@@ -42,7 +43,12 @@ function gauge(name, value) {
   n.append(el('span', `${name} ${(value * 100).toFixed(0)}%`), track);
   return n;
 }
-function radar(observation, baseFraction, fieldOfView = 360) {
+function radar(
+  observation,
+  baseFraction,
+  fieldOfView = 360,
+  sightFraction = 1,
+) {
   const chart = svg('svg', {
     viewBox: '0 0 280 194',
     role: 'img',
@@ -62,6 +68,19 @@ function radar(observation, baseFraction, fieldOfView = 360) {
       stroke: visualColor('#415569'),
     }),
   );
+  const sightR = r * sightFraction;
+  if (sightFraction < 1)
+    chart.setAttribute('data-stranded-sight-fraction', String(sightFraction));
+  if (sightFraction < 1 && fieldOfView === 360)
+    chart.append(
+      svg('circle', {
+        cx,
+        cy,
+        r: sightR,
+        fill: visualColor('#8ac8ff22'),
+        stroke: visualColor('#8ac8ff88'),
+      }),
+    );
   if ([150, 180, 210].includes(fieldOfView)) {
     const angle = Math.atan2(observation.heading[1], observation.heading[0]);
     const half = (fieldOfView * Math.PI) / 360;
@@ -69,7 +88,7 @@ function radar(observation, baseFraction, fieldOfView = 360) {
       end = angle + half;
     chart.append(
       svg('path', {
-        d: `M ${cx} ${cy} L ${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A ${r} ${r} 0 ${fieldOfView > 180 ? 1 : 0} 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)} Z`,
+        d: `M ${cx} ${cy} L ${cx + sightR * Math.cos(start)} ${cy + sightR * Math.sin(start)} A ${sightR} ${sightR} 0 ${fieldOfView > 180 ? 1 : 0} 1 ${cx + sightR * Math.cos(end)} ${cy + sightR * Math.sin(end)} Z`,
         fill: visualColor('#8ac8ff22'),
         stroke: visualColor('#8ac8ff88'),
         'data-visual-field': String(fieldOfView),
@@ -479,7 +498,9 @@ function predictions(diagnostic, heading) {
       'p',
       values.policy
         ? 'Sampled next-decision probabilities; outlined = top prediction.'
-        : 'Q values, not probabilities. Exploration can choose another action.',
+        : diagnostic.algorithm === 'gep'
+          ? 'Similarity-weighted expected returns, not probabilities. Exploration can choose another action.'
+          : 'Q values, not probabilities. Exploration can choose another action.',
       'muted inspector-note',
     ),
   );
@@ -678,12 +699,109 @@ function compactSenses(observation) {
 
 // Reuse the inspector's input decoder and graphics for a hypothetical vector.
 // This draws beliefs only; it never queries a world or recalculates masks/LOS.
+export function aggregateScenePanel(features, template) {
+  const root = section('Aggregated fuzzy scene');
+  const layout = gepSceneLayout(template);
+  if (
+    !layout ||
+    !Array.isArray(features) ||
+    features.length !== layout.width ||
+    !features.every(Number.isFinite)
+  ) {
+    root.append(
+      el(
+        'p',
+        'Fuzzy scene layout is unavailable or incompatible. No individual locations can be reconstructed.',
+        'muted',
+      ),
+    );
+    return root;
+  }
+  root.append(
+    el(
+      'p',
+      `${layout.width} scene inputs · ${layout.directions} relative movement directions · ${layout.bands} distance bands · ${layout.species.length} species. These are aggregate pressures and soft densities, not individual animal locations.`,
+      'muted',
+    ),
+  );
+  root.append(
+    el(
+      'p',
+      'Front/right/back/left are relative to the animal. Passable is physical eligibility; effort, danger, role pressure and abundance remain separate signals. Bands follow near-to-far order; density is not an exact animal count. Long sections scroll to retain every field.',
+      'muted',
+    ),
+  );
+  for (const group of layout.groups) {
+    const block = el('section', undefined, 'collective-group');
+    block.append(el('h4', group.title));
+    const chart = svg('svg', {
+      viewBox: `0 0 380 ${(group.end - group.start) * 23 + 12}`,
+      role: 'img',
+      'aria-label': `${group.title}: aggregate fuzzy inputs`,
+    });
+    for (let i = group.start; i < group.end; i++) {
+      const label = layout.names[i],
+        value = features[i],
+        y = (i - group.start) * 23 + 14;
+      const clipped = Math.max(-1, Math.min(1, value));
+      const name = svg(
+        'text',
+        { x: 2, y, 'font-size': 10, fill: visualColor('#fff') },
+        label.length > 35 ? `${label.slice(0, 34)}…` : label,
+      );
+      name.append(svg('title', {}, label));
+      chart.append(name);
+      chart.append(
+        svg('rect', {
+          x: 231,
+          y: y - 9,
+          width: 105,
+          height: 9,
+          rx: 2,
+          fill: visualColor('#263341'),
+        }),
+      );
+      const bar = svg('rect', {
+        x: clipped < 0 ? 283 + 52 * clipped : 283,
+        y: y - 9,
+        width: 52 * Math.abs(clipped),
+        height: 9,
+        rx: 2,
+        fill: visualColor(clipped < 0 ? '#ff9aab' : '#7de2bd'),
+      });
+      bar.append(svg('title', {}, `${label}: ${value.toPrecision(6)}`));
+      chart.append(
+        bar,
+        svg(
+          'text',
+          {
+            x: 377,
+            y,
+            'text-anchor': 'end',
+            'font-size': 10,
+            fill: visualColor('#fff'),
+          },
+          value.toFixed(3),
+        ),
+      );
+    }
+    const scroll = el('div', undefined, 'network-structure-scroll');
+    scroll.style.maxHeight = '24rem';
+    scroll.style.overflowY = 'auto';
+    scroll.append(chart);
+    block.append(scroll);
+    root.append(block);
+  }
+  return root;
+}
+
 export function localObservationPreview(
   features,
   template,
   spec = {},
   sections = {},
 ) {
+  if (template?.gep_scene) return aggregateScenePanel(features, template);
   const root = section('Edited local observation · schematic');
   root.children[0].className = 'visually-hidden';
   const observation = observationView(features, template);
@@ -806,7 +924,9 @@ export function inspectorGraphs({
   const root = el('div', undefined, 'inspector-graphs'),
     observation = observationView(diagnostic.features, template);
   const inputs = section('Sampled observation');
-  if (observation) {
+  if (template?.gep_scene) {
+    inputs.append(aggregateScenePanel(diagnostic.features, template));
+  } else if (observation) {
     const routing = observationRouting(diagnostic, template);
     const inputCount = routing.late
       ? `${routing.recorded} recorded values · ${routing.main} main-network inputs · ${routing.evidence} late evidence`
@@ -825,6 +945,15 @@ export function inspectorGraphs({
         observation,
         base / (base + bonus),
         spec.body?.field_of_view_degrees ?? 360,
+        spec.habitat?.mode === 'aquatic' &&
+          spec.habitat.vision &&
+          observation.terrain &&
+          observation.terrain.depth === 0
+          ? Math.min(
+              1,
+              (spec.habitat.vision.stranded_radius ?? 2) / (base + bonus),
+            )
+          : 1,
       ),
     );
     const legend = el('div', undefined, 'observation-legend');

@@ -10,6 +10,10 @@
 #include <unordered_map>
 namespace wtfcore {
 void consequence_defaults(Value &config) {
+    for (auto &[name, brain] : config["brains"].fields())
+        if (brain.text("type") == "gep" &&
+            !brain.contains("consequence_observation"))
+            brain["consequence_observation"] = false;
     const bool globally_enabled =
         !config.contains("consequence_learning") ||
         config.at("consequence_learning").flag("enabled", true);
@@ -617,6 +621,7 @@ int floor_bucket(int value) {
 }
 struct Sight {
     int x, y, radius, bonus, heading, degrees;
+    bool water_only = false;
 };
 struct Actor {
     int id, x, y, heading, age;
@@ -766,12 +771,15 @@ struct SocialState::Impl {
             view.energy = a.num("energy");
             view.health = a.num("health");
             view.body = &body;
-            view.sight = {view.x,
-                          view.y,
-                          body.integer("vision_radius"),
-                          water ? body.integer("water_vision_bonus", 0) : 0,
-                          view.heading,
-                          body.integer("field_of_view_degrees", 360)};
+            view.sight = {
+                view.x,
+                view.y,
+                body.integer("vision_radius"),
+                water ? body.integer("water_vision_bonus", 0) : 0,
+                view.heading,
+                body.integer("field_of_view_degrees", 360),
+                w.species(a).get("habitat").text("mode") == "aquatic" &&
+                    w.species(a).get("habitat").flag("water_only_vision")};
             actor_index[view.id] = actors.size();
             buckets[{floor_bucket(view.x), floor_bucket(view.y)}].push_back(
                 actors.size());
@@ -791,7 +799,9 @@ struct SocialState::Impl {
         const auto &s = observer.sight;
         int dx = target.first - s.x, dy = target.second - s.y,
             distance = dx * dx + dy * dy;
-        bool result = in_field(s, target) &&
+        bool result = w.aquatic_sight_allows(w.animal(observer.id),
+                                             target.first, target.second) &&
+                      in_field(s, target) &&
                       distance <= (s.radius + s.bonus) * (s.radius + s.bonus);
         if (result) {
             int allowed =
@@ -810,6 +820,7 @@ struct SocialState::Impl {
         if (a.danger_ready)
             return a.danger;
         a.danger_ready = true;
+        auto selected = w.observed_animal_ids(w.animal(a.id));
         for (int by = floor_bucket(a.y - 2); by <= floor_bucket(a.y + 2); ++by)
             for (int bx = floor_bucket(a.x - 2); bx <= floor_bucket(a.x + 2);
                  ++bx) {
@@ -824,7 +835,8 @@ struct SocialState::Impl {
                                                   w.config.at("species").at(
                                                       other.species))
                                       : other.diet != a.diet;
-                    if (other.id != a.id && threat &&
+                    if (other.id != a.id &&
+                        (!selected || selected->count(other.id)) && threat &&
                         std::abs(other.x - a.x) <= 2 &&
                         std::abs(other.y - a.y) <= 2 &&
                         visible(w, a, {other.x, other.y})) {
@@ -1025,6 +1037,7 @@ void SocialState::begin(World &w, const std::map<int, std::string> &chosen) {
         auto contract = social_contract(p.brain(a.species));
         if (contract) {
             std::vector<std::tuple<int, int>> nearest;
+            auto selected = w.observed_animal_ids(w.animal(a.id));
             int radius = a.sight.radius + a.sight.bonus;
             for (int by = floor_bucket(a.y - radius);
                  by <= floor_bucket(a.y + radius); ++by)
@@ -1035,7 +1048,9 @@ void SocialState::begin(World &w, const std::map<int, std::string> &chosen) {
                         continue;
                     for (auto index : bucket->second) {
                         const auto &other = p.actors[index];
-                        if (other.id != a.id && other.species == a.species &&
+                        if (other.id != a.id &&
+                            (!selected || selected->count(other.id)) &&
+                            other.species == a.species &&
                             p.visible(w, a, {other.x, other.y})) {
                             int dx = other.x - a.x, dy = other.y - a.y;
                             nearest.emplace_back(dx * dx + dy * dy, other.id);

@@ -58,7 +58,13 @@ class Experiment:
                 "Frozen brains require evaluate mode and a boolean setting"
             )
         self._cuda_training = None
+        self.gep_knowledge = {}
         self.config = fresh_config(config)
+        self._has_gep = any(b["type"] == "gep" for b in self.config["brains"].values())
+        if self._has_gep:
+            # Native and reference snapshots own a bank for every configured GEP
+            # species, including valid zero-founder species. Initialize once.
+            self._restore_gep_knowledge({})
         self.guard_lineage_chaining = self.config["experiment"].get(
             "guard_lineage_chaining", True
         )
@@ -285,7 +291,7 @@ class Experiment:
             for species_index, (species, spec) in enumerate(c["species"].items()):
                 brain_config = copy.deepcopy(c["brains"][spec["brain"]])
                 multiplier = spec.get("learning_rate_multiplier", 1.0)
-                if multiplier != 1.0:
+                if multiplier != 1.0 and brain_config["type"] != "gep":
                     brain_config["learning_rate"] *= multiplier
                 base_seed = brain_seed + 1000003 * (species_index + 1)
                 # Templates live only during initialization, before any learning.
@@ -351,6 +357,7 @@ class Experiment:
         # private state.
         # pylint: disable=protected-access
 
+        self._refresh_gep_context(mating_context)
         contextual = [
             i
             for i in self.world.animals
@@ -395,6 +402,80 @@ class Experiment:
             self.run_index + 1 >= self.config["experiment"]["runs"]
             or self.early_stopping.stopped
         )
+
+    def _refresh_gep_context(self, mating_context=None):
+        """Borrow bounded species banks; action masks never suppress old knowledge."""
+        # Optional policy imports must not affect established neural-only loops.
+        # pylint: disable=import-outside-toplevel
+        if not self._has_gep:
+            return
+        active = [
+            (i, a, self.brains[i])
+            for i, a in self.world.animals.items()
+            if self.brains[i].config["type"] == "gep"
+        ]
+        if not active:
+            return
+        from wtf.learning.contextual_ppo import action_mask
+        from wtf.learning.gep import GEPMemory
+
+        for animal_id, animal, brain in active:
+            pool = self.gep_knowledge.get(animal.species)
+            if pool is None:
+                capacity = brain.config.get("gep", {}).get("shared_capacity", 512)
+                pool = GEPMemory(brain.config, capacity=capacity)
+                self.gep_knowledge[animal.species] = pool
+            owner = f"{self.run_index}:{self.world.seed}:{animal_id}"
+            brain.set_context(
+                {
+                    "mask": action_mask(
+                        self.world, animal, brain.actions, mating_context=mating_context
+                    ),
+                    "shared": pool,
+                    "owner": owner,
+                }
+            )
+
+    def _restore_gep_knowledge(self, states):
+        """Validate and restore one bank per configured GEP species."""
+        # Keep optional policy construction off established neural-only paths.
+        # pylint: disable=import-outside-toplevel
+        from wtf.learning.gep import GEPMemory
+
+        if not isinstance(states, dict):
+            raise ValueError("Invalid GEP species knowledge mapping")
+        for name in states:
+            if name not in self.config["species"]:
+                raise ValueError("Unknown GEP knowledge species")
+            template = self.config["brains"][self.config["species"][name]["brain"]]
+            if template["type"] != "gep":
+                raise ValueError("GEP bank belongs to a non-GEP species")
+        self.gep_knowledge = {}
+        for name, spec in self.config["species"].items():
+            template = self.config["brains"][spec["brain"]]
+            if template["type"] != "gep":
+                continue
+            capacity = template.get("gep", {}).get("shared_capacity", 512)
+            self.gep_knowledge[name] = GEPMemory(
+                template, capacity=capacity, state=states.get(name)
+            )
+
+    def _publish_gep(self, animals):
+        """Publish completed samples once, after all private updates in a step."""
+        if not self._has_gep:
+            return
+        for animal in animals:
+            brain = self.brains[animal.id]
+            if brain.config["type"] != "gep":
+                continue
+            pool = self.gep_knowledge[animal.species]
+            for sample in brain.take_shared_updates():
+                pool.add(
+                    sample["state"],
+                    sample["action"],
+                    sample["return"],
+                    owner=sample["owner"],
+                )
 
     def step(self):
         """Choose actions, advance the world and update independent learners."""
@@ -499,6 +580,7 @@ class Experiment:
                     else:
                         self.brains[i].learn(experience)
         if training:
+            self._publish_gep(tracked_animals)
             # Includes the final action and terminal learning of dead animals,
             # before deceased descendants' controllers are released.
             self.champions.consider(
@@ -686,6 +768,10 @@ class Experiment:
             "run_seeds": self.run_seeds[:],
             "finished_run": self.finished_run,
         }
+        if self.gep_knowledge:
+            state["gep_knowledge"] = {
+                name: pool.checkpoint() for name, pool in self.gep_knowledge.items()
+            }
         return state
 
     def checkpoint(self, include_brains=True):
@@ -737,10 +823,12 @@ class Experiment:
             raise ValueError("Unsupported checkpoint version")
         e = cls.__new__(cls)
         e._cuda_training = None
+        e.gep_knowledge = {}
         e.brain_precision = state.get("brain_precision", "float64")
         with precision_scope(e.brain_precision):
             pass  # Validate before constructing any controllers.
         e.config = copy.deepcopy(validate(state["config"]))
+        e._has_gep = any(b["type"] == "gep" for b in e.config["brains"].values())
         # Old checkpoints retain their original unguarded promotion behavior.
         e.guard_lineage_chaining = state.get(
             "guard_lineage_chaining",
@@ -826,6 +914,7 @@ class Experiment:
             e.champions.consider(
                 e.world.animals.values(), e.brains, e._champion_source()
             )
+        e._restore_gep_knowledge(state.get("gep_knowledge", {}))
         e.observations = e.world.observe_all()
         e._refresh_context(mating_context=e.world._mate_context)
         e.last_record = None

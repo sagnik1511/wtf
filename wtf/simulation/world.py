@@ -44,6 +44,11 @@ from wtf.simulation.reproductive_drive import (
 from wtf.simulation.aging import create_aging
 from wtf.simulation.habitats import (
     mode as habitat_mode,
+    visual_cell,
+    water_only_vision,
+    stranded_vision,
+    aquatic_sight_allows,
+    observed_animals,
     suitable as habitat_suitable,
     movement_multiplier,
     habitat_metabolism,
@@ -870,7 +875,7 @@ class World:
         self._mate_context = occupied, populations, buckets, status
         return self._mate_context
 
-    def _mating_features(self, a, include_intent=False):
+    def _mating_features(self, a, include_intent=False, *, selected=None):
 
         # Keep this ordered phase and its shared state together; splitting it only to
         # meet a count obscures the contract.
@@ -890,7 +895,7 @@ class World:
         limit = radius + bonus
         scale = max(1, limit)
         best, pair, consenting_pair = None, False, False
-        for squared, mate in visible_mates(self, a):
+        for squared, mate in visible_mates(self, a, selected=selected):
             key = mate_key(self, a, mate, squared)
             # The short-circuit excludes None before tuple indexing.
             if (
@@ -982,9 +987,33 @@ class World:
         )
         degrees = body.get("field_of_view_degrees", 360)
         forward = degrees != 360
-        if bonus or forward:
+        aquatic_vision = self.config["species"][a.species].get("habitat", {})
+        land_radius = (
+            aquatic_vision.get("vision", {}).get("land_radius")
+            if aquatic_vision.get("mode") == "aquatic"
+            else None
+        )
+        stranded = stranded_vision(self, a)
+        selected = observed_animals(self, a)
+        if "gep_scene" in template:
+            # Scene roles aggregate all visible targets; discarded top-k slots are scratch only.
+            features += [0.0] * (12 * top_k)
+        elif (
+            bonus
+            or forward
+            or stranded is not None
+            or land_radius is not None
+            or water_only_vision(self.config["species"][a.species])
+        ):
+
+            spec = self.config["species"][a.species]
+            aquatic_sight = water_only_vision(spec)
 
             def in_range(start, end, squared):
+                if not aquatic_sight_allows(self, a, end):
+                    return False
+                if aquatic_sight and not visual_cell(self, spec, end):
+                    return False
                 if forward and not in_field(start, end, a.heading, degrees):
                     return False
                 if squared <= radius * radius:
@@ -992,19 +1021,40 @@ class World:
                 allowed = radius + min(bonus, self._water_sight_cells(start, end))
                 return squared <= allowed * allowed
 
+            in_range._native_water_only = aquatic_sight
+            in_range._native_land_sight = (
+                None if land_radius is None else (a.x, a.y, land_radius)
+            )
             in_range._native_sight_range = (radius, bonus)
+            in_range._native_radius_cap = (
+                None if stranded is None else stranded.get("stranded_radius", 2)
+            )
             if forward:
                 in_range._native_sight_heading = DIRECTIONS[a.heading]
                 in_range._native_sight_cosine_squared = HALF_ANGLE_COS2[degrees]
                 in_range._native_sight_reflex = degrees == 210
             for index in (food, prey, predators):
+                in_range._native_observed_ids = None if index is food else selected
                 features += index.nearest_many(
                     a,
                     radius + bonus,
                     self._perception_visible,
                     top_k,
                     in_range,
-                    (radius, bonus, a.heading, degrees) if forward else (radius, bonus),
+                    (
+                        radius,
+                        bonus,
+                        a.heading,
+                        degrees,
+                        aquatic_sight,
+                        land_radius,
+                        (
+                            None
+                            if stranded is None
+                            else stranded.get("stranded_radius", 2)
+                        ),
+                        in_range._native_observed_ids,
+                    ),
                 )
         else:
             for index in (food, prey, predators):
@@ -1017,7 +1067,17 @@ class World:
                 self.geography.features(a, DIRECTIONS) if self.geography else [0.0] * 12
             )
         if version >= 3:
-            features += self._mating_features(a, include_intent=version >= 4)
+            mating_features = self._mating_features
+            if (
+                selected is not None
+                and getattr(mating_features, "__func__", None) is _STOCK_MATING_FEATURES
+            ):
+                features += mating_features(
+                    a, include_intent=version >= 4, selected=selected
+                )
+            else:
+                # Keep private extension overrides written against the old signature callable.
+                features += mating_features(a, include_intent=version >= 4)
         history_steps = template.get("movement_history_steps", 0)
         if history_steps:
             targets = []
@@ -1033,7 +1093,7 @@ class World:
                         )
                         targets.append((category, self._visual_positions[x, y], x, y))
             features += self._tracking.visual.observe(
-                a, self.tick, radius + bonus, top_k, history_steps, targets
+                a, self.tick, radius + bonus, top_k, history_steps, targets, selected
             )
         if "scent_observation" in template and version < 7:
             features += self._tracking.scent.sample(
@@ -1098,6 +1158,14 @@ class World:
             )
         if version == 6:
             features = encode_soft(features, template)
+        if "gep_scene" in template:
+            # Keep optional GEP geometry imports outside ordinary policy startup.
+            # pylint: disable-next=import-outside-toplevel
+            from wtf.simulation.gep_scene import encode_scene
+
+            return encode_scene(
+                self, a, template, features, occupied, selected=selected
+            )
         return tuple(features)
 
     def observe_all(self):
@@ -2136,3 +2204,8 @@ class World:
             else None
         )
         return w
+
+
+# Same-module identity guard preserves pre-selection extension signatures.
+# pylint: disable-next=protected-access
+_STOCK_MATING_FEATURES = World._mating_features

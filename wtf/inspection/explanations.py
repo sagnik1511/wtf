@@ -359,7 +359,7 @@ class ExplanationStore:
             raise ValueError(
                 "Archived model and recorded observation/action contract differ"
             )
-        if sig["algorithm"] == "maskable_ppo" and (
+        if sig["algorithm"] in ("maskable_ppo", "gep") and (
             not isinstance(diagnostic.get("action_mask"), dict)
             or set(diagnostic["action_mask"]) != set(sig["actions"])
             or any(type(v) is not bool for v in diagnostic["action_mask"].values())

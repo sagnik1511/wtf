@@ -7,6 +7,7 @@ after verification; one immutable replay fixture and raw reports stay in cache.
 import argparse
 import cProfile
 import hashlib
+import importlib
 import json
 from pathlib import Path
 import platform
@@ -98,15 +99,17 @@ def genesis_worker(args):
     # Isolate selected sources before importing either implementation.
     # pylint: disable=import-outside-toplevel,c-extension-no-member
     from work.benchmark_native_engine import digest, peak_rss_bytes
-    from wtf.native import _engine
     from wtf.simulation.world import World
 
+    # Optional compiled modules are absent in portable lint/build environments.
+    # Load at worker runtime, after the selected checkout is on sys.path.
+    engine = importlib.import_module("wtf.native._engine")
     config = configuration(args)
     start = time.perf_counter()
     world = (
         World(config, args.seed)
         if args.case == "python_genesis"
-        else _engine.world_create(config, args.seed)
+        else engine.world_create(config, args.seed)
     )
     seconds = time.perf_counter() - start
     rss = peak_rss_bytes()

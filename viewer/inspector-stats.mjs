@@ -26,6 +26,8 @@ export const ACTION_COLORS = [
 ];
 
 export function observationView(features, template) {
+  // Aggregate scene values are not legacy target coordinates, even at equal widths.
+  if (template?.gep_scene) return null;
   if (!Array.isArray(features) || !features.every(Number.isFinite)) return null;
   if (template?.observation_version >= 7) {
     try {
@@ -199,7 +201,14 @@ export function predictionView(diagnostic) {
   const max = policy ? 1 : Math.max(0, ...actions.map((a) => a.value));
   const span = max - min || 1,
     zero = (100 * (0 - min)) / span,
-    best = Math.max(...actions.map((a) => a.value));
+    best =
+      diagnostic?.algorithm === 'gep'
+        ? actions.reduce(
+            (value, action) =>
+              action.masked ? value : Math.max(value, action.value),
+            -Infinity,
+          )
+        : Math.max(...actions.map((a) => a.value));
   return {
     policy,
     min,
@@ -207,7 +216,7 @@ export function predictionView(diagnostic) {
     zero,
     actions: actions.map((a) => ({
       ...a,
-      best: a.value === best,
+      best: a.value === best && (diagnostic?.algorithm !== 'gep' || !a.masked),
       left: (100 * (Math.min(0, a.value) - min)) / span,
       width: (100 * Math.abs(a.value)) / span,
     })),
@@ -275,11 +284,15 @@ export function visibilityCells(
 ) {
   const base = body?.vision_radius;
   if (!Number.isFinite(base) || base < 1) return [];
-  const bonus = terrain?.hasWater ? (body.water_vision_bonus ?? 0) : 0,
-    max = base + bonus;
+  const bonus = terrain?.hasWater ? (body.water_vision_bonus ?? 0) : 0;
   const blocked = new Set((state.obstacles ?? []).map(([x, y]) => `${x},${y}`));
   const wet = (x, y) =>
     Boolean(terrain?.cells.get(y * terrain.width + x)?.depth);
+  const habitat = state.species[animal.species]?.habitat;
+  const stranded =
+    habitat?.mode === 'aquatic' && habitat.vision && !wet(animal.x, animal.y);
+  const cap = stranded ? (habitat.vision.stranded_radius ?? 2) : Infinity;
+  const max = Math.min(base + bonus, cap);
   const cells = [];
   for (
     let y = Math.max(0, animal.y - max);
@@ -295,6 +308,19 @@ export function visibilityCells(
         dy = y - animal.y;
       const squared = dx ** 2 + dy ** 2;
       if (squared > max * max) continue;
+      if (
+        habitat?.mode === 'aquatic' &&
+        habitat.vision?.land_radius !== undefined &&
+        !wet(x, y) &&
+        squared > habitat.vision.land_radius ** 2
+      )
+        continue;
+      if (
+        habitat?.mode === 'aquatic' &&
+        habitat.water_only_vision &&
+        !wet(x, y)
+      )
+        continue;
       if ([150, 180, 210].includes(body.field_of_view_degrees)) {
         const [hx, hy] = [
           [0, -1],
@@ -313,7 +339,7 @@ export function visibilityCells(
         if (!inField) continue;
       }
       const sight = ray([animal.x, animal.y], [x, y], blocked, wet),
-        allowed = base + Math.min(bonus, sight.wet);
+        allowed = Math.min(base + Math.min(bonus, sight.wet), cap);
       if (sight.visible && squared <= allowed * allowed) cells.push([x, y]);
     }
   return cells;
@@ -344,6 +370,11 @@ export class ObservationOverlay {
       body?.vision_radius,
       body?.water_vision_bonus,
       body?.field_of_view_degrees ?? 360,
+      state.species[animal.species]?.habitat?.mode,
+      state.species[animal.species]?.habitat?.water_only_vision,
+      state.species[animal.species]?.habitat?.vision?.land_radius,
+      state.species[animal.species]?.habitat?.vision?.stranded_radius,
+      state.species[animal.species]?.habitat?.vision?.stranded_animal_limit,
       [150, 180, 210].includes(body?.field_of_view_degrees)
         ? animal.heading
         : null,

@@ -20,6 +20,12 @@ LSTM PPO](additional-policies.md); use their complete templates before adding
 another identifier. For multi-network algorithms, integrate target synchronization
 after loading and newborn resets as well as actor/critic archive semantics.
 
+[GEP](gep.md) is the built-in non-neural alternative: it persists case memories,
+not MLP layers. Its explicit dispatch, scene signatures, origin-aware inheritance
+and matching explanations illustrate why a new storage representation needs more
+than a type enum. Neural weight-mutation/gradient checks do not apply to its
+retained evidence.
+
 ## Implement a genuinely new algorithm
 
 There is currently **no dynamic plugin registry or arbitrary class import in
@@ -142,7 +148,7 @@ compatibility notes and a pending implementation rollout only after integration.
 ## Optional native execution
 
 New Python policies remain available through the reference engine. The
-[native episode engine](native-engine.md) covers the 14 built-in CPU learners;
+[native episode engine](native-engine.md) covers the 14 neural learners and non-neural GEP;
 adding another Python type identifier does not automatically add a native learner.
 A native port must implement native construction/model signatures, independent
 buffers/RNGs, numerical/update ordering, frozen trial choices, inheritance,

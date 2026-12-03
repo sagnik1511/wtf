@@ -117,6 +117,7 @@ Home = "index.md"
     { "Personal memory and scent" = "learning/memory-and-scent.md" },
     { "Consequence learning pipeline" = "learning/consequence-pipeline.md" },
     { "Algorithms and networks" = "algorithms.md" },
+    { "GEP — General Experience Policy" = "gep.md" },
     { "Advanced algorithms" = "advanced-algorithms.md" },
     { "SAC, TRPO and LSTM PPO" = "additional-policies.md" },
     { "Brain inputs and observations" = "observations.md" },

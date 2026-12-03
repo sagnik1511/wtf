@@ -28,6 +28,12 @@ POLICIES = {
 
 def feature_names(signature):
     """Name exactly the scalar or semantic inputs in the saved model contract."""
+    if signature.get("algorithm") == "gep" and "gep_scene" in signature:
+        # Direct fuzzy scenes contain aggregate roles/counts, not V8 target slots.
+        # pylint: disable-next=import-outside-toplevel
+        from wtf.simulation.gep_scene import scene_names
+
+        return list(scene_names(signature.get("gep_config", signature)))
     if signature.get("observation_version", 1) in (7, 8):
         return list(compact_layout(signature).names)
     if signature.get("observation_version", 1) == 6:
@@ -49,7 +55,7 @@ def prepare_model(model):
 
     sig = model["signature"]
     kind, inputs, actions = sig["algorithm"], sig["inputs"], sig["actions"]
-    if kind not in POLICIES | {"q_network", "qrdqn", "dqn", "ddqn"}:
+    if kind not in POLICIES | {"q_network", "qrdqn", "dqn", "ddqn", "gep"}:
         raise ValueError("Unsupported explanation algorithm")
     if (
         type(inputs) is not int
@@ -98,6 +104,12 @@ def prepare_model(model):
                 raise ValueError("Unsupported explanation scent layout")
     if len(feature_names(sig)) != inputs:
         raise ValueError("Unsupported explanation observation layout")
+    if kind == "gep":
+        # The non-parametric policy has no neural layers or gradient attribution.
+        # pylint: disable-next=import-outside-toplevel
+        from wtf.inspection.gep_explanations import prepare_gep
+
+        return prepare_gep(model, MAX_PARAMETERS)
     if "late_consequence_version" in sig:
         if (
             type(sig["late_consequence_version"]) is not int
@@ -271,6 +283,14 @@ def explain_model(model, features, action=None, mask=None):
     # the loop.
     # pylint: disable=cell-var-from-loop
 
+    if model["signature"]["algorithm"] == "gep":
+        # Matching is read-only and does not touch exploration or retained cases.
+        # pylint: disable-next=import-outside-toplevel
+        from wtf.inspection.gep_explanations import explain_gep
+
+        return explain_gep(
+            model, features, feature_names(model["signature"]), action, mask
+        )
     sig, layers = model["signature"], model["layers"]
     if len(features) != sig["inputs"] or any(
         type(v) not in (float, int) or not math.isfinite(v) for v in features

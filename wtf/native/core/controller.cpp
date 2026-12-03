@@ -1,6 +1,7 @@
 #include "controller.hpp"
 #include "actor_policy.hpp"
 #include "augmented_ppo.hpp"
+#include "gep_policy.hpp"
 #include "ppo.hpp"
 #include "value_policy.hpp"
 namespace wtfcore {
@@ -34,6 +35,24 @@ template <class Policy> class IndependentController : public Controller {
         return policy_.trial_action(o, rng, memory, context);
     }
 };
+class GEPController : public IndependentController<GEPPolicy> {
+  public:
+    using IndependentController<GEPPolicy>::IndependentController;
+    void set_context(const Value &v) override { policy_.set_context(v); }
+    void set_gep_shared(std::shared_ptr<GEPMemory> memory,
+                        const std::string &owner) override {
+        policy_.set_shared(std::move(memory), owner);
+    }
+    Value take_shared_updates() override {
+        return policy_.take_shared_updates();
+    }
+    void publish_gep_updates(GEPMemory &memory) override {
+        policy_.publish_shared_updates(memory);
+    }
+    std::shared_ptr<GEPMemory> gep_shared() const override {
+        return policy_.shared_memory();
+    }
+};
 class ActorController : public IndependentController<ActorPolicy> {
   public:
     using IndependentController<ActorPolicy>::IndependentController;
@@ -56,8 +75,18 @@ class AugmentedController : public IndependentController<AugmentedPPO> {
     }
 };
 } // namespace
+void Controller::publish_gep_updates(GEPMemory &memory) {
+    // Compatibility fallback for controllers implementing the existing Value
+    // drain.
+    Value publications = take_shared_updates();
+    for (const auto &sample : publications.items())
+        memory.add(numbers(sample.at("state")), sample.text("action"),
+                   sample.num("return"), sample.text("owner"));
+}
 std::unique_ptr<Controller> restore_controller(const Value &state) {
     const auto &kind = state.at("config").at("type").str();
+    if (kind == "gep")
+        return std::make_unique<GEPController>(state);
     if (kind == "maskable_ppo" || kind == "mappo" ||
         (kind == "ppo" &&
          (state.contains("auxiliary") || state.contains("late"))))

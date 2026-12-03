@@ -3,7 +3,13 @@
 import copy
 import math
 
-from wtf.simulation.habitats import suitable as habitat_suitable
+from wtf.simulation.habitats import (
+    suitable as habitat_suitable,
+    visual_cell,
+    aquatic_sight_allows,
+    observed_animals,
+    personally_visible,
+)
 
 from wtf.simulation.actions import WALK_ACTIONS, DIRECTIONS
 from wtf.simulation.vision import in_field
@@ -13,8 +19,8 @@ TURN_ACTIONS = ("turn_left", "turn_right")
 
 # Keep exact target/range/heading/water/occlusion predicates together in order.
 # pylint: disable-next=too-many-locals
-def visible_groups(world, animal, groups, target_id=None):
-    """Yield personally visible group members using the normal sight predicates."""
+def visible_groups(world, animal, groups, target_id=None, *, selected=None):
+    """Yield visible members; an optional current-phase ID set avoids repeated ranking."""
     # The world owns the decision-phase index and exact range/occlusion rules.
     # pylint: disable=protected-access
     buckets = world._mate_context[2]
@@ -22,11 +28,21 @@ def visible_groups(world, animal, groups, target_id=None):
     radius = body["vision_radius"]
     bonus = body.get("water_vision_bonus", 0) if world.geography else 0
     limit = radius + bonus
+    if selected is None:
+        selected = observed_animals(world, animal)
     for by in range((animal.y - limit) // 8, (animal.y + limit) // 8 + 1):
         for bx in range((animal.x - limit) // 8, (animal.x + limit) // 8 + 1):
             for species, sex in groups:
                 for mate in buckets.get((species, sex, bx, by), ()):
                     if target_id is not None and mate.id != target_id:
+                        continue
+                    if selected is not None and mate.id not in selected:
+                        continue
+                    if not aquatic_sight_allows(
+                        world, animal, mate.position
+                    ) or not visual_cell(
+                        world, world.config["species"][animal.species], mate.position
+                    ):
                         continue
                     dx, dy = mate.x - animal.x, mate.y - animal.y
                     squared = dx * dx + dy * dy
@@ -52,32 +68,6 @@ def visible_groups(world, animal, groups, target_id=None):
                         yield squared, mate
 
 
-def personally_visible(world, observer, target, cached=False):
-    """Current range/field/ray check, independent of general top-k target slots."""
-    # Static ray caches belong to the world; no animal-dependent result is retained.
-    # pylint: disable=protected-access
-    body = world.body(observer)
-    radius = body["vision_radius"]
-    bonus = body.get("water_vision_bonus", 0) if world.geography else 0
-    dx, dy = target.x - observer.x, target.y - observer.y
-    squared = dx * dx + dy * dy
-    if squared > (radius + bonus) ** 2 or not in_field(
-        observer.position,
-        target.position,
-        observer.heading,
-        body.get("field_of_view_degrees", 360),
-    ):
-        return False
-    if bonus:
-        if not hasattr(world, "_water_sight_cache"):
-            world._prepare_sight_context()
-        radius += min(
-            bonus, world._water_sight_cells(observer.position, target.position)
-        )
-    ray = world._perception_visible if cached else world.visible
-    return squared <= radius * radius and ray(observer.position, target.position)
-
-
 def mating_visible(world, first, second):
     """Preserve captured legacy LOS semantics; fresh rules require reciprocal sight."""
     rules = world.config["species"][first.species].get("reproduction", {})
@@ -88,7 +78,7 @@ def mating_visible(world, first, second):
     )
 
 
-def visible_mates(world, animal, target_id=None):
+def visible_mates(world, animal, target_id=None, *, selected=None):
     """Yield personally visible opposite-sex conspecifics in stable bucket order."""
     opposite = "male" if animal.sex == "female" else "female"
     mutual = (
@@ -97,7 +87,7 @@ def visible_mates(world, animal, target_id=None):
         .get("require_mutual_visibility", False)
     )
     for squared, mate in visible_groups(
-        world, animal, ((animal.species, opposite),), target_id
+        world, animal, ((animal.species, opposite),), target_id, selected=selected
     ):
         if not mutual or personally_visible(world, mate, animal, cached=True):
             yield squared, mate

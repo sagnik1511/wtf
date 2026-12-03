@@ -43,7 +43,7 @@ Value collect_group(World &world,
         int id = a.integer("id");
         auto &brain = *brains.at(id);
         initial_rng[id].restore(brain.rng_state());
-        has_masks |= brain.kind() == "maskable_ppo";
+        has_masks |= brain.kind() == "maskable_ppo" || brain.kind() == "gep";
     }
     Value group = Value::array();
     for (int group_index = 0;
@@ -78,7 +78,7 @@ Value collect_group(World &world,
                     continue;
                 }
                 Value extra;
-                if (policy.kind() == "maskable_ppo") {
+                if (policy.kind() == "maskable_ppo" || policy.kind() == "gep") {
                     extra = Value::object();
                     Value mask = Value::array();
                     for (bool allowed : context->action_mask(trial.animal(id),
@@ -108,6 +108,9 @@ Value collect_group(World &world,
                 mutate_birth_state(trial, child_state, event, seed);
                 newborns[id] = restore_controller(child_state);
                 newborns.at(id)->use_world_inputs();
+                if (newborns.at(id)->kind() == "gep")
+                    newborns.at(id)->set_gep_shared(
+                        policies.at(mother)->gep_shared(), "");
                 policies[id] = newborns.at(id).get();
                 memories[id] = policies.at(id)->trial_memory();
                 generators[id].reseed_words(seed);

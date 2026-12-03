@@ -6,7 +6,12 @@ The [consequence pipeline handbook](learning/consequence-pipeline.md) provides
 worked rates, publication timing, learning branches and a playback checklist.
 Use [Tutorial 6](tutorials/06-sensing-and-learning.md) for complete configurations.
 
-Fresh experiments enable general species/action consequence inputs by default;
+This page describes the neural collective/consequence routes. [GEP's separate
+case bank](gep.md#learn-from-completed-outcomes) intentionally shares aggregated
+reward-derived return statistics while retaining private pending windows and
+controller state. It does not use the neural predictor described below.
+
+Fresh neural experiments enable general species/action consequence inputs by default;
 local witnessed observations remain opt-in. Both keep every animal's
 policy parameters, optimizer, exploration and learning experiences independent.
 Local collective observations pool visible same-species behavior. A separate
@@ -592,3 +597,13 @@ captured routing without conversion; warm starts need a matching signature.
 Changing routes changes the architecture and is not an optimization claiming
 identical trajectories or improved survival. The [support matrix](observations.md#algorithm-support-for-v7-and-consequence-handling)
 distinguishes full learner integration from the specialized PPO minibatch kernel.
+
+## GEP case knowledge is a separate mechanism
+
+[GEP](gep.md) shares bounded same-species **state/action return cases**, not the
+harm/feeding/birth consequence tables described here. It excludes provenance
+already represented in personal memory, publishes completed cases after private
+updates and retains a species bank once in checkpoints. The neural
+`consequence_learning.update_schedule` does not schedule that bank. GEP templates
+use `consequence_observation: false`; no late adapter or auxiliary head is added.
+Champion archives contain private cases only. See [GEP knowledge and recovery](gep.md#inheritance-saved-brains-and-exact-recovery).

@@ -22,6 +22,10 @@ def create_brain(config, actions, base_seed, individual_seed):
     # path.
     # pylint: disable=import-outside-toplevel
 
+    if config["type"] == "gep":
+        from wtf.learning.gep import GEPBrain
+
+        return GEPBrain(config, actions, base_seed, individual_seed)
     if config["type"] == "q_network":
         return Brain(config, actions, base_seed, individual_seed)
     if config["type"] in (
@@ -90,6 +94,10 @@ def restore_brain(state):
     # pylint: disable=import-outside-toplevel
 
     kind = state["config"]["type"]
+    if kind == "gep":
+        from wtf.learning.gep import GEPBrain
+
+        return GEPBrain.restore(state)
     if kind == "q_network":
         return Brain.restore(state)
     if kind in (
@@ -133,6 +141,12 @@ def inherit_brain(parent, seed):
     import copy
     import random
 
+    if parent.config["type"] == "gep":
+        child = type(parent)(parent.config, parent.actions, 0, seed)
+        child.load_parameters(parent.model_parameters())
+        child.reset_birth_training()
+        return child
+
     buffers = ("replay", "rollout", "trajectory")
     state = {
         k: v
@@ -167,7 +181,8 @@ def offspring_seed(world, child_id):
 def model_signature(config, actions):
     """The exact input/action/architecture contract required for warm starts."""
     # Explicit branches keep each public algorithm/signature distinction visible.
-    # pylint: disable=too-many-branches
+    # Explicit algorithm contracts keep saved-model compatibility inspectable.
+    # pylint: disable=too-many-branches,too-many-statements
 
     # Keep imports lazy so optional tools and training dependencies load only on this
     # path.
@@ -176,20 +191,45 @@ def model_signature(config, actions):
     from wtf.learning.brain import observation_inputs
 
     kind = config["type"]
-    signature = {
-        "observation_version": config.get("observation_version", 1),
-        "inputs": observation_inputs(config),
-        "algorithm": kind,
-        "hidden_layers": list(
-            config["hidden_layers"]
-            if kind == "q_network"
-            else config["network"]["hidden_layers"]
-        ),
-        "activation": "tanh",
-        "actions": list(actions),
-        "value_head": kind
-        in ("ppo", "a2c", "recurrent_ppo", "maskable_ppo", "mappo", "trpo", "lstm_ppo"),
-    }
+    if kind == "gep":
+        import copy
+
+        signature = {
+            "observation_version": config["observation_version"],
+            "inputs": observation_inputs(config),
+            "algorithm": kind,
+            "hidden_layers": [],
+            "activation": "none",
+            "actions": list(actions),
+            "value_head": False,
+            "compact_state_version": 1,
+            "gep_config": copy.deepcopy(config),
+        }
+    else:
+        signature = {
+            "observation_version": config.get("observation_version", 1),
+            "inputs": observation_inputs(config),
+            "algorithm": kind,
+            "hidden_layers": list(
+                config["hidden_layers"]
+                if kind == "q_network"
+                else config["network"]["hidden_layers"]
+            ),
+            "activation": "tanh",
+            "actions": list(actions),
+            "value_head": kind
+            in (
+                "ppo",
+                "a2c",
+                "recurrent_ppo",
+                "maskable_ppo",
+                "mappo",
+                "trpo",
+                "lstm_ppo",
+            ),
+        }
+    if kind == "gep" and "gep_scene" in config:
+        signature["gep_scene"] = copy.deepcopy(config["gep_scene"])
     if config.get("observation_version", 1) >= 7:
         from wtf.simulation.compact_observations import compact_layout
 
@@ -253,6 +293,12 @@ def model_signature(config, actions):
 
 def model_snapshot(brain):
     """Extract the model parameters used for inheritance or warm starts."""
+    if brain.config["type"] == "gep":
+        return {
+            "signature": model_signature(brain.config, brain.actions),
+            "precision": "float64",
+            "parameters": brain.model_parameters(),
+        }
     if brain.config["type"] == "q_network":
         parameters = plain(brain.weights)
     else:
@@ -289,6 +335,9 @@ def load_model_weights(brain, model):
             "Saved brain algorithm, architecture, observation version or action order is incompatible"
         )
     parameters = model.get("parameters")
+    if brain.config["type"] == "gep":
+        brain.load_parameters(parameters)
+        return
     expected = (
         brain.weights if brain.config["type"] == "q_network" else brain.network.layers
     )
@@ -361,6 +410,9 @@ def reset_birth_training(brain):
 
     import copy
 
+    if brain.config["type"] == "gep":
+        brain.reset_birth_training()
+        return
     for key in ("replay", "rollout", "trajectory"):
         if hasattr(brain, key):
             getattr(brain, key).clear()
@@ -427,6 +479,10 @@ def mix_parent_brains(mother, father, seed):
     ):
         raise ValueError("Parents must have compatible brain architectures and actions")
     child = inherit_brain(mother, seed)
+    if child.config["type"] == "gep":
+        child.inherit_parameters(father)
+        child.reset_birth_training()
+        return child
     left = (
         child.weights if child.config["type"] == "q_network" else child.network.layers
     )

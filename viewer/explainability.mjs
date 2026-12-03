@@ -1,3 +1,4 @@
+import { gepPanel } from './brain-activations.mjs';
 import { playgroundURL } from './brain-playground.mjs';
 import { lateConsequenceView } from './late-consequence-view.mjs';
 import { visualColor } from './theme.mjs';
@@ -313,6 +314,29 @@ export function explanationCharts(
   { rank = DEFAULT_NETWORK_RANK, sections = {} } = {},
 ) {
   const root = node('div', undefined, 'explain-charts');
+  if (report.algorithm === 'gep') {
+    root.append(
+      gepPanel(
+        {
+          ...report,
+          action_values: Object.fromEntries(
+            report.outputs.map((row) => [row.action, row.score]),
+          ),
+          action_mask: Object.fromEntries(
+            report.outputs.map((row) => [row.action, !row.masked]),
+          ),
+        },
+        { archived: true },
+      ),
+    );
+    const comparison = card(
+      'Archived private memory vs recorded prediction',
+      'Color uses the saved champion’s private cases. Gray is the recorded animal, which can use its species bank and a different memory history.',
+    );
+    comparison.append(outputChart(report));
+    root.append(comparison);
+    return root;
+  }
   const influence = card(
     `How inputs affect “${label(report.target)}”`,
     `${report.method}. Local sensitivity, not causal importance or an additive decomposition. Zero-valued inputs have zero input×gradient even if their derivative is nonzero.`,
@@ -590,7 +614,7 @@ export class BrainExplanation {
     const source = r.source ?? {},
       body = this.following ? (this.latest?.tick ?? r.tick) : r.tick;
     $('explain-status').textContent =
-      `${this.following ? 'Following replay' : 'Pinned observation'} · ${r.species} ${r.sex} #${r.animal} · run ${r.run}, body step ${body}, explained observation step ${r.diagnostic_tick}. Archived ${r.criterion} champion #${source.animal_id ?? '?'} from run ${source.run ?? '?'}, step ${source.tick ?? '?'}, model generation ${r.model_generation ?? '?'}. ${r.parameters.toLocaleString()} parameters. Target: ${label(r.target)}.${r.recurrent_reset ? ' Archived recurrent explanations use zero prior memory; replay activations remain actual recorded samples.' : ''}${r.critic_separate ? ' Only the actor is shown; separate critics are not action-output routes.' : ''}${r.intervention ? ' What-if input override active; geometry, other inputs and recorded masks are held fixed. This is not a feasible-world simulation.' : ''}`;
+      `${this.following ? 'Following replay' : 'Pinned observation'} · ${r.species} ${r.sex} #${r.animal} · run ${r.run}, body step ${body}, explained observation step ${r.diagnostic_tick}. Archived ${r.criterion} champion #${source.animal_id ?? '?'} from run ${source.run ?? '?'}, step ${source.tick ?? '?'}, model generation ${r.model_generation ?? '?'}. ${r.parameters.toLocaleString()} ${r.algorithm === 'gep' ? 'stored memory values; no neural weights' : 'parameters'}. Target: ${label(r.target)}.${r.recurrent_reset ? ' Archived recurrent explanations use zero prior memory; replay activations remain actual recorded samples.' : ''}${r.critic_separate ? ' Only the actor is shown; separate critics are not action-output routes.' : ''}${r.intervention ? ' What-if input override active; geometry, other inputs and recorded masks are held fixed. This is not a feasible-world simulation.' : ''}`;
   }
   job() {
     const context = { ...this.context },

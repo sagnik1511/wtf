@@ -1,3 +1,4 @@
+import { gepSceneLayout } from './input-layout.mjs';
 import { visualColor } from './theme.mjs';
 import {
   DEFAULT_NETWORK_RANK,
@@ -78,7 +79,9 @@ function predictionBars(diagnostic) {
       'h4',
       view?.policy
         ? 'Actual sampled action probabilities'
-        : 'Actual sampled Q estimates',
+        : diagnostic?.algorithm === 'gep'
+          ? 'Sampled expected returns from experience'
+          : 'Actual sampled Q estimates',
     ),
   );
   if (!view) {
@@ -118,11 +121,180 @@ function predictionBars(diagnostic) {
   }
   return root;
 }
+// Case summaries are bounded at capture; neither playback nor this panel loads memory banks.
+export function gepPanel(
+  diagnostic,
+  { archived = false, template = null } = {},
+) {
+  const root = el('section', undefined, 'animal-brain-activity');
+  root.setAttribute('data-policy', 'gep');
+  root.append(
+    el(
+      'h3',
+      archived
+        ? 'Saved GEP · General Experience Policy'
+        : 'GEP · General Experience Policy',
+    ),
+  );
+  const memory = diagnostic?.gep;
+  root.append(
+    el(
+      'p',
+      archived
+        ? 'Private champion cases only. Recorded animal scores may also include species experience; no species bank is embedded in this archive.'
+        : 'A non-neural policy: compact observations → similar retained cases → estimated action returns. These are saved decision samples, not a reconstructed memory bank.',
+      'muted',
+    ),
+  );
+  root.append(predictionBars(diagnostic));
+  if (!memory || memory.version !== 1) {
+    root.append(
+      el(
+        'p',
+        'Matching details were not recorded for this sample. Available action returns remain visible.',
+        'muted',
+      ),
+    );
+    return root;
+  }
+  const scene = gepSceneLayout(template);
+  const source =
+    memory.compact_features ??
+    (scene && diagnostic?.features?.length === scene.width
+      ? scene.names.map((label, i) => ({
+          label,
+          value: diagnostic.features[i],
+        }))
+      : []);
+  const compact = source.filter(
+    (f) => f && typeof f.label === 'string' && Number.isFinite(f.value),
+  );
+  root.append(
+    el(
+      'p',
+      `${scene || diagnostic.aggregate_scene ? `${compact.length} aggregate scene values` : `${diagnostic.features?.length ?? '?'} observed values → ${compact.length} compact values`} · ${memory.matching ?? 'configured'} matching · ${memory.memory_size ?? 0} personal / ${memory.shared_memory_size ?? 0} species cases retained.`,
+      'muted',
+    ),
+  );
+  if (compact.length) {
+    const details = el('details', undefined, 'brain-activation-details');
+    details.append(el('summary', 'Compact geography-aware state'));
+    const graph = svg('svg', {
+      viewBox: `0 0 360 ${compact.length * 21 + 20}`,
+      role: 'img',
+      'aria-label':
+        'Compact experience state; signed values, not neural activations',
+    });
+    compact.forEach((f, i) => {
+      const y = i * 21 + 15,
+        v = Math.max(-1, Math.min(1, f.value));
+      graph.append(
+        svg(
+          'text',
+          { x: 2, y, fill: visualColor('#fff'), 'font-size': 10 },
+          f.label,
+        ),
+      );
+      graph.append(
+        svg('rect', {
+          x: 220,
+          y: y - 9,
+          width: 100,
+          height: 9,
+          rx: 2,
+          fill: visualColor('#263341'),
+        }),
+      );
+      const bar = svg('rect', {
+        x: v < 0 ? 270 + v * 50 : 270,
+        y: y - 9,
+        width: Math.abs(v) * 50,
+        height: 9,
+        rx: 2,
+        fill: visualColor(v < 0 ? '#ff9aab' : '#7de2bd'),
+      });
+      bar.append(svg('title', {}, `${f.label}: ${f.value.toPrecision(5)}`));
+      graph.append(
+        bar,
+        svg(
+          'text',
+          {
+            x: 356,
+            y,
+            'text-anchor': 'end',
+            fill: visualColor('#fff'),
+            'font-size': 10,
+          },
+          f.value.toFixed(2),
+        ),
+      );
+    });
+    const scroll = el('div', undefined, 'network-structure-scroll');
+    scroll.style.maxHeight = '24rem';
+    scroll.style.overflowY = 'auto';
+    scroll.append(graph);
+    details.append(scroll);
+    root.append(details);
+  }
+  const evidence = el('details', undefined, 'brain-activation-details');
+  evidence.append(el('summary', 'Matched experience evidence'));
+  const rows = (memory.matches ?? []).slice(0, 32);
+  if (!rows.length)
+    evidence.append(
+      el(
+        'p',
+        'No retained matches yet; initial returns use the configured prior.',
+        'muted',
+      ),
+    );
+  for (const row of rows) {
+    const section = el('section', undefined, 'brain-layer');
+    section.append(el('h4', String(row.action ?? '').replaceAll('_', ' ')));
+    section.append(
+      el(
+        'p',
+        `${row.personal_count ?? 0} personal / ${row.shared_count ?? 0} species samples · expected return ${Number.isFinite(row.score) ? row.score.toFixed(3) : 'unknown'}`,
+        'muted',
+      ),
+    );
+    for (const item of (row.cases ?? []).slice(0, 16)) {
+      const similarity = Number.isFinite(item.similarity)
+        ? Math.max(0, Math.min(1, item.similarity))
+        : 0;
+      const line = el('div', undefined, 'input-gauge');
+      const track = el('div', undefined, 'input-gauge-track'),
+        fill = el('span');
+      fill.style.width = `${similarity * 100}%`;
+      track.append(fill);
+      line.append(
+        el(
+          'span',
+          `${item.source === 'species' ? 'Species' : 'Personal'} · ${Math.round(similarity * 100)}% similarity · ${item.count ?? 0} samples · mean return ${Number.isFinite(item.mean_return) ? item.mean_return.toFixed(3) : 'unknown'}`,
+        ),
+        track,
+      );
+      section.append(line);
+    }
+    evidence.append(section);
+  }
+  root.append(
+    evidence,
+    el(
+      'p',
+      'Similarity and observed return explain the calculation, not causation. Rare harmful cases can be retained alongside successful cases.',
+      'muted',
+    ),
+  );
+  return root;
+}
+
 export function activationPanel(
   diagnostic,
   template,
   { compact = true, rank = DEFAULT_NETWORK_RANK, sections = {} } = {},
 ) {
+  if ((diagnostic?.algorithm ?? template?.type) === 'gep')
+    return gepPanel(diagnostic, { template });
   const root = el('section', undefined, 'animal-brain-activity'),
     sample = diagnostic?.activations;
   root.append(el('h3', 'Recorded animal brain activity'));

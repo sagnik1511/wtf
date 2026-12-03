@@ -19,6 +19,8 @@ Use stable, nonempty names such as `rabbits`, `deer`, `foxes` and `wolves`.
 | `diet: "omnivore"` | Resource and animal feeding; explicit `feeding` and both feeding body-field sets required |
 | `feeding` | Configured edible species, resource permission, per-food values and independent threats |
 | `habitat.mode` | `land`, `aquatic` or `flying`; separate from diet |
+| `habitat.vision` | Aquatic dry-target radius 2 from either surface; normal water-to-water sight. While stranded, cap all sight at radius 2 and represent one globally nearest visible animal. Configurable per species; [contract](food-web.md#aquatic-visual-cells) |
+| `habitat.water_only_vision` | Legacy aquatic switch: true always restricts targets to water; false retains ordinary cross-shore sight. Cannot combine with `vision`; captured settings preserved |
 | `brain` | Key of a brain template under `brains` |
 
 A species name is not its diet: `wolves` with `diet: "prey"` is a predator.

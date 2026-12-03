@@ -1187,6 +1187,38 @@
                 "default": "land",
                 "description": "Land requires swim to enter water; aquatic moves normally in water and suffers progressive stranding on dry ground; flying crosses water/elevation without water damage or current drift."
               },
+              "vision": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Aquatic sight controls: fresh runs limit dry target cells to radius 2 from either surface and all stranded sight to radius 2 with one globally nearest visible animal. Water-to-water sight remains normal. Cannot combine with legacy water_only_vision. Captured absence preserves earlier sight.",
+                "properties": {
+                  "land_radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128,
+                    "default": 2,
+                    "description": "Additional Euclidean cap for dry target cells seen by aquatic animals, whether the observer is in water or stranded. Fresh normalization defaults to 2; captured omission preserves unrestricted land targets. Normal range, heading and wall occlusion still apply; observation scales are unchanged."
+                  },
+                  "stranded_radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128,
+                    "default": 2,
+                    "description": "Additional Euclidean radius cap while an aquatic observer is on dry ground. Heading, wall occlusion and normal range still apply; numeric observation scales stay configured-radius based."
+                  },
+                  "stranded_animal_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64,
+                    "default": 1,
+                    "description": "Maximum distinct currently visible animals across all species/roles while stranded, ranked by squared distance then animal ID. Resource slots are separate. Input dimensions and physical action eligibility do not change."
+                  }
+                }
+              },
+              "water_only_vision": {
+                "type": "boolean",
+                "description": "Legacy aquatic sight switch: true permits only water target cells, including while stranded; false retains ordinary cross-shore sight. Captured omission is preserved. Fresh runs now use habitat.vision instead when neither control is supplied. Cannot combine with vision; other habitat modes ignore this field."
+              },
               "movement_energy_multiplier": {
                 "type": "number",
                 "minimum": 1,
@@ -6948,6 +6980,378 @@
                       "default": "species_action",
                       "description": "Fresh default species_action provides general published same-species action estimates independent of state or mask. Explicit context gives state-matched estimates; both concatenates general then context. Each has confidence, harm, feeding and birth estimates. Captured enabled legacy omission retains context. Requires consequence_observation=true; changes model compatibility."
                     }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "observation_version": {
+                "enum": [7, 8],
+                "description": "Source sensory layout projected into compact geography-aware case features; existing observation versions remain unchanged."
+              },
+              "observation_top_k": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16,
+                "default": 1,
+                "description": "Maximum visible target slots per food/prey/predator category; unused slots are zero-filled."
+              },
+              "observation_actions": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "move_forward",
+                    "move_backward",
+                    "strafe_left",
+                    "strafe_right",
+                    "turn_left",
+                    "turn_right",
+                    "rest",
+                    "eat",
+                    "attack",
+                    "swim",
+                    "reproduce",
+                    "challenge"
+                  ]
+                },
+                "description": "V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights."
+              },
+              "scent_observation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "species": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Exact configured species name to sense."
+                    },
+                    "description": "Sensed species in input-channel order; all names must exist in the environment."
+                  },
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "default": 2,
+                    "description": "Automatic ground-scent sampling range in orthogonal dry-cell path steps; blocked or wet cells stop propagation."
+                  },
+                  "separate_sexes": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Use female then male channels per species; false merges both sexes into one anonymous channel."
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": ["separated", "blended"],
+                    "default": "separated",
+                    "description": "Separated preserves legacy species/sex channels. Blended combines all configured species and sexes into one anonymous nine-sector field; do not specify species or separate_sexes in blended mode."
+                  }
+                },
+                "description": "Optional automatic scent inputs: nine local sector strengths per separated group or one blended field for all animals. Requires scent_trails.enabled; omission disables this brain's scent inputs.",
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "mode": {
+                          "const": "blended"
+                        }
+                      },
+                      "required": ["mode"]
+                    },
+                    "then": {
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": ["species"]
+                          },
+                          {
+                            "required": ["separate_sexes"]
+                          }
+                        ]
+                      }
+                    },
+                    "else": {
+                      "required": ["species"]
+                    }
+                  }
+                ]
+              },
+              "consequence_observation": {
+                "const": false,
+                "description": "Experience matching uses its own personal/species case memories, not neural consequence input blocks."
+              },
+              "movement_history_steps": {
+                "const": 0,
+                "description": "The first compact experience projection does not consume movement-history blocks."
+              },
+              "type": {
+                "const": "gep",
+                "description": "General Experience Policy (GEP): non-neural compact-state matching with bounded personal and species case memories."
+              },
+              "discount_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Future-reward discount gamma, applied per simulation transition."
+              },
+              "exploration": {
+                "type": "object",
+                "properties": {
+                  "initial": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Initial epsilon random-action probability."
+                  },
+                  "minimum": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Minimum epsilon random-action probability."
+                  },
+                  "decay_per_decision": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Multiplicative epsilon decay per decision, bounded by minimum."
+                  }
+                },
+                "required": ["initial", "minimum", "decay_per_decision"],
+                "additionalProperties": false,
+                "description": "Epsilon-greedy action-exploration schedule for value-based learners."
+              },
+              "gep": {
+                "type": "object",
+                "properties": {
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096,
+                    "default": 128,
+                    "description": "Maximum retained personal state/action prototypes; significant old cases may survive indefinitely."
+                  },
+                  "shared_capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16384,
+                    "default": 512,
+                    "description": "Maximum retained species experience cases; shared knowledge is separate from private policy memory."
+                  },
+                  "neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64,
+                    "default": 5,
+                    "description": "Maximum nearest matches selected independently for each candidate action and experience source."
+                  },
+                  "metric": {
+                    "enum": ["weighted_euclidean", "cosine", "hybrid"],
+                    "default": "weighted_euclidean",
+                    "description": "Similarity metric over normalized compact features; cosine is insensitive to overall vector magnitude."
+                  },
+                  "bandwidth": {
+                    "type": "number",
+                    "minimum": 1e-6,
+                    "maximum": 10,
+                    "default": 0.35,
+                    "description": "Positive similarity-distance scale used when weighting matched experiences."
+                  },
+                  "merge_distance": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 2,
+                    "default": 0.08,
+                    "description": "Maximum matching distance for merging compatible state/action cases rather than retaining duplicates."
+                  },
+                  "recency_half_life": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 1000000000,
+                    "default": 2000,
+                    "description": "Completed case-update count over which stale evidence influence halves; not simulation steps or a hard memory expiry window."
+                  },
+                  "personal_weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 1,
+                    "description": "Relative influence of the owning animal's experience; at least one source weight must be positive."
+                  },
+                  "species_weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 1,
+                    "description": "Relative influence of same-species experience; no experience crosses species boundaries."
+                  },
+                  "significance_weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 2,
+                    "description": "Retention weight for outcome significance, including strongly negative failures."
+                  },
+                  "novelty_weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 1,
+                    "description": "Retention weight for situations poorly represented by other retained cases."
+                  },
+                  "evidence_weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0.25,
+                    "description": "Retention weight for repeatedly supported experience."
+                  },
+                  "recency_weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0.25,
+                    "description": "Retention weight for freshness; old significant cases remain eligible for retention."
+                  },
+                  "return_horizon": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128,
+                    "default": 16,
+                    "description": "Maximum future reward steps credited to an action before updating its case; does not expire retained memories."
+                  },
+                  "diagnostics_matches": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5,
+                    "default": 3,
+                    "description": "Maximum compact matched-case summaries recorded per action; full case banks are never copied into replay samples."
+                  },
+                  "group_weights": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Relative importance of compact state groups for matching; at least one resolved weight must be positive.",
+                    "properties": {
+                      "internal": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for the internal feature group."
+                      },
+                      "food": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for the food feature group."
+                      },
+                      "threat": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for the threat feature group."
+                      },
+                      "mating": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for the mating feature group."
+                      },
+                      "geography": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for the geography feature group."
+                      },
+                      "scent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for the scent feature group."
+                      },
+                      "neighbors": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 1,
+                        "description": "Matching weight for fuzzy named-species abundance and neighbor-group features."
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Matching, bounded selective-memory retention, reward horizon and explanation controls; omitted fields use documented defaults."
+              },
+              "gep_scene": {
+                "type": "object",
+                "description": "Optional direct fuzzy scene encoder for GEP/V8. Summarizes all currently visible animals into fixed named-species distance bands and overlapping interaction roles; replaces raw top-k slots.",
+                "required": ["species"],
+                "additionalProperties": false,
+                "properties": {
+                  "species": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Stable ordered list containing every configured species exactly once; order is part of the model contract."
+                  },
+                  "distance_bands": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4,
+                    "default": 2,
+                    "description": "Number of overlapping fuzzy distance bands for each named-species abundance vector; fixes vector width per model."
+                  },
+                  "movement_directions": {
+                    "enum": [4, 8],
+                    "default": 4,
+                    "description": "Number of relative directional movement summaries combining terrain, physical blockers and occupancy."
+                  },
+                  "abundance_scale": {
+                    "type": "number",
+                    "minimum": 1e-6,
+                    "maximum": 1000,
+                    "default": 2,
+                    "description": "Positive saturation scale converting weighted visible-neighbor counts to bounded fuzzy abundance."
+                  }
+                }
+              }
+            },
+            "required": [
+              "type",
+              "discount_factor",
+              "exploration",
+              "observation_version"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "required": ["gep_scene"]
+                },
+                "then": {
+                  "properties": {
+                    "observation_version": {
+                      "const": 8
+                    }
+                  },
+                  "not": {
+                    "required": ["observation_top_k"]
                   }
                 }
               }

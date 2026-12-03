@@ -111,3 +111,13 @@ Follow the [tutorial](../tutorials/06-sensing-and-learning.md) for executable
 configuration, [the compatibility policy](../compatibility.md) for saved artifacts,
 and [the inspection checklist](consequence-pipeline.md#inspect-the-result-in-playback)
 for distinguishing actual replay activity from archived-brain explanations.
+
+## Non-neural GEP scenes
+
+The contracts above describe neural sensory/evidence routes. [GEP](../gep.md)
+adds a separate optional direct scene: compact self/geography cues, directional
+movement summaries, overlapping interaction roles and named-species fuzzy counts
+from all currently visible animals. Its private/species case memories estimate
+observed returns without neural inputs, output adapters or gradient training.
+See the [scene layout and sizes](../gep.md#compact-geography-aware-scenes) and
+[selective retention rules](../gep.md#retain-significant-experience-without-a-fixed-expiry-window).

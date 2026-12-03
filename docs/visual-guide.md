@@ -24,10 +24,12 @@ local regeneration. Physics SVGs and animated vector demonstrations are ordinary
 | How are input fields packed into the vector? | [Contiguous blocks and repeated slots](observations.md#input-layout) |
 | How does compact V7 use scent and consequences? | [Input contract](observations.md#observation-version-7) and [viewer specimen](viewer-visual-reference.md#compact-v7-and-late-consequence-adjustment) |
 | How does heading-relative 150°/180°/210° vision change sight and inspector overlays? | [Field rules](observations.md#forward-visual-field) and [appearance](viewer-visual-reference.md#forward-vision) |
+| Why is an aquatic animal’s sight reduced on land? | [Water versus stranded sight: range and the global animal budget](food-web.md#aquatic-visual-cells) |
 | Where are older layouts and viewer sheets? | [Historical feature contracts](archive/index.md) |
 | Which visible targets enter the brain? | [Top-k input pipeline](observations.md#visible-target-slots) |
 | How does CUDA avoid repeated work and transfers? | [DQN/DDQN data flow and PPO residency](cuda.md#where-the-cuda-path-saves-work) |
 | How do shared outcomes train private brains without mixing PPO trajectories? | [Durable totals and private auxiliary heads](social-learning.md#auxiliary-outcome-prediction-for-private-ppo-brains) |
+| How does GEP choose actions without a neural network? | [Compact scenes, per-action matching and selective case memories](gep.md) |
 | How does an animal learn? | [Private learning loop](algorithms.md#private-learning-loop) |
 | How do GRPO trials avoid changing the real world? | [Trial isolation](algorithms.md#grpo-trial-isolation) |
 | What does recurrent memory do? | [Recurrent state](advanced-algorithms.md#recurrent-decision-state) |

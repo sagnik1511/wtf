@@ -43,7 +43,9 @@ Value model_snapshot(const Value &brain, const Value &signature) {
         {{"signature", signature},
          {"precision", brain.contains("precision") ? brain.at("precision")
                                                    : Value("float64")},
-         {"parameters", brain.at("config").text("type") == "q_network"
+         {"parameters", brain.at("config").text("type") == "gep"
+                            ? object({{"memory", brain.at("memory")}})
+                        : brain.at("config").text("type") == "q_network"
                             ? brain.at("weights")
                             : brain.at("network")}});
     if (brain.contains("auxiliary"))

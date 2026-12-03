@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 685" role="img" aria-labelledby="title description">
+<title id="title">Aquatic sight: short land sight from either surface</title>
+<desc id="description">Two illustrative grids use a 150-degree east-facing visual field. Water targets use configured radius three, but land targets are capped at two from either surface. On dry land, a radius-two cap selects one globally nearest visible animal; another animal inside the geometric footprint is not represented. A resource in a nearby water pocket remains separately sensed. Heading and wall rules still apply, and stranding damage is unchanged.</desc>
+<metadata>Editable SVG source. Schematic geometry, not a recording or a measured survival result. Distances use cell-center Euclidean distance.</metadata>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f9;--card:#ffffff;--ink:#172c3c;--muted:#425a6c;--line:#b8c7d4;--land:#eceddb;--water:#cce9f5;--sight:#2674b8;--animal:#824ba4;--resource:#247347;--observer:#086c91;--fade:#8996a0;--accent:#9b5a11}
+@media(prefers-color-scheme:dark){:root{--bg:#0b131c;--card:#132230;--ink:#e8eef5;--muted:#b4c5d5;--line:#466176;--land:#303b32;--water:#183f5b;--sight:#8ac8ff;--animal:#d2a8f4;--resource:#7de2a5;--observer:#65d4ee;--fade:#8293a3;--accent:#f4c476}}
+text{font-family:system-ui,sans-serif;fill:var(--ink)}.sub{font-size:15px;fill:var(--muted)}.head{font-size:21px;font-weight:700}.label{font-size:15px;font-weight:600}.grid{stroke:var(--line);stroke-width:.6}.seen{fill:var(--sight);fill-opacity:.20;stroke:var(--sight);stroke-width:1}.animal{fill:var(--animal);stroke:var(--card);stroke-width:2}.observer{fill:var(--observer);stroke:var(--ink);stroke-width:1.5}.hidden{fill:var(--card);stroke:var(--fade);stroke-width:2;stroke-dasharray:3 2}.card{fill:var(--card);stroke:var(--line)}.note{font-size:14px;fill:var(--muted)}
+</style>
+<rect width="1100" height="685" rx="16" fill="var(--bg)"/>
+<text x="28" y="39" font-size="28" font-weight="700">Aquatic sight · surface and stranding limits</text>
+<text x="28" y="67" class="sub">Diamond: aquatic observer · filled circles: observed animals · dashed circles: not represented</text>
+
+<rect class="card" x="24" y="88" width="516" height="462" rx="13"/>
+<text x="44" y="121" class="head">IN WATER</text>
+<text x="44" y="147" class="sub">Water targets: normal range · land targets: close only</text>
+<rect class="grid" x="102" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="262" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="302" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="342" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="102" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="262" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="262" y="214" width="40" height="40"/>
+<rect class="grid" x="302" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="342" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="102" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="262" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="262" y="254" width="40" height="40"/>
+<rect class="grid" x="302" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="342" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="102" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="222" y="294" width="40" height="40"/>
+<rect class="grid" x="262" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="262" y="294" width="40" height="40"/>
+<rect class="grid" x="302" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="seen" x="302" y="294" width="40" height="40"/>
+<rect class="grid" x="342" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="102" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="262" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="262" y="334" width="40" height="40"/>
+<rect class="grid" x="302" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="342" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="102" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="262" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="262" y="374" width="40" height="40"/>
+<rect class="grid" x="302" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="342" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="102" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="142" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="182" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="222" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="262" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="302" y="414" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="342" y="414" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="382" y="414" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="422" y="414" width="40" height="40" fill="var(--land)"/>
+<path class="observer" d="M 242.0 302.0 L 254.0 314.0 L 242.0 326.0 L 230.0 314.0 Z"/>
+<path d="M 260.0 310.0 L 267.0 314.0 L 260.0 318.0" fill="none" stroke="var(--observer)" stroke-width="2"/>
+<circle class="animal" cx="282.0" cy="234.0" r="9"/>
+<text x="294.0" y="225.0" class="note">#19</text>
+<circle class="animal" cx="322.0" cy="314.0" r="9"/>
+<text x="334.0" y="305.0" class="note">#7</text>
+<circle class="hidden" cx="362.0" cy="314.0" r="9"/>
+<text x="374.0" y="305.0" class="note">#25</text>
+<path d="M 282.0 364.0 V 346.0 M 282.0 354.0 Q 268.0 341.0 281.0 345.0 M 282.0 351.0 Q 296.0 337.0 284.0 344.0" fill="none" stroke="var(--resource)" stroke-width="3" stroke-linecap="round"/>
+<text x="102" y="476" class="sub">Water</text>
+<text x="342" y="476" class="sub">Dry land</text>
+<text x="44" y="510" class="label">Water radius: 3 · land capped at 2</text>
+<text x="44" y="533" class="sub">#25 is on land beyond the close-range cap.</text>
+<rect class="card" x="560" y="88" width="516" height="462" rx="13"/>
+<text x="580" y="121" class="head">STRANDED ON DRY GROUND</text>
+<text x="580" y="147" class="sub">Radius capped at 2 · nearest 1 animal</text>
+<rect class="grid" x="638" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="174" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="878" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="918" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="958" y="174" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="638" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="214" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="878" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="918" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="958" y="214" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="638" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="254" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="878" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="seen" x="878" y="254" width="40" height="40"/>
+<rect class="grid" x="918" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="958" y="254" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="638" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="294" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="seen" x="838" y="294" width="40" height="40"/>
+<rect class="grid" x="878" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="seen" x="878" y="294" width="40" height="40"/>
+<rect class="grid" x="918" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="seen" x="918" y="294" width="40" height="40"/>
+<rect class="grid" x="958" y="294" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="638" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="878" y="334" width="40" height="40" fill="var(--water)"/>
+<rect class="seen" x="878" y="334" width="40" height="40"/>
+<rect class="grid" x="918" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="958" y="334" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="638" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="374" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="878" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="918" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="958" y="374" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="638" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="678" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="718" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="758" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="798" y="414" width="40" height="40" fill="var(--water)"/>
+<rect class="grid" x="838" y="414" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="878" y="414" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="918" y="414" width="40" height="40" fill="var(--land)"/>
+<rect class="grid" x="958" y="414" width="40" height="40" fill="var(--land)"/>
+<path class="observer" d="M 858.0 302.0 L 870.0 314.0 L 858.0 326.0 L 846.0 314.0 Z"/>
+<path d="M 876.0 310.0 L 883.0 314.0 L 876.0 318.0" fill="none" stroke="var(--observer)" stroke-width="2"/>
+<circle class="hidden" cx="898.0" cy="274.0" r="9"/>
+<text x="910.0" y="265.0" class="note">#19</text>
+<circle class="animal" cx="898.0" cy="314.0" r="9"/>
+<text x="910.0" y="305.0" class="note">#7</text>
+<path d="M 898.0 364.0 V 346.0 M 898.0 354.0 Q 884.0 341.0 897.0 345.0 M 898.0 351.0 Q 912.0 337.0 900.0 344.0" fill="none" stroke="var(--resource)" stroke-width="3" stroke-linecap="round"/>
+<text x="638" y="476" class="sub">Water</text>
+<text x="878" y="476" class="sub">Dry land</text>
+<text x="580" y="510" class="label">#19 is inside sight, but #7 is nearer.</text>
+<text x="580" y="533" class="sub">The resource does not use the animal budget.</text>
+<rect class="card" x="24" y="569" width="1052" height="91" rx="12"/>
+<text x="45" y="597" class="label">Geometry first</text>
+<text x="45" y="621" class="sub">Range ∩ field ∩ walls ∩ surface caps</text>
+<path d="M 393 613 H 433 l -8 -5 m 8 5 l -8 5" stroke="var(--sight)" stroke-width="2" fill="none"/>
+<text x="454" y="597" class="label">Then select animal identities</text>
+<text x="454" y="621" class="sub">If stranded: nearest 1 globally; resources stay separate.</text>
+<text x="45" y="647" class="note">Illustrative 150° east-facing field. Stranding harm is unchanged; no forced escape or survival benefit is implied.</text>
+</svg>

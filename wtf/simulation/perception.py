@@ -18,6 +18,40 @@ class _Bucket:
         self.version = 0
 
 
+def _candidate_points(points, range_check, x, y):
+    """Filter new stranded IDs/range once, keeping native selection available."""
+    ids = getattr(range_check, "_native_observed_ids", None)
+    cap = getattr(range_check, "_native_radius_cap", None)
+    if ids is None and cap is None:
+        return points
+    return (
+        point
+        for point in points
+        if (ids is None or point[1] in ids)
+        and (cap is None or (point[2] - x) ** 2 + (point[3] - y) ** 2 <= cap * cap)
+    )
+
+
+def _water_points(points, range_check, maps, width):
+    """Filter legacy water-only and new near-land caps before native selection."""
+    water_only = getattr(range_check, "_native_water_only", False)
+    land = getattr(range_check, "_native_land_sight", None)
+    if not water_only and land is None:
+        return points
+
+    def selected():
+        for point in points:
+            if maps[1][point[3] * width + point[2]]:
+                yield point
+            elif not water_only and (
+                land is None
+                or (point[2] - land[0]) ** 2 + (point[3] - land[1]) ** 2 <= land[2] ** 2
+            ):
+                yield point
+
+    return selected()
+
+
 def _cells(bounds):
     left, right, top, bottom = bounds
     return ((x, y) for x in range(left, right + 1) for y in range(top, bottom + 1))
@@ -189,6 +223,7 @@ class SpatialIndex:
         previous = self.results.get(animal_id)
         if previous is not None and previous[0] == key:
             return previous[1]
+        points = _candidate_points(points, range_check, ax, ay)
         owner = getattr(visible, "__self__", None)
         maps = getattr(owner, "_native_sight", None)
         native_range = getattr(range_check, "_native_sight_range", None)
@@ -202,7 +237,7 @@ class SpatialIndex:
             base, bonus = native_range if native_range is not None else (radius, 0)
             point = kernels.native.nearest(
                 _front_points(
-                    points,
+                    _water_points(points, range_check, maps, owner.width),
                     ax,
                     ay,
                     getattr(range_check, "_native_sight_heading", None),
@@ -297,6 +332,7 @@ class SpatialIndex:
         previous = self.results.get(animal_id)
         if previous is not None and previous[0] == key:
             return previous[1]
+        points = _candidate_points(points, range_check, ax, ay)
         owner = getattr(visible, "__self__", None)
         maps = getattr(owner, "_native_sight", None)
         native_range = getattr(range_check, "_native_sight_range", None)
@@ -310,7 +346,7 @@ class SpatialIndex:
             base, bonus = native_range if native_range is not None else (radius, 0)
             offsets = kernels.native.nearest_many(
                 _front_points(
-                    points,
+                    _water_points(points, range_check, maps, owner.width),
                     ax,
                     ay,
                     getattr(range_check, "_native_sight_heading", None),

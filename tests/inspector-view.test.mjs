@@ -519,3 +519,31 @@ test('Late value learners compare Q returns without converting them to probabili
     ),
   );
 });
+
+test('Sampled radar shades the stranded cap while retaining configured input scales', () => {
+  const features = Array(32).fill(0);
+  features[0] = 0.6;
+  features[1] = 0.9;
+  features[3] = -1;
+  const args = {
+    diagnostic: { tick: 0, features, action_values: { rest: 0 } },
+    template: { observation_version: 2 },
+    spec: {
+      body: { vision_radius: 4, field_of_view_degrees: 360 },
+      habitat: {
+        mode: 'aquatic',
+        vision: { stranded_radius: 2, stranded_animal_limit: 1 },
+      },
+    },
+    hasWater: false,
+  };
+  let root = inspectorGraphs(args);
+  assert(
+    walk(root).some(
+      (n) => n.attributes['data-stranded-sight-fraction'] === '0.5',
+    ),
+  );
+  features[20] = 0.1;
+  root = inspectorGraphs(args);
+  assert(!walk(root).some((n) => n.attributes['data-stranded-sight-fraction']));
+});

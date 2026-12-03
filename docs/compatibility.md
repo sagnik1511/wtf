@@ -66,7 +66,7 @@ restore/import retain old off/context/nonpersistent omissions. New inputs and
 scope enter model signatures: use fresh or matching brains, with no silent
 weight padding or cross-scope substitution. Stored recordings and checkpoint
 formats remain readable; this adopts existing consequence-state formats rather
-than creating a new codec. Current native execution needs capability 13.
+than creating a new codec. Current native execution needs capability 17.
 
 ## Separate aquatic resource budgets
 
@@ -75,7 +75,7 @@ growth, capacity and appearance. Captured configurations without this block
 retain their legacy shared budget and plant appearance. New static settings live
 in existing configuration metadata, without a new replay codec or per-frame
 fields. Brain shapes stay unchanged, while numeric budget changes alter the
-world's food supply. Rebuild stale native extensions for capability 13. See
+world's food supply. Rebuild stale native extensions for capability 17. See
 [water resource configuration](food-web.md#water-resources-and-placement-limits).
 
 ## Fresh V7 late routing
@@ -98,7 +98,7 @@ as early-input networks. For an old-brain warm start in a fresh V7 setup, set
 `consequence_integration: input`, remove `late_consequence`, and match the entire
 saved signature. Switching routing does not migrate weights. Existing PPO/masked
 adapter archives keep their parameter format; new value/GRPO recovery heads add
-`target_late`/`reference_late` where required. Native lifecycle capability 13 is
+`target_late`/`reference_late` where required. Native lifecycle capability 17 is
 required. CUDA late-head acceleration is not implemented: mixed eligible workloads
 keep late jobs on CPU, while an all-late population rejects explicit CUDA selection.
 No path silently omits the adjustment.
@@ -144,7 +144,7 @@ weights may be reused, but performance under 360° does not establish performanc
 under 150°, 180° or 210°. Consequence knowledge uses an exact physical/body contract and
 rejects a mismatching visual-field setting. The 210° field includes 15° behind
 each side; older native extensions must be rebuilt because current wrappers
-require lifecycle capability 13. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
+require lifecycle capability 17. Earlier 150°/180°/360° behavior is preserved. See [observation semantics](observations.md#forward-visual-field).
 
 ## Mutual mating visibility
 
@@ -158,7 +158,7 @@ Explicit false and captured legacy absence retain prior LOS birth/mask rules
 and one-way visual mate cues. Fresh config loading resolves the new default;
 exact checkpoint restore/native import preserve captured rules. Observation
 widths, policy signatures and artifact formats are unchanged. Current native
-wrappers require lifecycle capability 13; rebuild stale extensions rather than
+wrappers require lifecycle capability 17; rebuild stale extensions rather than
 executing the old mating rules. See [the full rule](lifecycle.md#mutual-visual-access).
 
 ## Optional consent-priority and aligned progress
@@ -175,7 +175,7 @@ private checkpoint-only ledger still holds target ID, best cost and spent credit
 no per-frame ledger or new artifact format is introduced. There is no per-cycle
 renewal or invented consent. Aligned credit is skipped for any step with forced
 actor displacement, contest movement or drift, even after a successful walk;
-this interruption guard does not change legacy distance semantics. Current native execution requires capability 13 to
+this interruption guard does not change legacy distance semantics. Current native execution requires capability 17 to
 avoid stale targeting/reward implementations. See [the formula and limits](lifecycle.md#learning-to-seek-a-ready-mate).
 
 ## Python runtime
@@ -339,8 +339,7 @@ unchanged sampled evidence. No legacy replay or checkpoint migration is needed.
 ## Native episode backend
 
 The [C++ CPU engine](native-engine.md) uses the existing logical checkpoint,
-model-signature, metrics and replay contracts. Current source covers all 14
-built-in CPU learners, V1–V8 sensing, terrain/day-night/contests, configured
+model-signature, metrics and replay contracts. Current source covers fourteen neural CPU learners and non-neural [GEP](gep.md), V1–V8 sensing, terrain/day-night/contests, configured
 social/consequence knowledge, and the auxiliary/late heads supported by
 ordinary/masked PPO. Native genesis and next-run chaining preserve the same
 seed, founder, inheritance, champion and publication contracts. The 0.1.0.0
@@ -348,7 +347,7 @@ release is unpublished; local validation and workflow benchmarks are documented.
 
 | Boundary | Compatibility rule |
 | --- | --- |
-| Stored model/optimizer precision | Native live controllers require FP32 storage and retain FP64 arithmetic; exact legacy FP64-stored continuation uses Python |
+| Stored model/optimizer precision | Neural native controllers require FP32 storage and retain FP64 arithmetic; exact legacy FP64 neural continuation uses Python. GEP case statistics intentionally use FP64 storage/arithmetic. |
 | Policy/input contract | Existing signature checks still apply; a backend switch does not make another algorithm, layout or action order compatible |
 | Recovery/brains/replay | Existing formats/readers remain authoritative; no migration or discarded playback data is required |
 | Native library | Rebuild for the interpreter ABI, operating system and architecture; never copy a host `.so`/`.pyd` to another machine |
@@ -398,4 +397,37 @@ Old playbacks remain readable, including `pursuit_progress` events and reward
 reconstruction. Brain shapes are unchanged by this removal; normal signatures
 still determine whether saved weights can initialize a new experiment. Auxiliary
 consequence heads, late adapters, lifetime mating credit, radius and consent are
-unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 13.
+unaffected. Rebuild the C++ engine: current wrappers require lifecycle capability 17.
+
+## Aquatic visual target cells
+
+Fresh aquatic species receive `habitat.vision` without a legacy vision switch.
+Dry target cells have an additional `land_radius` cap of 2 by default, whether
+the observer is in water or on dry ground. Water-to-water reach remains normally
+configured. A stranded observer additionally has a default `stranded_radius` of
+2 for all targets and `stranded_animal_limit` of 1 globally nearest visible ID.
+Range/FOV/walls and physical eligibility keep their existing contracts; resources
+have separate slots. Navigation danger, scent, dry-ground movement and stranding
+harm are unchanged, as are input scales, widths and dynamic replay payloads.
+
+Fresh loading fills missing land_radius with 2 even in an explicit vision
+object. Exact restore does not fill it: captured omission of the vision object
+retains ordinary sight, and older captured vision objects without land_radius
+retain their earlier cross-shore reach plus their stranding controls. Explicit
+legacy `water_only_vision: true` still restricts all targets to water; false
+retains ordinary sight. Do not combine the switch and vision object. Native
+execution requires capability 17. See [aquatic sight](food-web.md#aquatic-visual-cells).
+
+## General Experience Policy
+
+GEP is a separate non-neural algorithm, identified by `type: "gep"`. Its model
+signature includes ordered actions and the complete compact scene/projection and
+matching contract. Changing named-species order, distance bands or direction
+count changes compatibility; neural weights cannot be relabeled as cases.
+
+Champion models store private learned prototypes. Exact checkpoints additionally
+restore private pending returns/RNGs and shared species banks once. Saved replay
+samples contain compact matching explanations, not full banks or neural hidden
+activations. Archived champion explanations therefore have private evidence only.
+Native GEP execution needs capability 17; existing neural/replay formats remain
+supported. See [GEP storage and recovery](gep.md#inheritance-saved-brains-and-exact-recovery).

@@ -42,7 +42,7 @@ def _engine_module():
     )
     if (
         any(not hasattr(engine, name) for name in required)
-        or getattr(engine, "lifecycle_version", 0) < 13
+        or getattr(engine, "lifecycle_version", 0) < 17
     ):
         raise RuntimeError(
             "The installed standalone C++ engine is outdated; rebuild it with "
@@ -80,6 +80,7 @@ def _validate_runtime_owners(experiment):
     # pylint: disable=import-outside-toplevel
     from wtf.simulation import geography, social, tracking
     from wtf.learning import consequences
+    from wtf.learning.gep import GEPMemory
     from wtf.experiment import early_stopping, lineage
     from wtf.storage import library
 
@@ -106,7 +107,11 @@ def _validate_runtime_owners(experiment):
         (experiment.seed_rng, random.Random, "random-generator"),
     ):
         _require_native_owner(owner, expected, label)
+    for bank in getattr(experiment, "gep_knowledge", {}).values():
+        _require_native_owner(bank, GEPMemory, "GEP-knowledge")
     for owner in experiment.brains.values():
+        if owner.config["type"] == "gep":
+            _require_native_owner(owner.memory, GEPMemory, "GEP-memory")
         for label in ("rng", "training_rng", "group_rng"):
             _require_native_owner(
                 getattr(owner, label, None), random.Random, "random-generator"
@@ -134,6 +139,18 @@ def _policy_head_networks(brain):
     return networks
 
 
+def _validate_gep_policy(brain):
+    """Reject execution overrides without inventing a neural-network interface."""
+    # Native ownership is selected explicitly; keep ordinary package imports lazy.
+    # pylint: disable=import-outside-toplevel
+    from wtf.learning.gep import GEPBrain
+
+    # Exact classes intentionally prevent bypassing Python user hooks in C++.
+    # pylint: disable=unidiomatic-typecheck
+    if type(brain) is not GEPBrain or _has_python_overrides(brain):
+        raise ValueError("The C++ engine does not support Python policy overrides")
+
+
 def _validate_policy(brain):
     """Reject custom Python hooks instead of silently bypassing their behavior."""
     # Native imports are explicit and optional; ordinary Python runs stay lazy.
@@ -148,6 +165,9 @@ def _validate_policy(brain):
     from wtf.learning.ppo import PhysicalMLP
 
     kind = brain.config["type"]
+    if kind == "gep":
+        _validate_gep_policy(brain)
+        return
     expected = {
         "q_network": Brain,
         "ppo": PPOBrain,
@@ -205,11 +225,18 @@ def _validate_world_observation(observation, version=1):
 def _validate_existing_observations(experiment):
     """Check live and buffered world inputs before native ownership begins."""
     for animal_id, observation in experiment.observations.items():
+        template = experiment.brains[animal_id].config
+        if template["type"] == "gep" and "gep_scene" in template:
+            # Direct scene vectors have no canonical heading pair at offsets 2/3.
+            continue
         _validate_world_observation(
             observation,
             experiment.brains[animal_id].config.get("observation_version", 1),
         )
     for brain in experiment.brains.values():
+        if brain.config["type"] == "gep":
+            # GEP buffers compact return cases, not full observation tuples.
+            continue
         version = brain.config.get("observation_version", 1)
         for field in ("rollout", "trajectory", "replay"):
             for sample in getattr(brain, field, ()):
@@ -495,7 +522,8 @@ class NativeExperiment:
             _validate_policy(brain)
         _validate_runtime_owners(experiment)
         if experiment.brain_precision != "float32" or any(
-            precision_of(brain) != "float32" for brain in experiment.brains.values()
+            brain.config["type"] != "gep" and precision_of(brain) != "float32"
+            for brain in experiment.brains.values()
         ):
             raise ValueError("The C++ engine requires FP32-stored brains")
         if experiment._cuda_training is not None:

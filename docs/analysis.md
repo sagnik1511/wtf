@@ -34,10 +34,17 @@ The read-only API is `/api/recordings/{id}/runs/{run}/analysis`.
 | Birth/death rates | Observed births or deaths per 1,000 animal-steps |
 | Completed lifespan | Mean age at death; living animals are censored and reported separately |
 | Occupied grid fraction | Distinct recorded occupied cells / all map cells |
-| Optimizer updates | Positive per-animal diagnostic counter changes after its first sample; inherited counters are excluded |
+| Learner updates | Positive per-animal diagnostic counter changes after its first sample; inherited counters are excluded. Neural learners count their updates; GEP counts completed case updates, not gradient/optimizer steps. |
 | GRPO signal | Fraction of sampled new groups with identical returns, plus groups with a positive return |
 | Policy entropy | Entropy divided by log(action count); 100% means uniform probabilities on sampled states |
 | Reproduction energy | Newborn energy grants minus both parents’ reproduction costs for paired births (one parent for legacy birth events); these grants can sustain populations without better feeding |
+
+For [GEP](gep.md), action scores are similarity-weighted observed returns, not
+probabilities; policy-entropy interpretations do not apply. Its retained cases
+explain which evidence contributed, not a causal plan or proof of better behavior.
+Use [GEP matching inspection](gep.md#inspect-replay-and-saved-memory-predictions)
+for input/output analysis and distinguish live species knowledge from a private
+champion archive.
 
 The energy-input budget separates opening stored energy, energy gained through
 feeding/hunting, and newborn grants. An energy-coverage ratio below one means

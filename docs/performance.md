@@ -2171,3 +2171,218 @@ browser allocations, process RSS or peak GPU memory. The maximum full-4K bitmap
 remains about 31.6 MiB per buffer. This evidence establishes avoided redraws and
 smaller intermediate surface dimensions, not measured FPS or elapsed-time speedup;
 replay contents, retained data and final pixels are unchanged.
+
+
+## Bounded GEP matching
+
+[GEP](gep.md) uses compact scene vectors and explicitly bounded personal/species
+case banks. A per-action top-K heap retains only the selected candidates instead
+of a complete sorted candidate list. The metric-specific Euclidean path omits
+unused cosine moments. Immutable projection metadata is reused, while sampled
+predictions and explanations share one matching pass.
+
+Native controllers borrow typed species banks. Ordinary control metadata does
+not box or copy those banks, and checkpoints serialize shared knowledge once.
+Pure neural runs bypass GEP-only population scans. Direct-scene replay samples
+reuse the existing feature vector and static labels rather than duplicating them
+inside matching diagnostics.
+
+Use `python -m work.benchmark_gep` to compare exact full-sort reference matching
+with bounded lookup. Its temporary Python allocation measurements are not total
+process RSS, native-bank memory or whole-training throughput. Timing depends on
+case count and workload; removing candidate storage does not guarantee a speedup
+for every small bank.
+
+A local CPython 3.12 / ARM64 lookup benchmark used 63-value scene states,
+five matches per action, 100 identical queries per timing batch and three batches.
+All retained candidates used one action to exercise the worst candidate-list size.
+Optimized matches, distances and weights equaled the independent full-sort reference.
+Temporary allocation peaks were:
+
+| Retained cases | Full-sort reference | Bounded lookup | Reduction |
+| --- | ---: | ---: | ---: |
+| 128 | 2,976 B | 1,528 B | 48.7% |
+| 512 | 29,620 B | 1,540 B | 94.8% |
+| 4,096 | 553,812 B | 1,652 B | 99.7% |
+
+The timing samples did **not** establish a consistent latency benefit: the
+reference/bounded medians were 1.240/1.263 ms, 3.848/5.854 ms and 18.232/12.595 ms
+at those respective sizes on a shared development machine. These are isolated
+lookup measurements, not evidence of faster complete training or a comparison
+against PPO. The adopted heap bounds temporary candidate memory; no training
+speedup is claimed. See [GEP cost and interpretation limits](gep.md#cost-and-interpretation-limits).
+
+## Aquatic sight phase reuse
+
+This behavior-preserving update reduces repeated work in the already-native
+capability-17 observation phase and its Python reference path. It does not
+change the [aquatic surface/range rules](food-web.md#aquatic-visual-cells),
+normalization, animal ranking, learners or playback.
+
+Native sensing reads habitat constants once per species and resolves the
+observer's stranded cap once into its immutable `ObservationPhase` projection.
+Target checks use typed squared-radius and terrain-depth gates instead of
+repeated canonical-animal/configuration lookups. Unrestricted observers bypass
+the selected-ID map. Canonical `World::sees` remains the independent geometric
+path; no cross-step visibility result is retained.
+
+Python selects the default nearest-one identity with `min`, or the configured
+larger budget with bounded `nsmallest`, keeping squared-distance/ID ordering and
+computing candidate distance once. `World.observe` passes its immutable
+selection through stock mating helpers and direct GEP scene encoding for that
+observation call. An empty selection remains empty; `None` keeps the original
+compute-on-demand contract. Old-signature mating overrides remain callable.
+Social context can still perform its own selection: this is bounded call-local
+reuse, not one global ranking for an entire step. No new persistent cache or
+exported checkpoint/replay field is introduced.
+
+### Local measurements
+
+The baseline is the captured **local, uncommitted capability-17 binary and
+Python source immediately before this optimization**, not an older release or
+a Python-versus-C++ comparison. Measurements ran on macOS 26.7.3 ARM64 / CPython
+3.12.9. Each timing uses three fresh-process before/after pairs with alternating
+order; table entries are before/after medians. Frozen native queries use three
+warm-ups and 60 calls per process; Python observation batches use three warm-ups
+and 20 calls. The selector benchmark repeats a 32-fish batch 150 times and
+reports elapsed time per animal selection.
+
+The land case has 70 animals and 80 food patches using ordinary PPO. Mixed GEP
+has 52 animals across four species and 480 patches; the frozen stranded case has
+68 animals, including 32 fish, with 480 patches. Frozen calls read identical
+captured states rather than advancing or learning.
+
+| Scope | Before | After | Time reduction |
+| --- | ---: | ---: | ---: |
+| Native frozen observation query, land | 1.873 ms | 1.638 ms | 12.5% |
+| Native frozen observation query, mixed GEP | 3.250 ms | 3.021 ms | 7.0% |
+| Native frozen observation query, stranded | 3.780 ms | 3.590 ms | 5.0% |
+| Python stranded identity selection, per animal | 21.75 µs | 17.41 µs | 19.9% |
+| Complete Python frozen observation batch, mixed | 15.319 ms | 15.123 ms | 1.3% |
+| Complete Python frozen observation batch, stranded | 18.148 ms | 16.694 ms | 8.0% |
+
+Native query times include world import and detached output projection; they are
+not pure visibility-kernel timings. The mixed Python change is small enough to
+treat as noise rather than a reliable benefit. The other component gains also
+do not imply equivalent complete-training gains.
+
+| Native training loop, 160 steps | Before | After | Time reduction | Highest process peak RSS, before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Land ordinary PPO | 0.70165 s | 0.67464 s | 3.85% | 93.63 → 94.31 MiB |
+| Mixed GEP | 1.13310 s | 1.11145 s | 1.91% | 100.58 → 100.52 MiB |
+
+Those loop timings exclude replay/checkpoint capture IO. The end-to-end gains
+are modest local observations, not a major speedup or a platform-wide guarantee.
+Highest host peaks do not establish RAM savings. A separate `tracemalloc` probe
+of one 32-fish selector batch measured 1,520 → 1,488 temporary Python bytes;
+this tiny reduction is not total process/native memory and is not per animal.
+
+### Exactness and limits
+
+Frozen observation/selection outputs matched in every corresponding timing
+pair. Complete final checkpoint digests matched in all three 160-step loop
+pairs for each learner, including trained model weights, biases and RNG state.
+A separate native capture comparison for **each** of PPO and GEP ran two
+60-step episodes, producing 120 logical frame rows per stream with diagnostics
+every ten steps and activation recording enabled. Capture-stream bytes and
+final checkpoint digests matched exactly. These checks compare native JSONL
+capture streams separately from the final artifact path.
+
+An additional real CLI comparison used the old/new engines with full binary/XZ
+recording for each learner, again for two 60-step episodes. Each recording had
+122 decoded frames including the two initial states. Decoded frame/diagnostic
+hashes and the compressed chunk bytes matched exactly for both learners.
+Publication metadata and timestamped artifact names were not compared; the
+unchanged writers remain outside the timed simulation-loop measurements.
+
+Regressions cover selection budgets 1/2/4/64, empty/unrestricted selection,
+old-signature hooks, mutation of world position/population and wet/dry state,
+and independent native/reference outputs. Results establish exactness for these
+workloads, not a proof for every possible experiment. No Linux/CUDA timing,
+viewer FPS, disk-size improvement or ecological survival result is claimed.
+Raw paired samples and baseline provenance stay in ignored local benchmark
+artifacts; the measured scope above is the maintained result.
+
+## Native GEP queues and action indices
+
+This update removes generic-value packing from native GEP's ordinary pending
+return/publication path and reduces repeated case filtering and eviction work.
+It is separate from the earlier [lookup-only heap comparison](#bounded-gep-matching)
+and [aquatic sight phase reuse](#aquatic-sight-phase-reuse). Python GEP, the
+matching/retention equations, publication schedule, learner ownership and world
+physics stay unchanged.
+
+- Typed native pending/publication records retain state, owner, action, return,
+  discount and age in their established order. `Session` passes completed samples
+  directly into the species bank after all private learning; the compatibility
+  `Value` drain and checkpoint envelopes remain available.
+- A derived per-action list of row indices avoids scanning irrelevant actions
+  for neighbor lookup and same-owner merge search. Append/evict/restore/parent
+  merge maintain it; it is never serialized or used to reorder case rows.
+  Action-coverage protection reuses bucket sizes instead of a second count map.
+  Shared scoring borrows the existing excluded-origin set or one immutable empty
+  set rather than copying it per action, preserving provenance exclusion.
+- Each eligible eviction candidate's retention/recency/index tuple is evaluated
+  once per trim. The action-coverage protection and deterministic tie-breaks stay
+  exact. These are trim-local values, not stale priorities retained across steps.
+
+Legacy native checkpoints keep their accepted numeric scalar forms, row order
+and untouched pending/publication encodings where required. Invalid envelopes
+still reject. Schema, model signatures and serialized artifacts are unchanged;
+native capability 17 remains required. These structural changes target repeated
+arithmetic/boxing; they do not imply
+that every workload becomes faster or that extra derived indices are free.
+
+### Matched native measurements
+
+The baseline is the captured local, uncommitted capability-17 binary immediately
+before this change, already containing the aquatic sight optimization. Both
+variants use the same Python scheduler on macOS 26.7.3 ARM64 / CPython 3.12.9.
+Three fresh-process pairs per case alternate before/after order. Each process
+loads the same four-species GEP coastal configuration with 63-value direct
+scenes, uses seed 100 with fixed world seeding, warms the native experiment for 128 simulation steps, then times
+256 further steps. The episode budget is 600; all other source-preset settings
+are fixed. Default banks hold 128 private and 512 shared cases, with five
+neighbors per action and weighted Euclidean distance. The larger population
+case doubles all four founder populations; the long-horizon case changes only
+return horizon from 16 to 64. Counts in the table are initial founders; births
+and deaths change the live population during warm-up and timing. Compare before
+and after within each row: population/horizon variants are cost probes, not
+calibration recommendations or equal-learning-work comparisons across rows.
+
+| Workload | Before median | After median | Time reduction | Highest process peak RSS, before → after |
+| --- | ---: | ---: | ---: | ---: |
+| 52 founders · horizon 16 | 1.42021 s | 1.09530 s | 22.88% | 54.25 → 53.53 MiB |
+| 104 founders · horizon 16 | 2.85678 s | 2.24825 s | 21.30% | 70.12 → 68.81 MiB |
+| 52 founders · horizon 64 | 1.35597 s | 1.02109 s | 24.70% | 57.70 → 53.77 MiB |
+
+The timer covers the complete native training segment, including world sensing,
+physics and learning; it excludes startup, warm-up, post-timing checkpoint
+projection and capture/artifact IO. RSS is the highest observed process peak
+across the three runs and includes startup/warm-up, not a per-queue allocation
+measurement. A negative time reduction would mean slower execution. Results
+are scoped local measurements of the combined queue/index/retention/exclusion
+update, not separate attribution to each component, a pure kernel benchmark or
+a general RAM-saving claim.
+
+Every before/after case retained the same complete final checkpoint digest,
+including private/shared memories, pending/publication queues, counters and RNGs.
+All three workloads ended with nonempty pending queues; parity did not rely on
+empty-window checkpoints.
+
+A separate real native CLI before/after check ran two 250-step GEP episodes with
+full playback, diagnostics and activations. All 502 decoded frames (including
+each episode's initial frame), eight corresponding compressed binary/XZ chunks
+and the complete final checkpoint digest matched exactly. Timestamped publication
+metadata was not byte-compared. Artifact IO was outside the timed training table;
+this check establishes retained playback/state parity for that case, not a
+compression-throughput or disk-size improvement.
+
+Regression tests compare Python/native inference, diagnostics and checkpoints
+through nonmonotonic restored pending ages, changing owners, terminal/truncated
+flushes, repeated capacity eviction, parent merging and restoration. Separate
+legacy probes preserve accepted boolean/integer/signed-zero encodings and queue
+order; malformed envelopes still reject. These checks support exact behavior for
+the tested workloads, not every possible ecology or platform. No Linux/CUDA,
+viewer-FPS, disk-size or biological-survival improvement is inferred. Raw paired
+samples and captured baseline provenance remain in ignored benchmark artifacts.

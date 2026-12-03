@@ -1054,6 +1054,7 @@ function drawInspector() {
   const policy = Boolean(b.action_probabilities);
   const algorithm =
     {
+      gep: 'GEP · General Experience Policy',
       ppo: 'PPO',
       a2c: 'A2C',
       reinforce: 'REINFORCE',

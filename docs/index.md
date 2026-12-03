@@ -81,7 +81,9 @@ the current supported tuning recommendations and their limits.
 ## Learning and behavior
 
 [Algorithms and networks](algorithms.md) and [advanced learners](advanced-algorithms.md)
-explain the available policies. The [sensing and consequence handbook](learning/features.md)
+explain the available policies. [GEP — General Experience Policy](gep.md) adds
+non-neural matching over compact geography-aware scenes and selective experience
+memories. The [sensing and consequence handbook](learning/features.md)
 connects V7 inputs, personal memory, scent, shared evidence, private learning and
 playback with worked examples and flows. Read [observations](observations.md),
 [rewards](rewards.md) and the [feedback contracts](feedback-review.md) to understand

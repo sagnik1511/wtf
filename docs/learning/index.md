@@ -14,6 +14,7 @@ then choose a learner and decide how descendants and champions inherit knowledge
 | [Trace consequence learning](consequence-pipeline.md) | Outcome windows, publication, private auxiliary/late learning and inspection. |
 | [Configure a complete sensory experiment](../tutorials/06-sensing-and-learning.md) | Executable profiles, multi-episode commands and troubleshooting. |
 | [Choose algorithms and network depth](../algorithms.md) | Private learning, architectures and supported algorithms. |
+| [Use GEP without a neural network](../gep.md) | Fuzzy geography/species scenes, similarity matching, selective forgetting and exact saved-memory explanations. |
 | [Use SAC, TRPO or LSTM PPO](../additional-policies.md) | Replay-based soft control, trust regions and hidden/cell memory. |
 | [Use advanced algorithms](../advanced-algorithms.md) | Recurrent, distributional, masked and multi-agent variants. |
 | [Track observed movement and nearby scent](../tracking.md) | Optional personal memory, blended or legacy separated scent and inspector plots. |

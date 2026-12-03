@@ -273,7 +273,7 @@ class MultipleSpeciesTests(unittest.TestCase):
         for p in (Path(__file__).resolve().parents[1] / "environments").glob("*.json"):
             expected = (
                 {"grazer", "forager", "fish", "bird"}
-                if p.stem == "coastal_watershed"
+                if p.stem in ("coastal_watershed", "gep")
                 else {"prey", "predator"}
             )
             self.assertEqual(set(load(p)["species"]), expected)

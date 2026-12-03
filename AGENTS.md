@@ -9,7 +9,8 @@ rather than loading every document or result into context.
 - The Python namespace is `wtf`. Keep implementations in the responsibility-based subpackages documented in [package layout](docs/package-layout.md). Preserve the lazy root API and use current imports in public commands, tutorials and extension examples.
 
 - Python provides the reference engine and public API; optional C++ owns built-in
-  CPU experiment execution: native genesis/chaining, all 14 learners, V1–V8
+  CPU experiment execution: native genesis/chaining, fourteen neural learners plus
+  non-neural GEP, V1–V8
   sensing, physical/social rules and diagnostics. Plain JavaScript owns saved-run playback. Keep training
   independent of the read-only viewer/server. See [native execution](docs/native-engine.md).
   Native CLI execution and artifact IO stay C++; Python validates controls and
@@ -51,7 +52,9 @@ rather than loading every document or result into context.
   general target top-k membership is irrelevant. Exact captured absence/false
   retains legacy LOS semantics. Keep the checks RNG-free and read current state
   after movement/turning; use `mate_not_visible` for reachable but unseen mates.
-- Animals learn independently. Birth requires an eligible same-species male/female
+- Animals retain independent controllers and random streams. GEP additionally
+  shares bounded reward-derived species case statistics, not raw reward sequences
+  or neural training trajectories; see its ownership contract below. Birth requires an eligible same-species male/female
   pair consenting through `reproduce` (overlapping configured intent windows
   in fresh runs, preserved through rest, safe dry movement and turning) and mixes their parameters into an independent child with fresh training
   state. Rare birth mutation changes only that child. Preserve RNG isolation
@@ -145,8 +148,19 @@ obstacles and do not combine with enclosure placement. Optional top-level
 appearance; `resources.aquatic_patch_count` remains a subset of the total patch
 count. Absence keeps shared legacy budgets/glyphs. Persist static settings once
 in config metadata; do not add repeated kind/config fields to dynamic frames.
-Native capability 13 is
-required. Never turn threat lists or food preferences into forced actions.
+Fresh aquatic species receive `habitat.vision` (land_radius 2, stranded_radius 2,
+animal limit 1) without a legacy switch; fresh explicit vision objects also fill
+missing land_radius. Any dry target has the land cap from either observer
+surface; water-to-water sight keeps configured range. Dry observers also have
+the stranded cap for all targets and a global nearest visible-ID budget across
+species/roles (distance² then ID), with separate resource slots. Exact restore
+preserves absent vision and older captured vision objects lacking land_radius. Apply it to mate/peer/GEP/tracking/social-neighbor inputs;
+physical masks/mating geometry stay independent of generic target selection,
+while the radius cap still applies. Preserve scales, widths, navigation danger,
+scent and stranding harm. Captured omission stays normal; legacy true still
+restricts all target cells to water, false stays normal. Reject both controls
+together. Native capability 17 is required. Never turn threat lists or food preferences
+into forced actions.
 
 
 Use the [customization handbook](docs/customization.md),
@@ -162,6 +176,27 @@ mechanisms or action implementations; review masks, effort, native fallbacks,
 observations, replay codecs and viewer semantics together.
 There is no dynamic external-policy plugin registry unless one is implemented
 and documented. Keep tutorial recipes clearly separate from installed support.
+
+## General Experience Policy contracts
+
+[GEP](docs/gep.md) is non-neural. Keep compact direct `gep_scene` widths and
+ordered species names in signatures; count only currently visible animals and
+allow overlapping food/threat/peer/mate/competition roles. Physical eligibility
+remains exact and never becomes a forced learned action. Case matching uses
+bounded per-action top-K and independent personal memory plus one shared bank per
+species; exclude origins already represented privately to avoid double-counting.
+The species bank intentionally contains aggregated reward-derived return facts,
+not raw reward sequences, pending private windows or neural policy trajectories.
+Reward horizons close samples, not memory lifetimes. Recency counts completed
+case updates. When capacity can fit represented actions, protect each action's
+last prototype before applying retention priority; insufficient budgets use global
+priority rather than promise impossible coverage. Preserve significant negative outcomes as well as successes,
+parent-case ages and bounded provenance. Champions carry private cases;
+checkpoints carry shared banks once. Newborn pending state/RNGs reset and neural
+weight mutation skips GEP evidence. Keep matching explanations and replay samples
+compact; never invent neurons or infer a live species bank from a private archive.
+GEP FP64 case statistics are distinct from neural FP32 model storage. Native
+execution remains C++ only and requires capability 17.
 
 ## Distribution resources and platform checks
 

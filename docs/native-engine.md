@@ -3,7 +3,8 @@
 [Running experiments](running.md) · [Python tutorials](tutorial.md) · [Native numerical kernels](native-kernels.md)
 
 The experimental, opt-in C++ engine owns world construction, physical stepping,
-observations, all 14 built-in CPU learners, private RNGs and episode lifecycle.
+observations, fourteen neural CPU learners plus non-neural [GEP](gep.md), private
+RNGs and episode lifecycle.
 One Python call can execute many complete steps without Python callbacks per
 animal or step. Founder initialization and between-episode champion chaining
 also run natively. The ordinary `Experiment` API remains the portable reference;
@@ -19,10 +20,11 @@ The checkout includes the committed [0.1.0.1 lifecycle changes](releases/0.1.0.1
 and pending [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
 [0.1.0.4 optional mate seeking](releases/0.1.0.4.md) and
 [0.1.0.5 fresh general consequences](releases/0.1.0.5.md).
-It requires native lifecycle capability version 13: rebuild an older extension to
+It requires native lifecycle capability version 17: rebuild an older extension to
 avoid retired pursuit/cycle rewards, stale 210° geometry and missing reciprocal
 mating sight, optional mate seeking, fresh general-consequence inputs or separate
-aquatic resource growth and capacity.
+aquatic resource growth/capacity, the GEP controller and shared case banks, or
+aquatic land-target/stranding vision (with captured legacy water-target filtering).
 Compatible historical
 playbacks remain readable; [retired settings and ledgers reject explicitly](compatibility.md#retired-approach-feedback).
 
@@ -58,8 +60,8 @@ not require these additional build tools. See [installation](../INSTALL.md).
 
 | Area | Native episode path |
 | --- | --- |
-| Learners | Q-network, DQN, DDQN, QR-DQN, Discrete SAC, PPO, masked PPO, MAPPO, A2C, REINFORCE, GRPO, TRPO, recurrent PPO and LSTM PPO |
-| Numbers | FP32 model/optimizer storage; existing FP64 arithmetic and ordered reductions |
+| Learners | Non-neural GEP; Q-network, DQN, DDQN, QR-DQN, Discrete SAC, PPO, masked PPO, MAPPO, A2C, REINFORCE, GRPO, TRPO, recurrent PPO and LSTM PPO |
+| Numbers | Neural FP32 model/optimizer storage with existing FP64 arithmetic; GEP case statistics use FP64 storage/arithmetic |
 | World | Closed maps, resources, obstacles, terrain/elevation, swimming/current drift, day/night, hunting, contests, effort, starvation and deaths |
 | Reproduction | Proximal mutual consent and fresh reciprocal sight, configured intent and age/cooldown windows, parental inheritance and rare child mutation |
 | Inputs | V1–V8; configured top-k/FOV, personal movement history, scent, local witnesses and consequence scopes |
@@ -303,3 +305,15 @@ recording and marks it interrupted. Use explicit queries only when their detache
 Python copies are needed; progress reports do not contain model weights or replay
 chunks. File-based native continuation supports FP32-stored checkpoints; exact
 legacy FP64-stored continuation still uses the reference engine.
+
+## GEP execution and shared memory
+
+[GEP](gep.md) runs matching, observed-return updates, bounded case retention,
+private/species-bank queries and lifecycle entirely in C++. The Python wrapper
+does not choose matches or update cases during native batches. Controllers
+borrow one bounded bank per species. Control metadata does not materialize that
+bank; checkpoints serialize it once. Typed case vectors and per-action bounded
+heaps avoid full candidate-list storage. These are structural cost controls,
+not an end-to-end speed guarantee. GEP uses FP64 case statistics rather than
+neural FP32 arrays; its explicit non-neural support does not permit arbitrary
+legacy FP64 neural models in the native backend.

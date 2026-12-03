@@ -10,6 +10,7 @@ import math
 
 from wtf.simulation.actions import ACTIONS, MOVE_ACTIONS
 from wtf.simulation.vision import in_field
+from wtf.simulation.habitats import water_only_vision, stranded_vision, observed_animals
 from wtf.simulation.feeding import is_threat
 from wtf.learning.consequences import Consequences
 
@@ -35,6 +36,9 @@ def consequence_defaults(config):
     brains = config.get("brains")
     if not isinstance(brains, dict):
         return
+    for brain in brains.values():
+        if isinstance(brain, dict) and brain.get("type") == "gep":
+            brain.setdefault("consequence_observation", False)
     if "consequence_learning" in config:
         rules = config["consequence_learning"]
         if not isinstance(rules, dict) or rules.get("enabled", True) is not True:
@@ -154,7 +158,22 @@ def _can_see(world, observer, target):
     # state.
     # pylint: disable=protected-access
 
-    x, y, radius, bonus, heading, degrees = observer
+    x, y, radius, bonus, heading, degrees, water_only, stranded_radius, land_radius = (
+        observer
+    )
+    if (
+        land_radius is not None
+        and not (world.geography and world.geography.depth(target))
+        and (target[0] - x) ** 2 + (target[1] - y) ** 2 > land_radius**2
+    ):
+        return False
+    if (
+        stranded_radius is not None
+        and (target[0] - x) ** 2 + (target[1] - y) ** 2 > stranded_radius**2
+    ):
+        return False
+    if water_only and not (world.geography and world.geography.depth(target)):
+        return False
     if not in_field((x, y), target, heading, degrees):
         return False
     dx, dy = target[0] - x, target[1] - y
@@ -173,6 +192,13 @@ def _sight(world, animal):
         if world.geography and world.geography.water
         else 0
     )
+    stranded = stranded_vision(world, animal)
+    habitat = world.config["species"][animal.species].get("habitat", {})
+    land_radius = (
+        habitat.get("vision", {}).get("land_radius")
+        if habitat.get("mode") == "aquatic"
+        else None
+    )
     return (
         animal.x,
         animal.y,
@@ -180,6 +206,9 @@ def _sight(world, animal):
         bonus,
         animal.heading,
         body.get("field_of_view_degrees", 360),
+        water_only_vision(world.config["species"][animal.species]),
+        None if stranded is None else stranded.get("stranded_radius", 2),
+        land_radius,
     )
 
 
@@ -191,8 +220,10 @@ def _local_context(world, animal, buckets):
     body = world.body(animal)
     sight = _sight(world, animal)
     diet = world.diet(animal)
+    selected = observed_animals(world, animal)
     danger = any(
         other.id != animal.id
+        and (selected is None or other.id in selected)
         and (
             is_threat(world.config, animal.species, other.species)
             if "feeding" in world.config["species"][animal.species]
@@ -314,6 +345,7 @@ class SocialState:
             social = social_contract(template)
             if social is not None:
                 sight = _sight(world, animal)
+                selected = observed_animals(world, animal)
                 radius = sight[2] + sight[3]
                 candidates = (
                     other
@@ -325,6 +357,7 @@ class SocialState:
                     )
                     for other in buckets.get((bx, by), ())
                     if other.id != animal.id
+                    and (selected is None or other.id in selected)
                     and other.species == animal.species
                     and _can_see(world, sight, other.position)
                 )
@@ -467,9 +500,12 @@ class SocialState:
             getattr(self.observe, "__func__", None) is _STOCK_OBSERVE
             and getattr(self._consequence_features, "__func__", None)
             is _STOCK_CONSEQUENCES
-            and all(
-                getattr(getattr(self.knowledge, name), "__func__", None) is method
-                for name, method in _STOCK_PREDICTIONS.items()
+            and (
+                self.knowledge is None
+                or all(
+                    getattr(getattr(self.knowledge, name), "__func__", None) is method
+                    for name, method in _STOCK_PREDICTIONS.items()
+                )
             )
         ):
             return self.observe(world, animal, template, actions=actions)

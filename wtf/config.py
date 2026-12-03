@@ -263,6 +263,75 @@ def validate(c):
         p = f"brains.{name}"
         if not isinstance(b, dict) or "type" not in b:
             fail(p + ".type", "required brain type")
+        if b["type"] == "gep":
+            if b.get("observation_version") not in (7, 8):
+                fail(p + ".observation_version", "GEP requires version 7 or 8")
+            if b.get("consequence_observation", False) or any(
+                key in b
+                for key in (
+                    "late_consequence",
+                    "auxiliary_consequence",
+                    "consequence_scope",
+                    "consequence_integration",
+                    "social_observation",
+                )
+            ):
+                fail(
+                    p,
+                    "GEP uses its own case memories, not neural consequence or social input blocks",
+                )
+            if "gep_scene" in b:
+                if b.get("observation_version") != 8:
+                    fail(p + ".gep_scene", "requires GEP observation_version 8")
+                scene = b["gep_scene"]
+                obj(
+                    scene,
+                    p + ".gep_scene",
+                    ("species",),
+                    optional=(
+                        "distance_bands",
+                        "movement_directions",
+                        "abundance_scale",
+                    ),
+                )
+                names = scene["species"]
+                if (
+                    not isinstance(names, list)
+                    or any(not isinstance(name, str) for name in names)
+                    or len(names) != len(set(names))
+                    or set(names) != set(c["species"])
+                ):
+                    fail(
+                        p + ".gep_scene.species",
+                        "must list every configured species exactly once in stable order",
+                    )
+                num(
+                    scene.get("distance_bands", 2),
+                    p + ".gep_scene.distance_bands",
+                    1,
+                    4,
+                    True,
+                )
+                if type(scene.get("movement_directions", 4)) is not int or scene.get(
+                    "movement_directions", 4
+                ) not in (4, 8):
+                    fail(p + ".gep_scene.movement_directions", "must be 4 or 8")
+                num(
+                    scene.get("abundance_scale", 2),
+                    p + ".gep_scene.abundance_scale",
+                    0.000001,
+                    1000,
+                )
+                if "observation_top_k" in b:
+                    fail(
+                        p + ".observation_top_k",
+                        "GEP scenes summarize all visible animals; configure distance_bands instead",
+                    )
+            if b.get("movement_history_steps", 0):
+                fail(
+                    p + ".movement_history_steps",
+                    "GEP compact projection does not use movement history",
+                )
         if b.get("observation_version", 1) in (7, 8):
             if not isinstance(c.get("species"), dict) or not c["species"]:
                 fail("species", "at least one species required")
@@ -433,7 +502,79 @@ def validate(c):
         if "observation_version" in b:
             num(b["observation_version"], p + ".observation_version", 1, 8, True)
             b = {k: v for k, v in b.items() if k != "observation_version"}
-        if b["type"] == "q_network":
+        if b["type"] == "gep":
+            obj(
+                b,
+                p,
+                ("type", "discount_factor", "exploration"),
+                optional=("gep", "gep_scene"),
+            )
+            num(b["discount_factor"], p + ".discount_factor", 0, 1)
+            exploration = b["exploration"]
+            obj(
+                exploration,
+                p + ".exploration",
+                ("initial", "minimum", "decay_per_decision"),
+            )
+            for key in exploration:
+                num(exploration[key], f"{p}.exploration.{key}", 0, 1)
+            if exploration["minimum"] > exploration["initial"]:
+                fail(p + ".exploration.minimum", "must not exceed initial")
+            settings = b.get("gep", {})
+            bounds = {
+                "capacity": (1, 4096, True),
+                "shared_capacity": (1, 16384, True),
+                "neighbors": (1, 64, True),
+                "bandwidth": (0.000001, 10, False),
+                "merge_distance": (0, 2, False),
+                "recency_half_life": (1, 1000000000, False),
+                "personal_weight": (0, 100, False),
+                "species_weight": (0, 100, False),
+                "significance_weight": (0, 100, False),
+                "novelty_weight": (0, 100, False),
+                "evidence_weight": (0, 100, False),
+                "recency_weight": (0, 100, False),
+                "return_horizon": (1, 128, True),
+                "diagnostics_matches": (0, 5, True),
+            }
+            obj(settings, p + ".gep", (), optional=(*bounds, "metric", "group_weights"))
+            for key, value in settings.items():
+                if key in bounds:
+                    low, high, integer = bounds[key]
+                    num(value, f"{p}.gep.{key}", low, high, integer)
+            if settings.get("metric", "weighted_euclidean") not in (
+                "weighted_euclidean",
+                "cosine",
+                "hybrid",
+            ):
+                fail(p + ".gep.metric", "must be weighted_euclidean, cosine or hybrid")
+            if (
+                settings.get("personal_weight", 1) + settings.get("species_weight", 1)
+                <= 0
+            ):
+                fail(
+                    p + ".gep",
+                    "at least one experience source must have positive weight",
+                )
+            groups = (
+                "internal",
+                "food",
+                "threat",
+                "mating",
+                "geography",
+                "scent",
+                "neighbors",
+            )
+            weights = settings.get("group_weights", {})
+            obj(weights, p + ".gep.group_weights", (), optional=groups)
+            for key, value in weights.items():
+                num(value, f"{p}.gep.group_weights.{key}", 0, 100)
+            if not any(weights.get(group, 1) > 0 for group in groups):
+                fail(
+                    p + ".gep.group_weights",
+                    "at least one group must have positive weight",
+                )
+        elif b["type"] == "q_network":
             obj(
                 b,
                 p,
@@ -782,7 +923,7 @@ def validate(c):
         else:
             fail(
                 p + ".type",
-                "supported types are q_network, dqn, ddqn, ppo, a2c, reinforce, grpo, recurrent_ppo, qrdqn, maskable_ppo, mappo, discrete_sac, trpo and lstm_ppo",
+                "supported types are gep, q_network, dqn, ddqn, ppo, a2c, reinforce, grpo, recurrent_ppo, qrdqn, maskable_ppo, mappo, discrete_sac, trpo and lstm_ppo",
             )
     for name, template in c["brains"].items():
         if template.get("observation_version", 1) in (7, 8):
@@ -883,8 +1024,47 @@ def validate(c):
                     "dry_energy_cost",
                     "dry_damage",
                     "dry_damage_growth",
+                    "water_only_vision",
+                    "vision",
                 ),
             )
+            if "vision" in habitat:
+                if "water_only_vision" in habitat:
+                    fail(p + ".habitat.vision", "cannot combine with water_only_vision")
+                vision = habitat["vision"]
+                obj(
+                    vision,
+                    p + ".habitat.vision",
+                    (),
+                    optional=(
+                        "land_radius",
+                        "stranded_radius",
+                        "stranded_animal_limit",
+                    ),
+                )
+                if "land_radius" in vision:
+                    num(
+                        vision["land_radius"],
+                        p + ".habitat.vision.land_radius",
+                        1,
+                        128,
+                        integer=True,
+                    )
+                for key, default, upper in (
+                    ("stranded_radius", 2, 128),
+                    ("stranded_animal_limit", 1, 64),
+                ):
+                    num(
+                        vision.get(key, default),
+                        p + ".habitat.vision." + key,
+                        1,
+                        upper,
+                        integer=True,
+                    )
+            if "water_only_vision" in habitat and not isinstance(
+                habitat["water_only_vision"], bool
+            ):
+                fail(p + ".habitat.water_only_vision", "must be boolean")
             if habitat.get("mode", "land") not in ("land", "aquatic", "flying"):
                 fail(p + ".habitat.mode", "must be land, aquatic or flying")
             num(
@@ -956,7 +1136,7 @@ def validate(c):
                     )
         if not isinstance(s["brain"], str) or s["brain"] not in c["brains"]:
             fail(p + ".brain", "unknown brain template")
-        if c["brains"][s["brain"]]["type"] == "maskable_ppo" and not set(
+        if c["brains"][s["brain"]]["type"] in ("maskable_ppo", "gep") and not set(
             s["allowed_actions"]
         ).intersection(("rest", "turn_left", "turn_right")):
             fail(
@@ -1127,12 +1307,19 @@ def validate(c):
         template = c["brains"][s["brain"]]
         multiplier = s.get("learning_rate_multiplier", 1.0)
         num(multiplier, p + ".learning_rate_multiplier", 0.01, 10)
-        num(
-            template["learning_rate"] * multiplier,
-            p + ".effective_learning_rate",
-            0.000001,
-            1 if template["type"] == "q_network" else 0.1,
-        )
+        if template["type"] == "gep":
+            if multiplier != 1:
+                fail(
+                    p + ".learning_rate_multiplier",
+                    "GEP has no neural learning rate; configure its memory instead",
+                )
+        else:
+            num(
+                template["learning_rate"] * multiplier,
+                p + ".effective_learning_rate",
+                0.000001,
+                1 if template["type"] == "q_network" else 0.1,
+            )
         if (
             template["type"] == "reinforce"
             and template["max_episode_steps"] < w["max_steps"]

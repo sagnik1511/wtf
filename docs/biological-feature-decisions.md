@@ -139,6 +139,56 @@ The register distinguishes **implemented mechanisms**, experimental alternatives
 and evaluation status. Passing correctness, recovery or Python/C++ parity tests
 proves the mechanism executes as specified; it does not prove ecological value.
 
+### Aquatic shore and stranding vision
+
+**State:** needs evidence; adopted as a requested modeling choice, not a measured
+survival intervention. Fresh aquatic `habitat.vision` limits dry target cells to
+radius 2 from either observer surface, retaining normal water-to-water reach.
+While stranded it also caps all sight at radius 2 and animal inputs to one
+globally nearest visible identity. The [sight contract](food-web.md#aquatic-visual-cells)
+retains separate resource slots, physical eligibility, navigation danger and
+legacy captured controls.
+
+No matched survival/reproduction evaluation isolates this revision. Earlier
+three-chain GEP matching/return-window comparisons used captured legacy
+`water_only_vision: true`; their outcomes remain unchanged and cannot establish
+the new surface/stranding rule's benefit or harm. Reconsider the default only with
+a bounded, matched-seed evaluation that measures water return, stranding losses
+and sustained recruitment, separately from representation/compatibility tests.
+
+### Aquatic founder placement
+
+**State:** keep existing paired spawning; water-interior relocation remains an
+experiment-only control, without a new runtime mode or preset promotion.
+The coastal GEP starting configuration already uses adjacent opposite-sex fish
+pairs. The control therefore compares that existing placement with interior
+pairs and an unpaired ablation that randomizes only male fish positions while
+retaining female anchors and all nonfish positions.
+
+Three matched fresh ten-episode training chains per arm, at 1,500 steps per
+episode, gave mean fish founder lifespans of 180.5 / 223.5 / 133.6 steps for
+current pairs / interior pairs / unpaired fish. Total births were 7 / 1 / 2;
+fish went extinct in all 30 episodes of every arm. Interior placement improved
+founder lifespan in two chains and slightly reduced it in the third; its birth
+change was positive in one chain and negative in two. This does not establish
+a recruitment benefit despite longer pooled founder survival.
+
+Interior pairs retained their identities, headings and relative offsets, with
+all cells within Euclidean radius 2 of either endpoint water-filled and unblocked.
+The trials preserved damage, current aquatic vision, maturation, mating radius,
+mutual visibility/consent and resource placement. Each startup intervention left
+brain/body/RNG state untouched; private/species GEP memories started identically
+fresh per chain and then evolved separately within each arm;
+three chains, rather than 30 independent learning replicates, bound the evidence.
+Twenty-five-step readiness/mate-cue samples are sparse observations, not exact
+counts of mating opportunities. These placement comparisons do not isolate a
+vision-rule effect or compare GEP with neural policies.
+
+Keep interior placement local until matched checks show useful adult contact,
+offspring recruitment and sustained populations, rather than founder longevity
+alone. There is no unused production implementation to remove. See the
+[current calibration](calibration.md#aquatic-founder-placement).
+
 ## Compact evidence behind the recent decisions
 
 The recent rolling-hills comparisons used ordinary PPO, ten matched seeds,

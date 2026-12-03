@@ -1,4 +1,5 @@
 #include "controller_genesis.hpp"
+#include "gep_policy.hpp"
 namespace wtfcore {
 namespace {
 using Words = std::vector<std::uint32_t>;
@@ -91,14 +92,19 @@ Value make_controller_state(const Value &config,
              {"bias", zeros(count)}})});
         return initial_head(rows, false);
     };
-    auto hidden = dimensions(kind == "q_network"
-                                 ? config.at("hidden_layers")
-                                 : config.at("network").at("hidden_layers"));
+    std::vector<int> hidden;
+    if (kind != "gep")
+        hidden = dimensions(kind == "q_network"
+                                ? config.at("hidden_layers")
+                                : config.at("network").at("hidden_layers"));
     Value action_values = Value::array();
     for (const auto &name : actions)
         action_values.push(name);
     auto rng = random_from(individual_seed);
     auto training = random_from(seed_xor(individual_seed, 0x5F3759DF));
+    if (kind == "gep")
+        return make_gep_state(config, actions, rng.checkpoint(),
+                              training.checkpoint());
     if (kind == "q_network") {
         auto init = random_from(base_seed);
         int h = hidden.at(0);

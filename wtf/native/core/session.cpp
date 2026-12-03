@@ -1,5 +1,6 @@
 #include "session.hpp"
 #include "context.hpp"
+#include "gep_policy.hpp"
 #include "grpo_trials.hpp"
 #include "inheritance.hpp"
 #include "social.hpp"
@@ -130,7 +131,17 @@ Session::Session(const Value &payload)
     }
     if (world_.social())
         world_.social()->set_training(mode == "train");
+    for (const auto &[name, spec] : world_.config.at("species").fields()) {
+        const auto &config = world_.config.at("brains").at(spec.text("brain"));
+        if (config.text("type") == "gep")
+            gep_knowledge_[name] = std::make_shared<GEPMemory>(
+                config, config.get("gep").integer("shared_capacity", 512),
+                state_.get("gep_knowledge").get(name));
+    }
     refresh_context();
+    // Public case banks now have one typed owner; control reports never box
+    // them.
+    state_.erase("gep_knowledge");
     // The imported boundary tree is not a second live model/rollout bank.
     for (const auto *key : {"world", "brains", "champions", "lineage"})
         state_[key] = Value{};
@@ -143,7 +154,7 @@ void Session::refresh_context(
     bool masks = false, central = false;
     for (const auto &a : world_.animals()) {
         const auto &kind = brains_.at(a.integer("id"))->kind();
-        masks |= kind == "maskable_ppo";
+        masks |= kind == "maskable_ppo" || kind == "gep";
         central |= kind == "mappo";
     }
     std::unique_ptr<DecisionContext> decision;
@@ -156,11 +167,18 @@ void Session::refresh_context(
     }
     for (const auto &a : world_.animals()) {
         auto &brain = *brains_.at(a.integer("id"));
-        if (brain.kind() == "maskable_ppo") {
+        if (brain.kind() == "maskable_ppo" || brain.kind() == "gep") {
             Value mask = Value::array();
             for (bool valid : decision->action_mask(a, brain.actions()))
                 mask.push(valid);
             brain.set_context(object({{"mask", std::move(mask)}}));
+            if (brain.kind() == "gep") {
+                auto owner = std::to_string(state_.integer("run_index")) + ":" +
+                             std::to_string(world_.state.at("seed").i64()) +
+                             ":" + std::to_string(a.integer("id"));
+                brain.set_gep_shared(gep_knowledge_.at(a.text("species")),
+                                     owner);
+            }
         } else if (brain.kind() == "mappo") {
             auto current = values(contexts->at(a.text("species")));
             brain.set_context(
@@ -279,6 +297,12 @@ void Session::step() {
                                                       : &found->second,
                                   dead.count(id), limit && !dead.count(id));
         }
+    if (training)
+        for (int id : previous_ids)
+            if (brains_.at(id)->kind() == "gep") {
+                auto pool = gep_knowledge_.at(previous_species.at(id));
+                brains_.at(id)->publish_gep_updates(*pool);
+            }
     lap(3);
     Value::Array tracked, newborns;
     for (int id : previous_ids) {
@@ -463,6 +487,12 @@ void Session::load_consequences(const Value &state) {
     observations_ = observe(world_);
     refresh_context();
 }
+Value Session::gep_knowledge_state() const {
+    Value out = Value::object();
+    for (const auto &[name, pool] : gep_knowledge_)
+        out[name] = pool->checkpoint();
+    return out;
+}
 Value Session::metadata() const {
     Value out = state_;
     out["finished_run"] = finished_;
@@ -473,6 +503,8 @@ Value Session::metadata() const {
 }
 Value Session::checkpoint_metadata() {
     Value out = state_;
+    if (!gep_knowledge_.empty())
+        out["gep_knowledge"] = gep_knowledge_state();
     out["world"] = world_.checkpoint();
     out["brains"] = Value();
     out["champions"] = champions_.entries();
@@ -504,7 +536,8 @@ Value Session::observations() const {
         int id = animal.integer("id");
         const auto &obs = observations_.at(id);
         Value row = world_observation_values(
-            obs, brains_.at(id)->config().integer("observation_version", 1));
+            obs, brains_.at(id)->config().integer("observation_version", 1),
+            !brains_.at(id)->config().contains("gep_scene"));
         out[std::to_string(id)] = std::move(row);
     }
     return out;

@@ -9,6 +9,9 @@ from wtf.simulation.observations import raw_feature_names, OPPORTUNITY_NAMES
 from wtf.simulation.tracking import scent_channels
 
 
+SCENT_PARTS = ("direction forward", "direction right", "strength", "freshness")
+
+
 @dataclass(frozen=True, slots=True)
 class CompactLayout:
     """Immutable complete ordering; indices refer to canonical V5 sensed values."""
@@ -99,15 +102,7 @@ def _layout(key):
                 )
     scent_start = len(names)
     for species, sex in scent_channels(template):
-        names.extend(
-            f"Scent {species} {sex} {part}"
-            for part in (
-                "direction forward",
-                "direction right",
-                "strength",
-                "freshness",
-            )
-        )
+        names.extend(f"Scent {species} {sex} {part}" for part in SCENT_PARTS)
     if template.get("observation_version", 1) >= 8:
         names = [
             name.replace("Prey ", "Edible animal ").replace("Predator ", "Threat ")

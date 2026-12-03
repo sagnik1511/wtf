@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **371 public documentation pages**, **138 visual files**
+Coverage: **375 public documentation pages**, **140 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -64,8 +64,9 @@ and **8 identical viewer branding copies**.
 | [Adding or changing policy models](extending-policies.md) | [Home](index.md) → [new policies](extending-policies.md) |
 | [Custom geography, physics and animal actions](extending-worlds-and-actions.md) | [Home](index.md) → [new geography/actions](extending-worlds-and-actions.md) |
 | [Environment feedback contracts](feedback-review.md) | [Home](index.md) → [feedback contracts](feedback-review.md) |
-| [Selective feeding, habitats and relationship observations](food-web.md) | [Home](index.md) → [Food webs and habitats](food-web.md) |
+| [Selective feeding, habitats and relationship observations25 exceeds the land cap. On the right, #7 is the nearest animal inside the](food-web.md) | [Home](index.md) → [Food webs and habitats](food-web.md) |
 | [Geography, rivers and elevation](geography.md) | [Home](index.md) → [geography](geography.md) |
+| [GEP — General Experience Policy](gep.md) | [Home](index.md) → [GEP — General Experience Policy](gep.md) |
 | [Get started](getting-started/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Installation and first experiment](getting-started/index.md) |
 | [Wildlife Trial Framework](index.md) | [Home](index.md) |
 | [Install Wildlife Trial Framework](installation.md) | [Home](index.md) → [Installation](installation.md) |
@@ -134,6 +135,7 @@ and **8 identical viewer branding copies**.
 | [WTF symbol motion dark (SVG)](visual-previews/branding/wtf-symbol-motion-dark-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [WTF symbol motion dark (SVG)](visual-previews/branding/wtf-symbol-motion-dark-svg.md) |
 | [WTF symbol motion light (SVG)](visual-previews/branding/wtf-symbol-motion-light-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [WTF symbol motion light (SVG)](visual-previews/branding/wtf-symbol-motion-light-svg.md) |
 | [Additional policy structures (SVG)](visual-previews/diagrams/additional-policy-structures-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Additional policy structures (SVG)](visual-previews/diagrams/additional-policy-structures-svg.md) |
+| [Aquatic stranded sight (SVG)](visual-previews/diagrams/aquatic-stranded-sight-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Aquatic stranded sight (SVG)](visual-previews/diagrams/aquatic-stranded-sight-svg.md) |
 | [Champion chaining between runs (SVG)](visual-previews/diagrams/champion-chaining-between-runs-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Champion chaining between runs (SVG)](visual-previews/diagrams/champion-chaining-between-runs-svg.md) |
 | [Child only mutation path (SVG)](visual-previews/diagrams/child-only-mutation-path-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Child only mutation path (SVG)](visual-previews/diagrams/child-only-mutation-path-svg.md) |
 | [Choose checks for the change (SVG)](visual-previews/diagrams/choose-checks-for-the-change-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Choose checks for the change (SVG)](visual-previews/diagrams/choose-checks-for-the-change-svg.md) |
@@ -148,6 +150,7 @@ and **8 identical viewer branding copies**.
 | [Food web decisions (SVG)](visual-previews/diagrams/food-web-decisions-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Food web decisions (SVG)](visual-previews/diagrams/food-web-decisions-svg.md) |
 | [From configuration to experiment (SVG)](visual-previews/diagrams/from-configuration-to-experiment-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [From configuration to experiment (SVG)](visual-previews/diagrams/from-configuration-to-experiment-svg.md) |
 | [From recorded behavior to an assessment (SVG)](visual-previews/diagrams/from-recorded-behavior-to-an-assessment-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [From recorded behavior to an assessment (SVG)](visual-previews/diagrams/from-recorded-behavior-to-an-assessment-svg.md) |
+| [Gep policy (SVG)](visual-previews/diagrams/gep-policy-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Gep policy (SVG)](visual-previews/diagrams/gep-policy-svg.md) |
 | [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) |
 | [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) |
 | [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) |
@@ -376,6 +379,7 @@ and **8 identical viewer branding copies**.
 | [0.1.0.10 Lean inference and shared habitat setup](releases/0.1.0.10.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.10.md) |
 | [0.1.0.11 Sharp, compact board playback](releases/0.1.0.11.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.11](releases/0.1.0.11.md) |
 | [0.1.0.12 Separate aquatic resource settings](releases/0.1.0.12.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.12](releases/0.1.0.12.md) |
+| [0.1.0.13 General Experience Policy](releases/0.1.0.13.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.13.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
 | [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |
@@ -416,6 +420,7 @@ and **8 identical viewer branding copies**.
 | Visual file | Click sequence from Home |
 | --- | --- |
 | `assets/diagrams/additional-policy-structures.svg` | [Home](index.md) → [All visuals](visuals.md) → [additional-policy-structures.svg](assets/diagrams/additional-policy-structures.svg) |
+| `assets/diagrams/aquatic-stranded-sight.svg` | [Home](index.md) → [All visuals](visuals.md) → [aquatic-stranded-sight.svg](assets/diagrams/aquatic-stranded-sight.svg) |
 | `assets/diagrams/champion-chaining-between-runs.svg` | [Home](index.md) → [All visuals](visuals.md) → [champion-chaining-between-runs.svg](assets/diagrams/champion-chaining-between-runs.svg) |
 | `assets/diagrams/child-only-mutation-path.svg` | [Home](index.md) → [All visuals](visuals.md) → [child-only-mutation-path.svg](assets/diagrams/child-only-mutation-path.svg) |
 | `assets/diagrams/choose-checks-for-the-change.svg` | [Home](index.md) → [All visuals](visuals.md) → [choose-checks-for-the-change.svg](assets/diagrams/choose-checks-for-the-change.svg) |
@@ -430,6 +435,7 @@ and **8 identical viewer branding copies**.
 | `assets/diagrams/food-web-decisions.svg` | [Home](index.md) → [All visuals](visuals.md) → [food-web-decisions.svg](assets/diagrams/food-web-decisions.svg) |
 | `assets/diagrams/from-configuration-to-experiment.svg` | [Home](index.md) → [All visuals](visuals.md) → [from-configuration-to-experiment.svg](assets/diagrams/from-configuration-to-experiment.svg) |
 | `assets/diagrams/from-recorded-behavior-to-an-assessment.svg` | [Home](index.md) → [All visuals](visuals.md) → [from-recorded-behavior-to-an-assessment.svg](assets/diagrams/from-recorded-behavior-to-an-assessment.svg) |
+| `assets/diagrams/gep-policy.svg` | [Home](index.md) → [All visuals](visuals.md) → [gep-policy.svg](assets/diagrams/gep-policy.svg) |
 | `assets/diagrams/grpo-trial-isolation.svg` | [Home](index.md) → [All visuals](visuals.md) → [grpo-trial-isolation.svg](assets/diagrams/grpo-trial-isolation.svg) |
 | `assets/diagrams/habitat-lifecycle.svg` | [Home](index.md) → [All visuals](visuals.md) → [habitat-lifecycle.svg](assets/diagrams/habitat-lifecycle.svg) |
 | `assets/diagrams/inspector-current-and-sampled.svg` | [Home](index.md) → [All visuals](visuals.md) → [inspector-current-and-sampled.svg](assets/diagrams/inspector-current-and-sampled.svg) |

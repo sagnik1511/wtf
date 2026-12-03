@@ -11,6 +11,8 @@ class Session {
     bool profile_ = false;
     std::array<double, 8> phase_seconds_{};
     Value state_;
+    std::map<std::string, std::shared_ptr<GEPMemory>> gep_knowledge_;
+    Value gep_knowledge_state() const;
     World world_;
     Champions champions_;
     std::map<int, std::unique_ptr<Controller>> brains_;

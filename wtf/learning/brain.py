@@ -28,6 +28,12 @@ INTENT_INPUTS = 45
 
 def observation_inputs(config):
     """Compute the observation width required by the brain contract."""
+    if config.get("type") == "gep" and "gep_scene" in config:
+        # Scene inputs are already compact; their named species contract fixes width.
+        # pylint: disable=import-outside-toplevel
+        from wtf.simulation.gep_scene import scene_names
+
+        return len(scene_names(config))
     if config.get("observation_version", 1) >= 7:
         return compact_layout(config).width
     if config.get("observation_version", 1) == 6:

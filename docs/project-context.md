@@ -19,7 +19,15 @@ uses V8 relationship observations; most other presets retain V7. Configured
 threats inform learned actions, never automatic fleeing. Optional top-level
 `aquatic_resources` separates water initial quantity, capacity, growth and algae/plant
 appearance; placement counts remain a subset of `resources.patch_count`. Omission
-preserves shared legacy budgets and glyphs. Follow
+preserves shared legacy budgets and glyphs. Fresh aquatic species additionally
+receive `habitat.vision`: dry targets have an extra land-radius cap of 2 from
+either surface; water-to-water sight keeps its configured range. While stranded,
+cap all targets at radius 2 and animal inputs to one globally nearest visible ID.
+Fresh loading fills missing land_radius even in an explicit vision object;
+restore preserves captured absence and older vision blocks without that field.
+Legacy `water_only_vision` true still restricts target cells to water, false
+stays normal, and cannot combine with `vision`. Keep habitat danger/scent and input scales unchanged; see
+[aquatic sight](food-web.md#aquatic-visual-cells). Follow
 [Tutorial 7](tutorials/07-food-web-and-habitats.md) for a complete local variant.
 
 
@@ -44,6 +52,25 @@ Do not infer support from a schema enum or successful constructor alone.
 The [world/action extension guide](extending-worlds-and-actions.md) separates
 new map symbols and action subsets from genuinely new physics/actions, including
 masks, native fallbacks, reward events, replay and viewer integration.
+
+## Non-neural GEP ownership
+
+[GEP — General Experience Policy](gep.md) uses private bounded case memories and
+one shared same-species bank, not neural weights or an optimizer. Its optional
+`gep_scene` encodes all currently visible animals as fuzzy named-species bands
+and overlapping interaction roles, with combined movement/geography cues.
+Widths/species order enter the signature. Preserve exact physical eligibility,
+visibility and read-only replay; never turn role membership into forced actions.
+The species bank intentionally shares aggregated reward-derived return statistics,
+not raw reward sequences, pending private windows or neural training trajectories.
+Return windows attribute reward; they do not expire retained memory. Recency is
+measured in completed bank updates. Retention protects the last known prototype
+per represented action when capacity permits; an insufficient budget falls back
+to global priority. Shared lookups exclude origins already in
+private memory. Champion exports retain private cases; checkpoints retain shared
+banks once. Newborns merge bounded independent parent memories and reset pending
+training/RNG state; neural weight mutation skips GEP evidence. GEP does not consume
+neural consequence adapters, and `learning_rate_multiplier` is inapplicable.
 
 ## Native CLI ownership
 
@@ -88,7 +115,7 @@ totals; missing timing stays continuous, contexts 512 and horizon 16. Explicit
 root/brain opt-outs, context/both scopes, episode timing and persistence false
 remain authoritative. Raw validation and exact restore/import keep old omissions
 off/context/nonpersistent. Changed input contracts require fresh or matching
-brains; native genesis uses capability 13. This requested modeling default is
+brains; native genesis uses capability 17. This requested modeling default is
 not evidence of higher births. Local witnesses and auxiliary objectives remain
 opt-in. Fresh V7 consumers use late routing, while `consequence_integration: input`
 with no adapter preserves early inputs. See [defaults and controls](social-learning.md#fresh-defaults-and-explicit-controls).
@@ -545,7 +572,7 @@ body, range and heading, with independent wall/water/night rules. Dedicated
 mate cues, approach feedback, physical masks and final birth resolution share
 this reciprocal gate independently of general target top-k. Explicit false or
 captured omission retains prior LOS/one-way-cue behavior. No brain width,
-signature or artifact format changes; native execution needs capability 13.
+signature or artifact format changes; native execution needs capability 17.
 See [lifecycle semantics](lifecycle.md#mutual-visual-access).
 
 ## Optional mate-seeking controls

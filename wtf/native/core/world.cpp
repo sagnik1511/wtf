@@ -298,10 +298,57 @@ bool in_visual_field(int dx, int dy, int heading, int degrees) {
                ? dot >= 0 || dot * dot <= (dx * dx + dy * dy) * c
                : dot >= 0 && (!c || dot * dot >= (dx * dx + dy * dy) * c);
 }
+bool World::aquatic_sight_allows(const Value &observer, int x, int y) const {
+    const auto &habitat = species(observer).get("habitat");
+    if (habitat.text("mode") != "aquatic")
+        return true;
+    if (habitat.flag("water_only_vision") && !depth(x, y))
+        return false;
+    const auto &vision = habitat.get("vision");
+    if (vision.contains("land_radius") && !depth(x, y)) {
+        int dx = x - observer.integer("x"), dy = y - observer.integer("y");
+        int radius = vision.integer("land_radius");
+        if (dx * dx + dy * dy > radius * radius)
+            return false;
+    }
+    if (!habitat.get("vision").null() &&
+        !depth(observer.integer("x"), observer.integer("y"))) {
+        int dx = x - observer.integer("x"), dy = y - observer.integer("y");
+        int radius = habitat.get("vision").integer("stranded_radius", 2);
+        return dx * dx + dy * dy <= radius * radius;
+    }
+    return true;
+}
+std::optional<std::set<int>>
+World::observed_animal_ids(const Value &observer) const {
+    const auto &habitat = species(observer).get("habitat");
+    if (habitat.text("mode") != "aquatic" || habitat.get("vision").null() ||
+        depth(observer.integer("x"), observer.integer("y")))
+        return std::nullopt;
+    std::vector<std::pair<int, int>> candidates;
+    for (const auto &other : animals()) {
+        int identity = other.integer("id");
+        int dx = other.integer("x") - observer.integer("x"),
+            dy = other.integer("y") - observer.integer("y");
+        int radius = habitat.get("vision").integer("stranded_radius", 2);
+        if (identity == observer.integer("id") ||
+            dx * dx + dy * dy > radius * radius || !sees(observer, other))
+            continue;
+        candidates.emplace_back(dx * dx + dy * dy, identity);
+    }
+    std::sort(candidates.begin(), candidates.end());
+    std::set<int> selected;
+    int count = habitat.get("vision").integer("stranded_animal_limit", 1);
+    for (int i = 0; i < count && i < int(candidates.size()); ++i)
+        selected.insert(candidates[i].second);
+    return selected;
+}
 bool World::sees(const Value &observer, const Value &target) const {
     int x = observer.integer("x"), y = observer.integer("y");
     int tx = target.integer("x"), ty = target.integer("y");
     int dx = tx - x, dy = ty - y;
+    if (!aquatic_sight_allows(observer, tx, ty))
+        return false;
     const auto &b = body(observer);
     int radius = b.integer("vision_radius"),
         bonus = has_terrain() ? b.integer("water_vision_bonus") : 0;

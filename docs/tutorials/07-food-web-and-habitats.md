@@ -18,7 +18,7 @@ calibration result or a promise of stable populations.
 
 Use `--engine python` instead if you want the reference implementation; it does
 not need a native build. For a quick smoke run, append `--steps 100`. Native
-capability 13 is required; a stale extension should be rebuilt rather than used
+capability 17 is required; a stale extension should be rebuilt rather than used
 with incomplete habitat rules.
 
 Load the recording in the local viewer and select an animal. Fish should begin

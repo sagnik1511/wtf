@@ -73,6 +73,9 @@ def mutate_weights(brain, settings, rng):
 
 def mutate_birth(world, birth, parent_brain, child_brain=None):
     """Return a newborn policy/event; callers provide the crossed child policy."""
+    if parent_brain.config["type"] == "gep":
+        # This policy has no weight genome; inherited case statistics stay factual.
+        return parent_brain if child_brain is None else child_brain, None
     child = world.animals[birth.target]
     settings = world.config["species"][child.species].get("mutation")
     seed = offspring_seed(world, birth.target)

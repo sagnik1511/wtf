@@ -2,6 +2,7 @@
 #include "habitat.hpp"
 #include "random.hpp"
 #include <map>
+#include <optional>
 #include <set>
 #include <unordered_map>
 namespace wtfcore {
@@ -114,6 +115,9 @@ class World {
     bool blocked(int x, int y) const;
     bool visible(int x0, int y0, int x1, int y1) const;
     bool sees(const Value &observer, const Value &target) const;
+    bool aquatic_sight_allows(const Value &observer, int x, int y) const;
+    std::optional<std::set<int>>
+    observed_animal_ids(const Value &observer) const;
     bool mating_visible(const Value &first, const Value &second) const;
     WorldStep advance(const std::map<int, std::string> &actions);
     Value checkpoint();

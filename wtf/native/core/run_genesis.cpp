@@ -3,6 +3,8 @@
 #include "competition_defaults.hpp"
 #include "context.hpp"
 #include "controller_genesis.hpp"
+#include "gep_policy.hpp"
+#include "gep_scene.hpp"
 #include "inheritance.hpp"
 #include "lineage_policy.hpp"
 #include "observation_layout.hpp"
@@ -210,19 +212,35 @@ Value native_model_signature(const Value &c,
     auto layout = shared_observation_layout(c);
     auto kind = c.text("type");
     int version = c.integer("observation_version", 1);
-    Value out =
-        object({{"observation_version", version},
-                {"inputs", std::int64_t(layout->width())},
-                {"algorithm", kind},
-                {"hidden_layers", kind == "q_network"
-                                      ? c.at("hidden_layers")
-                                      : c.at("network").at("hidden_layers")},
-                {"activation", "tanh"},
-                {"actions", strings(actions)},
-                {"value_head", kind == "ppo" || kind == "a2c" ||
-                                   kind == "recurrent_ppo" ||
-                                   kind == "maskable_ppo" || kind == "mappo" ||
-                                   kind == "trpo" || kind == "lstm_ppo"}});
+    Value out;
+    if (kind == "gep")
+        out = object({{"observation_version", version},
+                      {"inputs", std::int64_t(layout->width())},
+                      {"algorithm", kind},
+                      {"hidden_layers", Value::array()},
+                      {"activation", "none"},
+                      {"actions", strings(actions)},
+                      {"value_head", false},
+                      {"compact_state_version", 1},
+                      {"gep_config", c}});
+    else
+        out = object(
+            {{"observation_version", version},
+             {"inputs", std::int64_t(layout->width())},
+             {"algorithm", kind},
+             {"hidden_layers", kind == "q_network"
+                                   ? c.at("hidden_layers")
+                                   : c.at("network").at("hidden_layers")},
+             {"activation", "tanh"},
+             {"actions", strings(actions)},
+             {"value_head", kind == "ppo" || kind == "a2c" ||
+                                kind == "recurrent_ppo" ||
+                                kind == "maskable_ppo" || kind == "mappo" ||
+                                kind == "trpo" || kind == "lstm_ppo"}});
+    if (kind == "gep" && c.contains("gep_scene")) {
+        out["gep_scene"] = c.at("gep_scene");
+        out["inputs"] = std::int64_t(gep_scene_names(c).size());
+    }
     if (version >= 7) {
         out["observation_actions"] = strings(layout->actions);
         for (auto key : {"compact_layout_version", "movement_summary_version",
@@ -309,7 +327,9 @@ Value native_model_snapshot(const Value &brain, const Value &signature) {
         {{"signature", signature},
          {"precision", brain.contains("precision") ? brain.at("precision")
                                                    : Value("float64")},
-         {"parameters", brain.at("config").text("type") == "q_network"
+         {"parameters", brain.at("config").text("type") == "gep"
+                            ? object({{"memory", brain.at("memory")}})
+                        : brain.at("config").text("type") == "q_network"
                             ? brain.at("weights")
                             : brain.at("network")}});
     for (auto key : {"auxiliary", "late"})
@@ -323,6 +343,12 @@ void load_native_model_weights(Value &brain, const Value &model,
         throw std::runtime_error(
             "Saved brain algorithm, architecture, observation version or "
             "action order is incompatible");
+    if (brain.at("config").text("type") == "gep") {
+        GEPMemory memory(brain.at("config"), -1,
+                         model.at("parameters").at("memory"));
+        brain["memory"] = memory.checkpoint();
+        return;
+    }
     bool q = brain.at("config").text("type") == "q_network";
     auto parameters = packed_like(model.at("parameters"),
                                   brain.at(q ? "weights" : "network"));
@@ -603,7 +629,7 @@ Value start_native_run(Value s) {
         for (const auto &[name, spec] : config.at("species").fields()) {
             auto b = config.at("brains").at(spec.text("brain"));
             double multiplier = spec.num("learning_rate_multiplier", 1.0);
-            if (multiplier != 1.0)
+            if (multiplier != 1.0 && b.text("type") != "gep")
                 b["learning_rate"] = b.num("learning_rate") * multiplier;
             auto actions = action_names(spec.at("allowed_actions"));
             auto signature = native_model_signature(b, actions);
@@ -704,10 +730,15 @@ Value start_native_run(Value s) {
     Value observations = Value::object();
     for (const auto &[id, o] : observed)
         observations[std::to_string(id)] =
-            world_observation_values(o, s.at("brains")
-                                            .at(std::to_string(id))
-                                            .at("config")
-                                            .integer("observation_version", 1));
+            world_observation_values(o,
+                                     s.at("brains")
+                                         .at(std::to_string(id))
+                                         .at("config")
+                                         .integer("observation_version", 1),
+                                     !s.at("brains")
+                                          .at(std::to_string(id))
+                                          .at("config")
+                                          .contains("gep_scene"));
     return object({{"checkpoint", s},
                    {"observations", observations},
                    {"signatures", signatures}});

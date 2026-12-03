@@ -4,7 +4,9 @@
 
 During training, a newborn can receive a small sparse change after inheriting its
 parents' mixed learned weights. Both parents are unchanged by crossover/mutation. Founders and existing adults
-are not mutated. All fourteen algorithms support this optional mechanism.
+are not mutated. All fourteen neural algorithms support this optional mechanism.
+[GEP](gep.md) has no neural weight genome: its independent child memory can merge
+parent cases, but weight mutation does not perturb retained experience statistics.
 
 
 ## Child-only mutation path

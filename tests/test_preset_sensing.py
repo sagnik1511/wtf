@@ -43,7 +43,7 @@ class PresetSensingTests(unittest.TestCase):
                     template = c["brains"][spec["brain"]]
                     self.assertEqual(
                         template["observation_version"],
-                        8 if path.stem == "coastal_watershed" else 7,
+                        8 if path.stem in ("coastal_watershed", "gep") else 7,
                     )
                     self.assertEqual(
                         template["observation_actions"], spec["allowed_actions"]

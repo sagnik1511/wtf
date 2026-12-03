@@ -11,6 +11,7 @@
   "environments/dense_obstacles.json",
   "environments/dqn.json",
   "environments/enclosed_valleys.json",
+  "environments/gep.json",
   "environments/grasslands.json",
   "environments/grpo.json",
   "environments/highlands.json",

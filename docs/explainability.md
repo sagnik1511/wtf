@@ -5,13 +5,26 @@
 [Playback](recording.md#visual-agent-inspector) · [Saved brains](brain-library.md) · [Performance](performance.md#sampled-animal-activations)
 
 Select an animal on the board, or enter its **Animal ID** and click **Inspect**.
-**Watch animal brain** shows that animal's own sampled activations as replay
-plays. **Explain saved brain** opens the separate archived-champion comparison.
+**Watch animal brain** shows that animal's own sampled predictions as replay
+plays: neural activations for neural learners, or matching evidence for GEP. **Explain saved brain** opens the separate archived-champion comparison.
 These are different data sources; the recorded activity view needs no champion
 archive or explanation API request.
 
 To edit several inputs outside playback, open the separate [saved-brain input
 playground](#saved-brain-input-playground) from an archived explanation.
+
+## GEP matching explanations
+
+[GEP](gep.md) has no neural activations or gradient routes. The inspector and
+Watch window show its compact scene, expected-return scores, retained memory
+sizes and actual matched cases. A saved champion explanation or input playground
+uses the champion's **private** case bank; it does not silently restore the live
+species bank. Read [the data-source and inference limits](gep.md#inspect-replay-and-saved-memory-predictions)
+before comparing those outputs with a replay sample.
+
+`record_activations` controls neural visualization arrays. GEP's compact match
+summaries follow ordinary diagnostic sampling; use `gep.diagnostics_matches`
+and diagnostic cadence to bound them. Full case banks stay in models/checkpoints.
 
 ## Recorded animal activations
 
@@ -26,7 +39,7 @@ The [inspector appearance sheet](viewer-visual-reference.md#inspector-and-brain-
 
 ![Actual animal activity is sampled into compact diagnostic arrays and displayed for the selected animal during playback](assets/structures/animal-activation-replay.svg)
 
-New recordings capture hidden-layer activations for every living animal whenever
+New recordings capture hidden-layer activations for living neural controllers whenever
 normal brain diagnostics are sampled: the first recorded frame of each chunk,
 the configured diagnostic interval, and forced final samples. The inspector
 puts observed inputs and action scores first, with rank-based structure detail.

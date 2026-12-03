@@ -9,6 +9,11 @@ const el = (tag, text, cls) => {
   return n;
 };
 export function inputGroup(label) {
+  if (/^Move /.test(label)) return 'Movement affordances';
+  if (/^(Food|Edible animal|Threat|Peer|Mate|Competition) role /.test(label))
+    return 'Role pressure and bearing';
+  if (/^Species .+ band \d+ density$/.test(label))
+    return 'Species abundance by distance band';
   if (/^Species action /.test(label)) return 'General consequences';
   if (/^Consequence /.test(label)) return 'Context consequences';
   if (/^Collective /.test(label)) return 'Local witnessed outcomes';
@@ -35,11 +40,18 @@ export function controlSpec(feature) {
     };
   const flag =
     /^Habitat (aquatic|flying)$/.test(label) ||
+    /^Move .+ passable$/.test(label) ||
     /^(Blocked (front|right|back|left)|Self ready|Mate (present|ready|consent)|Self consent|Consenting pair|Pair opportunity|(Attack|Eat|Swim) possible now)$/.test(
       label,
     ) ||
     /^(Food|Prey|Predator|Edible animal|Threat) \d+ present$/.test(label);
   if (flag && (value === 0 || value === 1)) return { type: 'checkbox' };
+  if (
+    /^Hunger$|^Move .+ (effort|habitat danger|peer blocker|edible blocker|threat blocker)$|^(Food|Edible animal|Threat|Peer|Mate|Competition) role pressure$|^Species .+ band \d+ density$/.test(
+      label,
+    )
+  )
+    return { type: 'range', min: 0, max: 1 };
   // Signed bounds are deliberately conservative for unknown/legacy layouts.
   // Preserve the exact initial value, even if outside the editable range.
   return { type: 'range', min: -1, max: 1 };
@@ -93,7 +105,14 @@ export function contextFromURL(search) {
 export function outputComparison(baseline, draft) {
   const root = el('div', undefined, 'playground-output-list');
   root.append(
-    el('h3', baseline.policy ? 'Action probabilities' : 'Action Q estimates'),
+    el(
+      'h3',
+      baseline.policy
+        ? 'Action probabilities'
+        : baseline.algorithm === 'gep'
+          ? 'Experience-based expected returns'
+          : 'Action Q estimates',
+    ),
   );
   const changed = new Map(draft.outputs.map((r) => [r.action, r]));
   for (const before of baseline.outputs) {

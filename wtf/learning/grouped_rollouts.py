@@ -41,6 +41,18 @@ def other_action(
     # pylint: disable=import-outside-toplevel
 
     kind = brain.config["type"]
+    if kind == "gep":
+        from wtf.learning.contextual_ppo import action_mask
+
+        mask = action_mask(
+            world,
+            world.animals[animal_id],
+            brain.actions,
+            occupied,
+            populations,
+            mating_context,
+        )
+        return brain.trial_action(observation, rng, mask)
     if kind in ("recurrent_ppo", "lstm_ppo"):
         hidden = memories[animal_id]
         outputs, memories[animal_id] = brain.network.step(observation, hidden)
@@ -121,7 +133,9 @@ def collect_group(world, brains, focal_id, *, reuse_world=True):
 
     initial_prediction_plan = policy_plan({i: brains[i] for i in world.animals})
     group = []
-    has_masks = any(brains[i].config["type"] == "maskable_ppo" for i in world.animals)
+    has_masks = any(
+        brains[i].config["type"] in ("maskable_ppo", "gep") for i in world.animals
+    )
     reusable_generators = {i: random.Random(0) for i in states if i != focal_id}
     trial = None
     initial_observations = None
@@ -205,6 +219,8 @@ def collect_group(world, brains, focal_id, *, reuse_world=True):
                         policies[event.mate],
                         offspring_seed(trial, event.target),
                     )
+                    if child_policy.config["type"] == "gep":
+                        child_policy.set_shared(policies[event.actor].shared, "")
                     from wtf.learning.mutation import mutate_birth
 
                     policies[event.target], mutation_event = mutate_birth(

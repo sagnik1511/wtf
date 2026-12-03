@@ -115,6 +115,9 @@ class ChampionBook:
         # meet a count obscures the contract.
         # pylint: disable=too-many-locals
 
+        if brain.config["type"] == "gep":
+            # Case statistics have variable shape; do not treat them as NN arrays.
+            return model_snapshot(brain)
         layers = (
             (brain.weights,)
             if brain.config["type"] == "q_network"

@@ -40,6 +40,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | Theme-aware preview | Original file / variant |
 | --- | --- |
 | [Additional policy structures (SVG)](visual-previews/diagrams/additional-policy-structures-svg.md) | [additional-policy-structures.svg](assets/diagrams/additional-policy-structures.svg) |
+| [Aquatic stranded sight (SVG)](visual-previews/diagrams/aquatic-stranded-sight-svg.md) | [aquatic-stranded-sight.svg](assets/diagrams/aquatic-stranded-sight.svg) |
 | [Champion chaining between runs (SVG)](visual-previews/diagrams/champion-chaining-between-runs-svg.md) | [champion-chaining-between-runs.svg](assets/diagrams/champion-chaining-between-runs.svg) |
 | [Child only mutation path (SVG)](visual-previews/diagrams/child-only-mutation-path-svg.md) | [child-only-mutation-path.svg](assets/diagrams/child-only-mutation-path.svg) |
 | [Choose checks for the change (SVG)](visual-previews/diagrams/choose-checks-for-the-change-svg.md) | [choose-checks-for-the-change.svg](assets/diagrams/choose-checks-for-the-change.svg) |
@@ -54,6 +55,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Food web decisions (SVG)](visual-previews/diagrams/food-web-decisions-svg.md) | [food-web-decisions.svg](assets/diagrams/food-web-decisions.svg) |
 | [From configuration to experiment (SVG)](visual-previews/diagrams/from-configuration-to-experiment-svg.md) | [from-configuration-to-experiment.svg](assets/diagrams/from-configuration-to-experiment.svg) |
 | [From recorded behavior to an assessment (SVG)](visual-previews/diagrams/from-recorded-behavior-to-an-assessment-svg.md) | [from-recorded-behavior-to-an-assessment.svg](assets/diagrams/from-recorded-behavior-to-an-assessment.svg) |
+| [Gep policy (SVG)](visual-previews/diagrams/gep-policy-svg.md) | [gep-policy.svg](assets/diagrams/gep-policy.svg) |
 | [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) | [grpo-trial-isolation.svg](assets/diagrams/grpo-trial-isolation.svg) |
 | [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) | [habitat-lifecycle.svg](assets/diagrams/habitat-lifecycle.svg) |
 | [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) | [inspector-current-and-sampled.svg](assets/diagrams/inspector-current-and-sampled.svg) |

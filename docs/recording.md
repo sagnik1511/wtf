@@ -475,3 +475,13 @@ only through the current replay step and include both sexes. The trend History
 window does not truncate the heatmap. One pass updates current combined/species grids; filtering reuses them.
 No new replay data or per-frame grid archive is stored. See
 [movement reconstruction and memory boundaries](tracking.md#replay-time-movement-heatmap).
+
+## GEP matching samples
+
+[GEP playback](gep.md#inspect-replay-and-saved-memory-predictions) records actual
+compact inputs, expected-return action scores and bounded matched-case summaries
+at the configured diagnostic cadence. It has no neural hidden-activation arrays.
+Full personal/species banks and pending return windows belong to models or exact
+checkpoints, not repeated replay frames. The inspector and Watch window label
+matching evidence explicitly. Archived what-if explanations use private champion
+memory; they cannot silently recreate the live species bank.

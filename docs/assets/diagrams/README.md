@@ -112,3 +112,16 @@ Regenerate only the CUDA architecture diagrams without refreshing other assets:
 
 [Native experiment boundary](native-ppo-episode.svg) shows native genesis,
 private learners, lifecycle ownership, Python queries and the unchanged artifact layer; see [native execution](../../native-engine.md).
+
+
+## Aquatic sight comparison
+
+[Aquatic water versus stranded sight](aquatic-stranded-sight.svg) is an editable,
+hand-authored SVG source linked from [aquatic visual cells](../../food-web.md#aquatic-visual-cells).
+The illustrative grids separate geometric range/FOV from the global animal
+selection budget and show that resources use separate slots. The example uses
+a 150° field, configured water radius three, close land-target radius two from
+either observer surface and stranded radius two. Filled water animal #19 and
+close land animal #7 contrast with farther excluded land animal #25; the right
+panel isolates nearest-one selection. It is not a saved run or measured survival
+result. CSS palettes support both site themes.

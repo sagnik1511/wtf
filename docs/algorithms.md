@@ -6,7 +6,7 @@ Use [the customization handbook](customization.md) for setup changes, or [the ne
 
 Commands in this guide run from the project root.
 
-The `species.<name>.brain` field selects a template in `brains`. Each animal receives its own model, optimizer, random streams and experience storage; referencing a common template never shares live weights between animals. The supplied baseline remains the existing Q-network comparison.
+The `species.<name>.brain` field selects a template in `brains`. Each animal receives its own controller, random streams and personal experience storage; neural learners also own their optimizer; referencing a common template never shares live weights between animals. The supplied baseline remains the existing Q-network comparison.
 
 ```sh
 .venv/bin/python -m wtf.cli environments/ppo.json --runs 1
@@ -18,9 +18,19 @@ changing training frequency. Presets use prey 1.0× and predator 1.25×; see
 [species learning rates](configuration.md#learning-rates-per-species).
 
 
+## Non-neural experience matching
+
+[GEP — General Experience Policy](gep.md) uses bounded personal and same-species
+case memories instead of a neural network. Its optional direct scene combines
+movement geometry, overlapping interaction roles and per-species fuzzy distance
+bands. It supports configurable matching, selective retention, Python/C++ CPU
+execution and saved-memory explanations. Use `python -m wtf run gep`; it has no
+network depth, optimizer, neural learning rate or late-consequence adapter.
+The fourteen neural learners below retain their existing contracts.
+
 ## V7 and late consequence support
 
-All fourteen algorithms accept compact V7 observations, optional movement
+All fourteen neural algorithms accept compact V7 observations, optional movement
 summaries and four-value scent. Fresh V7 consequence consumers use a private
 learned late adjustment after the physical forward pass. Categorical algorithms
 train the final distribution; value algorithms train adjusted Q predictions with

@@ -347,10 +347,20 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `mode` | Land requires swim to enter water; aquatic moves normally in water and suffers progressive stranding on dry ground; flying crosses water/elevation without water damage or current drift. | string; choices: `["land", "aquatic", "flying"]` | Optional; `"land"` |
+| `vision` | Aquatic sight controls: fresh runs limit dry target cells to radius 2 from either surface and all stranded sight to radius 2 with one globally nearest visible animal. Water-to-water sight remains normal. Cannot combine with legacy water_only_vision. Captured absence preserves earlier sight. | object | Optional; — |
+| `water_only_vision` | Legacy aquatic sight switch: true permits only water target cells, including while stranded; false retains ordinary cross-shore sight. Captured omission is preserved. Fresh runs now use habitat.vision instead when neither control is supplied. Cannot combine with vision; other habitat modes ignore this field. | boolean | Optional; — |
 | `movement_energy_multiplier` | Multiplies ordinary movement energy cost, default 1.5 for flying and 1 for other modes; does not change action selection. | number; min: `1`; max: `100` | Optional; — |
 | `dry_energy_cost` | Additional energy spent per dry step by aquatic animals. | number; min: `0`; max: `10000` | Optional; `2` |
 | `dry_damage` | Health damage on the first consecutive dry step of an aquatic animal. | number; min: `0`; max: `10000` | Optional; `1` |
 | `dry_damage_growth` | Additional stranding damage per consecutive dry step beyond the first; entering water resets the private counter. | number; min: `0`; max: `10000` | Optional; `0.05` |
+
+## `config.species.<name>.habitat.vision`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `land_radius` | Additional Euclidean cap for dry target cells seen by aquatic animals, whether the observer is in water or stranded. Fresh normalization defaults to 2; captured omission preserves unrestricted land targets. Normal range, heading and wall occlusion still apply; observation scales are unchanged. | integer; min: `1`; max: `128` | Optional; `2` |
+| `stranded_radius` | Additional Euclidean radius cap while an aquatic observer is on dry ground. Heading, wall occlusion and normal range still apply; numeric observation scales stay configured-radius based. | integer; min: `1`; max: `128` | Optional; `2` |
+| `stranded_animal_limit` | Maximum distinct currently visible animals across all species/roles while stranded, ranked by squared distance then animal ID. Resource slots are separate. Input dimensions and physical action eligibility do not change. | integer; min: `1`; max: `64` | Optional; `1` |
 
 ## `config.species.<name>.feeding`
 
@@ -1432,6 +1442,81 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (gep)`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `observation_version` | Source sensory layout projected into compact geography-aware case features; existing observation versions remain unchanged. | value; choices: `[7, 8]` | Required; — |
+| `observation_top_k` | Maximum visible target slots per food/prey/predator category; unused slots are zero-filled. | integer; min: `1`; max: `16` | Optional; `1` |
+| `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
+| `scent_observation` | Optional automatic scent inputs: nine local sector strengths per separated group or one blended field for all animals. Requires scent_trails.enabled; omission disables this brain's scent inputs. | object | Optional; — |
+| `consequence_observation` | Experience matching uses its own personal/species case memories, not neural consequence input blocks. | value; exact: `false` | Optional; — |
+| `movement_history_steps` | The first compact experience projection does not consume movement-history blocks. | value; exact: `0` | Optional; — |
+| `type` | General Experience Policy (GEP): non-neural compact-state matching with bounded personal and species case memories. | value; exact: `"gep"` | Required; — |
+| `discount_factor` | Future-reward discount gamma, applied per simulation transition. | number; min: `0`; max: `1` | Required; — |
+| `exploration` | Epsilon-greedy action-exploration schedule for value-based learners. | object | Required; — |
+| `gep` | Matching, bounded selective-memory retention, reward horizon and explanation controls; omitted fields use documented defaults. | object | Optional; — |
+| `gep_scene` | Optional direct fuzzy scene encoder for GEP/V8. Summarizes all currently visible animals into fixed named-species distance bands and overlapping interaction roles; replaces raw top-k slots. | object | Optional; — |
+
+## `config.brains.<name> (gep).scent_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `species` | Sensed species in input-channel order; all names must exist in the environment. | array; min items: `1`; max items: `8`; unique items: `true`; items: string; min length: `1` | Optional; — |
+| `radius` | Automatic ground-scent sampling range in orthogonal dry-cell path steps; blocked or wet cells stop propagation. | integer; min: `1`; max: `8` | Optional; `2` |
+| `separate_sexes` | Use female then male channels per species; false merges both sexes into one anonymous channel. | boolean | Optional; `true` |
+| `mode` | Separated preserves legacy species/sex channels. Blended combines all configured species and sexes into one anonymous nine-sector field; do not specify species or separate_sexes in blended mode. | string; choices: `["separated", "blended"]` | Optional; `"separated"` |
+
+## `config.brains.<name> (gep).exploration`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `initial` | Initial epsilon random-action probability. | number; min: `0`; max: `1` | Required; — |
+| `minimum` | Minimum epsilon random-action probability. | number; min: `0`; max: `1` | Required; — |
+| `decay_per_decision` | Multiplicative epsilon decay per decision, bounded by minimum. | number; min: `0`; max: `1` | Required; — |
+
+## `config.brains.<name> (gep).gep`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `capacity` | Maximum retained personal state/action prototypes; significant old cases may survive indefinitely. | integer; min: `1`; max: `4096` | Optional; `128` |
+| `shared_capacity` | Maximum retained species experience cases; shared knowledge is separate from private policy memory. | integer; min: `1`; max: `16384` | Optional; `512` |
+| `neighbors` | Maximum nearest matches selected independently for each candidate action and experience source. | integer; min: `1`; max: `64` | Optional; `5` |
+| `metric` | Similarity metric over normalized compact features; cosine is insensitive to overall vector magnitude. | value; choices: `["weighted_euclidean", "cosine", "hybrid"]` | Optional; `"weighted_euclidean"` |
+| `bandwidth` | Positive similarity-distance scale used when weighting matched experiences. | number; min: `1e-06`; max: `10` | Optional; `0.35` |
+| `merge_distance` | Maximum matching distance for merging compatible state/action cases rather than retaining duplicates. | number; min: `0`; max: `2` | Optional; `0.08` |
+| `recency_half_life` | Completed case-update count over which stale evidence influence halves; not simulation steps or a hard memory expiry window. | number; min: `1`; max: `1000000000` | Optional; `2000` |
+| `personal_weight` | Relative influence of the owning animal's experience; at least one source weight must be positive. | number; min: `0`; max: `100` | Optional; `1` |
+| `species_weight` | Relative influence of same-species experience; no experience crosses species boundaries. | number; min: `0`; max: `100` | Optional; `1` |
+| `significance_weight` | Retention weight for outcome significance, including strongly negative failures. | number; min: `0`; max: `100` | Optional; `2` |
+| `novelty_weight` | Retention weight for situations poorly represented by other retained cases. | number; min: `0`; max: `100` | Optional; `1` |
+| `evidence_weight` | Retention weight for repeatedly supported experience. | number; min: `0`; max: `100` | Optional; `0.25` |
+| `recency_weight` | Retention weight for freshness; old significant cases remain eligible for retention. | number; min: `0`; max: `100` | Optional; `0.25` |
+| `return_horizon` | Maximum future reward steps credited to an action before updating its case; does not expire retained memories. | integer; min: `1`; max: `128` | Optional; `16` |
+| `diagnostics_matches` | Maximum compact matched-case summaries recorded per action; full case banks are never copied into replay samples. | integer; min: `0`; max: `5` | Optional; `3` |
+| `group_weights` | Relative importance of compact state groups for matching; at least one resolved weight must be positive. | object | Optional; — |
+
+## `config.brains.<name> (gep).gep.group_weights`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `internal` | Matching weight for the internal feature group. | number; min: `0`; max: `100` | Optional; `1` |
+| `food` | Matching weight for the food feature group. | number; min: `0`; max: `100` | Optional; `1` |
+| `threat` | Matching weight for the threat feature group. | number; min: `0`; max: `100` | Optional; `1` |
+| `mating` | Matching weight for the mating feature group. | number; min: `0`; max: `100` | Optional; `1` |
+| `geography` | Matching weight for the geography feature group. | number; min: `0`; max: `100` | Optional; `1` |
+| `scent` | Matching weight for the scent feature group. | number; min: `0`; max: `100` | Optional; `1` |
+| `neighbors` | Matching weight for fuzzy named-species abundance and neighbor-group features. | number; min: `0`; max: `100` | Optional; `1` |
+
+## `config.brains.<name> (gep).gep_scene`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `species` | Stable ordered list containing every configured species exactly once; order is part of the model contract. | array; min items: `1`; unique items: `true`; items: string | Required; — |
+| `distance_bands` | Number of overlapping fuzzy distance bands for each named-species abundance vector; fixes vector width per model. | integer; min: `1`; max: `4` | Optional; `2` |
+| `movement_directions` | Number of relative directional movement summaries combining terrain, physical blockers and occupancy. | value; choices: `[4, 8]` | Optional; `4` |
+| `abundance_scale` | Positive saturation scale converting weighted visible-neighbor counts to bounded fuzzy abundance. | number; min: `1e-06`; max: `1000` | Optional; `2` |
+
 ## `config.experiment`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1525,4 +1610,4 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `growth_per_step` | Food quantity regenerated per patch per simulation step, capped by capacity. | number; min: `0` | Required; — |
 | `appearance` | Water-patch glyph: algae uses aquatic fronds and a surface ripple; plant retains the legacy plant glyph. | string; choices: `["plant", "algae"]` | Optional; `"algae"` |
 
-Field entries documented: **857**.
+Field entries documented: **907**.

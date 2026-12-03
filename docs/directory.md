@@ -82,6 +82,7 @@ narrow screens. The top tabs open the same section pages.
 | [Personal memory and scent](learning/memory-and-scent.md) | Worked temporal and scent-mixture examples, reachability and information limits. |
 | [Consequence learning pipeline](learning/consequence-pipeline.md) | Witnesses, outcome windows, publication, auxiliary/late models and playback. |
 | [Algorithms and networks](algorithms.md) | Available learning rules, private controllers and network depth. |
+| [GEP — General Experience Policy](gep.md) | Non-neural fuzzy scenes, configurable matching and selective personal/species memory. |
 | [SAC, TRPO and LSTM PPO](additional-policies.md) | Generic learners, complete JSON templates, lifecycle and viewer contracts. |
 | [Advanced algorithms](advanced-algorithms.md) | Recurrent PPO, QR-DQN, masked PPO and multi-agent PPO contracts. |
 | [Brain inputs and observations](observations.md) | Input ordering, top-k target slots and visibility versus observations. |

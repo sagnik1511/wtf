@@ -160,6 +160,7 @@ the model signature, so start fresh or load matching saved weights.
 | Map size and duration | `world.width`, `world.height`, `world.max_steps` |
 | Learning rate per species | `species.<name>.learning_rate_multiplier` (template rate × multiplier) |
 | Model and training algorithm | `species.<name>.brain` and the referenced `brains` template |
+| Non-neural scene and memory matching | GEP `gep_scene` and `gep` blocks ([GEP guide](gep.md)); scene mode summarizes all visible animals rather than target top-k |
 | Predator survival + kill selection | `species.predator.champion_selection` ([scoring rule](brain-library.md#balance-predator-kills-and-survival)) |
 | Family success and biological generations | `species.<name>.champion_selection.criterion: "lineage"`, qualification/threshold fields or `--champion SPECIES[:SEX]=lineage` ([current policy](strong-lineage.md), [original rule](brain-library.md#select-successful-biological-lineages)) |
 | Stop after stagnant runs | `experiment.early_stopping.patience_runs`, optional `.species` ([guide](running.md#stop-on-performance-plateaus)) |
@@ -183,8 +184,10 @@ actual survival also depends on energy use and hunting.
 
 ## Learning rates per species
 
-All supplied presets use `learning_rate_multiplier: 1.0` for prey and `1.25`
-for predators. Set this optional field inside each species object:
+For neural learners, `learning_rate_multiplier` scales the template rate for one
+species. A common two-species setup uses prey 1.0 and predator 1.25. Set the
+optional field inside each species object. GEP has no neural learning rate and
+rejects a non-unit multiplier; configure its [matching and memory controls](gep.md) instead:
 
 ```json
 "learning_rate_multiplier": 1.25

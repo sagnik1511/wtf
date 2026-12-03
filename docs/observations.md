@@ -72,6 +72,22 @@ Turning changes the field immediately, even without movement. Radius, wall
 occlusion, night-time range and the directional water bonus still constrain
 sight. The water bonus cannot reveal a target outside the configured angular field.
 
+Fresh aquatic species use [surface and stranding sight controls](food-web.md#aquatic-visual-cells)
+through `habitat.vision`. Any dry target cell has an extra `land_radius` cap
+(fresh default 2), whether the observer is in water or on land. Water-to-water
+sight keeps normal configured range. A dry-ground observer additionally has a
+`stranded_radius` cap of 2 for all targets and one globally nearest visible animal. Selection spans species/roles, with squared-distance/ID ties; resources
+have separate slots. Mate/peer, GEP, tracking and social-neighbor inputs use that
+identity budget, while physical masks and mutual mating geometry remain
+independent of generic target selection. Normal range, heading and walls still
+apply, including the radius cap; navigation/habitat danger and scent stay
+available. Numeric normalization and vector width are unchanged. Captured
+omission keeps ordinary sight; earlier captured vision objects missing
+`land_radius` retain their previous land-target reach. Fresh loading fills that
+field with 2 even in an explicit vision object. Legacy `water_only_vision: true` keeps its
+water-target-only semantics and `false` keeps ordinary sight; do not combine
+the legacy switch with `habitat.vision`.
+
 This filters fresh food/prey/predator slots, visual mate/pair/consent cues and
 local witnessed outcomes. Top-k remains a maximum per category; missing targets
 are zero-padded. V7 target coordinates use the animal's forward/right frame. Changing the
@@ -193,7 +209,12 @@ not a route around an obstacle and carries no animal identity or exact distance.
 
 ### Algorithm support for V7 and consequence handling
 
-All fourteen learners support compact V7/V8 and both consequence routes in Python
+GEP has a separate [direct fuzzy-scene contract](gep.md#compact-geography-aware-scenes):
+all currently visible animals contribute named-species and interaction-role
+summaries. Its vector width follows configured bands/directions/species, and
+scene mode rejects `observation_top_k`. GEP uses no neural consequence adapter.
+
+All fourteen neural learners support compact V7/V8 and both consequence routes in Python
 and the native CPU engine. Fresh V7/V8 consumers use the **late route** by default:
 physical/sensory values enter the main network, and saved consequence evidence
 reaches a private output adapter. The full recorded observation still includes

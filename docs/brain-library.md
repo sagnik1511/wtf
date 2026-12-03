@@ -80,7 +80,10 @@ lifespan. The exact tie-breaking ranks are included with each model.
 For the full continuation payload and restored runtime ownership, see
 [checkpoint structures](checkpoint-data-structures.md).
 
-Champion loading transfers compatible learned parameters. It does not restore an animal’s body, optimizer, memory or pending experience.
+Champion loading transfers compatible learned parameters. It does not restore an
+animal's body, optimizer, recurrent state or pending experience. For GEP, learned
+private case memory **is** the model and is loaded; the shared species bank still
+belongs to exact experiment recovery. See [GEP memory champions](#gep-memory-champions).
 
 ![Weights versus exact state](assets/diagrams/weights-versus-exact-state.svg)
 
@@ -267,8 +270,8 @@ List the available champions by run name:
 .venv/bin/python -m wtf.storage.library --run PREVIOUS_RUN_NAME
 ```
 
-The model snapshots contain weights and provenance, with no replay or optimizer
-buffers. Tracking retains at most four models per resource-eating species/sex group and five per predator species/sex group and performs no disk
+The model snapshots contain neural weights or GEP private case memory plus
+provenance, with no replay/pending windows or optimizer buffers. Tracking retains at most four models per resource-eating species/sex group and five per predator species/sex group and performs no disk
 writes inside the simulation-step loop. Models are published atomically when
 the numbered run completes.
 
@@ -370,12 +373,14 @@ Malformed or non-finite weights are rejected. A selector with no compatible
 model fails clearly when explicitly selected for a sex. Broad selections may
 leave an unavailable sex fresh, as described above.
 
-Each newly initialized controller gets fresh body state, empty experience
-buffers, fresh optimizer state and random streams, and the exploration settings
-from its JSON.
+Each newly initialized controller gets fresh body state, empty pending-experience
+buffers, fresh optimizer state where applicable and independent random streams,
+with the exploration settings from its JSON. GEP retains its loaded learned case
+bank; that bank is distinct from pending return windows.
 Q target weights and GRPO's frozen reference policy start at the imported model.
-Learning rates and other training settings can be changed without changing the
-architecture. Exact checkpoints embed the selected weights and champion book,
+For neural learners, learning rates and other compatible training settings can be
+changed without changing the architecture. GEP signatures conservatively include
+its complete matching/scene configuration, so unlike GEP contracts reject warm starts. Exact checkpoints embed the selected weights and champion book,
 so resuming does not need the original files or newer archive versions.
 
 Initialization validates and loads a selected model once per populated
@@ -536,3 +541,15 @@ and provenance, including when source files are unavailable.
 
 For package-versus-format support and cross-machine limits, see the
 [artifact compatibility policy](compatibility.md).
+
+## GEP memory champions
+
+[GEP](gep.md) exports its selected animal's bounded private case bank instead of
+neural weights. A compatible warm start retains these learned cases with fresh
+pending returns, exploration RNG and counters. The shared species bank is stored
+once in an exact experiment checkpoint; it is not duplicated into every champion
+or implicitly restored by loading a single model. Children merge independent
+bounded parent memories, preserving case ages and provenance; neural weight
+mutation does not perturb historical evidence. GEP signatures include the scene
+layout and matching configuration, so neural weights and unlike scene widths
+cannot initialize one another.

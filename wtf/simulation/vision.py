@@ -10,6 +10,17 @@ HALF_ANGLE_COS2 = {150: (2 - math.sqrt(3)) / 4, 180: 0.0, 210: (2 - math.sqrt(3)
 def vision_defaults(config):
     """Resolve the fresh-run field; captured legacy bodies keep circular sight."""
     for spec in config["species"].values():
+        if spec.get("habitat", {}).get("mode") == "aquatic":
+            spec["habitat"] = dict(spec["habitat"])
+            if "water_only_vision" not in spec["habitat"]:
+                if "vision" not in spec["habitat"]:
+                    spec["habitat"]["vision"] = {
+                        "stranded_radius": 2,
+                        "stranded_animal_limit": 1,
+                    }
+                if isinstance(spec["habitat"]["vision"], dict):
+                    spec["habitat"]["vision"] = dict(spec["habitat"]["vision"])
+                    spec["habitat"]["vision"].setdefault("land_radius", 2)
         spec["body"] = dict(spec["body"])
         spec["body"].setdefault(
             "field_of_view_degrees", 210 if spec["diet"] == "prey" else 150

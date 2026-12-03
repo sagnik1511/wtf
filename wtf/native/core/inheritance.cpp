@@ -1,5 +1,6 @@
 #include "inheritance.hpp"
 #include "dense.hpp"
+#include "gep_policy.hpp"
 #include "world.hpp"
 #include <set>
 namespace wtfcore {
@@ -71,6 +72,14 @@ std::vector<std::uint32_t> offspring_seed_words(std::uint64_t seed, int id) {
     return out;
 }
 void reset_birth_state(Value &state) {
+    if (state.at("config").text("type") == "gep") {
+        state["steps"] = state["updates"] = 0;
+        state["pending"] = Value::array();
+        state["shared_updates"] = Value::array();
+        state["owner"] = "";
+        state["epsilon"] = state.at("config").at("exploration").at("initial");
+        return;
+    }
     for (const auto *key : {"replay", "rollout", "trajectory"})
         if (state.contains(key))
             state[key] = Value::array();
@@ -147,6 +156,19 @@ Value inherit_controller_state(const Value &mother, const Value &father,
         child["last_group_step"] = child.at("steps");
     }
     reset_hidden(child);
+    if (child.at("config").text("type") == "gep") {
+        if (crossover) {
+            if (!equivalent(mother.at("config"), father.at("config")) ||
+                !equivalent(mother.at("actions"), father.at("actions")))
+                throw std::runtime_error("Incompatible experience parents");
+            auto merged = merge_gep_parameters(
+                child.at("config"), object({{"memory", mother.at("memory")}}),
+                object({{"memory", father.at("memory")}}));
+            child["memory"] = merged.at("memory");
+        }
+        reset_birth_state(child);
+        return child;
+    }
     if (!crossover)
         return child;
     if (mother.at("config").text("type") != father.at("config").text("type") ||
@@ -188,6 +210,8 @@ std::vector<Value *> mutation_parameter_arrays(Value &state) {
 }
 void mutate_birth_state(World &world, Value &child_state, const Value &birth,
                         const std::vector<std::uint32_t> &seed) {
+    if (child_state.at("config").text("type") == "gep")
+        return; // Case statistics are evidence, not a mutable weight genome.
     auto &child = world.animal(birth.integer("target"));
     const auto &rules = world.species(child).get("mutation");
     if (!rules.flag("enabled") || rules.num("probability_per_birth") <= 0 ||

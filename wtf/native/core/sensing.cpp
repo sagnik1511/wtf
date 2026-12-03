@@ -1,5 +1,6 @@
 #include "context.hpp"
 #include "feeding.hpp"
+#include "gep_scene.hpp"
 #include "observation_layout.hpp"
 #include "social.hpp"
 #include "world.hpp"
@@ -10,6 +11,15 @@
 namespace wtfcore {
 void vision_defaults(Value &config) {
     for (auto &entry : config["species"].fields()) {
+        if (entry.second.get("habitat").text("mode") == "aquatic" &&
+            !entry.second["habitat"].contains("water_only_vision")) {
+            auto &habitat = entry.second["habitat"];
+            if (!habitat.contains("vision"))
+                habitat["vision"] = object(
+                    {{"stranded_radius", 2}, {"stranded_animal_limit", 1}});
+            if (!habitat["vision"].contains("land_radius"))
+                habitat["vision"]["land_radius"] = 2;
+        }
         auto &body = entry.second["body"];
         if (!body.contains("field_of_view_degrees"))
             body["field_of_view_degrees"] =
@@ -77,6 +87,9 @@ struct SpeciesView {
     bool reproduce, attack, eat, swim, observe_attack, observe_eat,
         observe_swim;
     double max_energy, max_health, attack_damage, bite_size, energy_per_food;
+    bool water_only = false;
+    int land_radius_squared = -1, stranded_radius_squared = -1,
+        animal_limit = 0;
     bool blended = false;
     int smell_radius = 0;
     std::vector<std::vector<int>> scent_groups;
@@ -89,6 +102,7 @@ struct AnimalView {
     bool male, birth_space = false;
     double energy, health, intent;
     std::array<double, 3> status;
+    int stranded_radius_squared = -1, animal_limit = 0;
 };
 // This read-only projection belongs to one observation phase. State,
 // visibility, reproduction eligibility and scent deposits are never cached
@@ -96,6 +110,7 @@ struct AnimalView {
 struct ObservationPhase {
     World &world;
     DecisionContext decisions;
+    const TerrainGrid *terrain;
     int width, height, tick, channels, scent_lifetime = 1;
     std::vector<SpeciesView> species;
     std::vector<AnimalView> animals;
@@ -106,14 +121,15 @@ struct ObservationPhase {
     std::map<int, int> scent_cells;
     std::map<int, std::size_t> visual_rows;
     std::vector<std::tuple<int, int, Target>> candidates;
+    std::map<int, std::optional<std::set<int>>> animal_selection;
     std::vector<unsigned> visible_stamp, scent_stamp;
     std::vector<unsigned char> visible_value;
     std::vector<std::pair<Point, int>> scent_queue;
     unsigned observer_stamp = 0;
 
     explicit ObservationPhase(World &w, bool mating_only = false)
-        : world(w), decisions(w, true), width(w.width()), height(w.height()),
-          tick(w.tick()),
+        : world(w), decisions(w, true), terrain(w.geography().get()),
+          width(w.width()), height(w.height()), tick(w.tick()),
           channels(2 * int(w.config.at("species").fields().size())),
           occupied(mating_only ? 0 : width * height, -1),
           first_occupant(mating_only ? 0 : width * height, -1),
@@ -134,6 +150,21 @@ struct ObservationPhase {
                                            [](double d) { return d != 0; });
         for (const auto &[name, settings] : configuration) {
             SpeciesView view{};
+            const auto &habitat = settings.get("habitat");
+            if (habitat.text("mode") == "aquatic") {
+                view.water_only = habitat.flag("water_only_vision");
+                const auto &vision = habitat.get("vision");
+                if (!vision.null()) {
+                    if (vision.contains("land_radius")) {
+                        int radius = vision.integer("land_radius");
+                        view.land_radius_squared = radius * radius;
+                    }
+                    int radius = vision.integer("stranded_radius", 2);
+                    view.stranded_radius_squared = radius * radius;
+                    view.animal_limit =
+                        vision.integer("stranded_animal_limit", 1);
+                }
+            }
             view.rules = &settings.get("reproduction");
             view.body = &w.body_for_species(name);
             if (mating_only) {
@@ -232,6 +263,11 @@ struct ObservationPhase {
                               a.num("health"),
                               0,
                               {0, 0, 0}};
+            if (spec.stranded_radius_squared >= 0 &&
+                !w.depth(animal.x, animal.y)) {
+                animal.stranded_radius_squared = spec.stranded_radius_squared;
+                animal.animal_limit = spec.animal_limit;
+            }
             animal.intent = std::min(
                 1.0,
                 double(std::max(0, a.integer("mating_intent_until_tick", -1) -
@@ -353,6 +389,19 @@ struct ObservationPhase {
         }
         return false;
     }
+    bool selected(const AnimalView &observer, int identity) {
+        // No selection cache allocation or canonical-world projection for
+        // unrestricted observers.
+        if (!observer.animal_limit)
+            return true;
+        auto found = animal_selection.find(observer.id);
+        if (found == animal_selection.end())
+            found = animal_selection
+                        .emplace(observer.id, world.observed_animal_ids(
+                                                  world.animal(observer.id)))
+                        .first;
+        return !found->second || found->second->count(identity);
+    }
     bool sees(const AnimalView &observer, int x, int y) {
         const auto &spec = species[observer.species];
         int cell = y * width + x;
@@ -367,7 +416,17 @@ struct ObservationPhase {
             std::min(spec.bonus, spec.bonus ? world.water_sight_cells(
                                                   observer.x, observer.y, x, y)
                                             : 0);
-        bool visible = field && dx * dx + dy * dy <= range * range &&
+        const int distance_squared = dx * dx + dy * dy;
+        bool allowed = observer.stranded_radius_squared < 0 ||
+                       distance_squared <= observer.stranded_radius_squared;
+        if (allowed && (spec.water_only || spec.land_radius_squared >= 0)) {
+            const bool wet =
+                terrain && in_bounds({x, y}) && terrain->depth[cell] > 0;
+            allowed = (!spec.water_only || wet) &&
+                      (spec.land_radius_squared < 0 || wet ||
+                       distance_squared <= spec.land_radius_squared);
+        }
+        bool visible = allowed && field && distance_squared <= range * range &&
                        world.visible(observer.x, observer.y, x, y);
         if (bounded) {
             visible_stamp[cell] = observer_stamp;
@@ -392,7 +451,7 @@ void mating(ObservationPhase &phase, const AnimalView &a,
     bool pair = false, consent = false;
     for (auto index : spec.members) {
         const auto &b = phase.animals[index];
-        if (*b.sex == *a.sex)
+        if (*b.sex == *a.sex || !phase.selected(a, b.id))
             continue;
         int dx = b.x - a.x, dy = b.y - a.y, distance = dx * dx + dy * dy;
         if (distance > spec.radius_squared || !phase.sees(a, b.x, b.y) ||
@@ -457,7 +516,8 @@ std::vector<Target> nearest(ObservationPhase &phase, const AnimalView &a,
     auto &candidates = phase.candidates;
     candidates.clear();
     for (const auto &target : targets) {
-        if (target.id == a.id)
+        if (target.id == a.id ||
+            (target.id >= 0 && !phase.selected(a, target.id)))
             continue;
         int dx = target.x - a.x, dy = target.y - a.y,
             distance = dx * dx + dy * dy;
@@ -545,6 +605,10 @@ void history(ObservationPhase &phase, const AnimalView &a,
                 std::find(ids.begin(), ids.end(),
                           p.second.items()[0].as_int()) == ids.end())
                 ids.push_back(p.second.items()[0].as_int());
+        ids.erase(
+            std::remove_if(ids.begin(), ids.end(),
+                           [&](int id) { return !phase.selected(a, id); }),
+            ids.end());
         for (int slot = 0; slot < k; ++slot) {
             if (slot >= int(ids.size())) {
                 auto start = out.size();
@@ -842,7 +906,8 @@ Value begin_approach_progress(World &w,
             int bestdist = 0;
             for (auto index : spec.members) {
                 const auto &b = phase.animals[index];
-                if (*a.sex == *b.sex || !b.status[2])
+                if (*a.sex == *b.sex || !b.status[2] ||
+                    !phase.selected(a, b.id))
                     continue;
                 int dx = b.x - a.x, dy = b.y - a.y,
                     distance = dx * dx + dy * dy;
@@ -915,7 +980,8 @@ void finish_approach_progress(World &w, const Value &before,
                 continue;
         } else if (a.x == x && a.y == y)
             continue;
-        if (!a.status[2] || !mate.status[2] || !phase.sees(a, mate.x, mate.y) ||
+        if (!a.status[2] || !mate.status[2] || !phase.selected(a, mate.id) ||
+            !phase.sees(a, mate.x, mate.y) ||
             (w.species(w.animal(id))
                  .get("reproduction")
                  .flag("require_mutual_visibility") &&
@@ -1034,11 +1100,14 @@ std::map<int, std::vector<double>> observe(World &w) {
         }
         std::array<std::vector<Target>, 3> selected;
         for (int category = 0; category < 3; ++category) {
-            selected[category] =
-                nearest(phase, a,
-                        v >= 8 ? phase.relationships[a.species][category]
-                               : phase.targets[category],
-                        k, radius);
+            if (spec.brain->contains("gep_scene"))
+                selected[category] = {};
+            else
+                selected[category] =
+                    nearest(phase, a,
+                            v >= 8 ? phase.relationships[a.species][category]
+                                   : phase.targets[category],
+                            k, radius);
             for (int slot = 0; slot < k; ++slot) {
                 if (slot >= int(selected[category].size())) {
                     auto zero =
@@ -1132,6 +1201,22 @@ std::map<int, std::vector<double>> observe(World &w) {
         }
         if (v == 6)
             out = spec.plan->encode_soft(out);
+        if (spec.brain->contains("gep_scene"))
+            out = encode_gep_scene(
+                w, w.animal(a.id), *spec.brain, out, *spec.plan,
+                [&](int x, int y) { return phase.sees(a, x, y); },
+                [&](int x, int y) {
+                    const int slot = phase.occupant({x, y});
+                    // Occupancy stores phase slots; scene lookups require
+                    // stable identities, which diverge after deaths or
+                    // reordered imports.
+                    return slot < 0 ? -1 : phase.animals[slot].id;
+                },
+                [&](int identity) { return phase.selected(a, identity); },
+                [&](const Value &target) {
+                    return phase.decisions.eligible(target);
+                },
+                spec.limit);
     }
     return result;
 }

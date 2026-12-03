@@ -2,6 +2,7 @@
 #include "random.hpp"
 #include <memory>
 namespace wtfcore {
+class GEPMemory;
 // Type-erased private learners. Only metadata is common; model, RNG, optimizer,
 // replay and temporal buffers remain owned by each concrete controller.
 class Controller {
@@ -38,6 +39,11 @@ class Controller {
                                      Random &external_rng, Value &memory,
                                      const Value &context = Value{}) = 0;
     virtual void set_context(const Value &) {}
+    virtual void set_gep_shared(std::shared_ptr<GEPMemory>,
+                                const std::string &) {}
+    virtual Value take_shared_updates() { return Value::array(); }
+    virtual void publish_gep_updates(GEPMemory &memory);
+    virtual std::shared_ptr<GEPMemory> gep_shared() const { return {}; }
     virtual bool needs_group() const { return false; }
     virtual Random &group_rng() {
         throw std::runtime_error("Controller has no group RNG");
