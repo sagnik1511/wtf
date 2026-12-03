@@ -23,6 +23,7 @@ class ValuePolicy {
     Value diagnostics(const std::vector<double> &observation,
                       bool activations = false) const;
     std::int64_t updates() const;
+    bool supports_cuda_training() const;
     void use_world_inputs();
     Value rng_state() const;
     std::string trial_action(const std::vector<double> &observation,

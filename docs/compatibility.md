@@ -99,9 +99,11 @@ as early-input networks. For an old-brain warm start in a fresh V7 setup, set
 saved signature. Switching routing does not migrate weights. Existing PPO/masked
 adapter archives keep their parameter format; new value/GRPO recovery heads add
 `target_late`/`reference_late` where required. Native lifecycle capability 17 is
-required. CUDA late-head acceleration is not implemented: mixed eligible workloads
-keep late jobs on CPU, while an all-late population rejects explicit CUDA selection.
-No path silently omits the adjustment.
+required. The Python CUDA dispatcher excludes late-head jobs. Optional native
+CUDA supports physical minibatch math for late PPO/masked-PPO without auxiliary
+heads and DQN/DDQN while retaining late adjustments/gradients on C++ CPU. Other
+native learners remain CPU; all-ineligible CUDA requests reject. No path silently
+omits the adjustment. See [native eligibility](cuda.md#native-c-session-with-optional-cuda-math).
 
 ## Preset sensory promotion
 
@@ -309,12 +311,15 @@ See [collective learning](social-learning.md).
 
 The [optional source CUDA backend](cuda.md) changes execution, not artifact formats.
 CPU remains the default; restored checkpoints start on CPU until CUDA is selected
-again. Device buffers are transient. GPU math can round differently, so trajectories
+again. Native CUDA currently supports training only; evaluation/random use CPU.
+Device buffers are transient. GPU math can round differently, so trajectories
 need not match CPU bit-for-bit. CUDA compilation/execution and speedups require
 Linux/NVIDIA validation; this prototype is not a published GPU-support guarantee.
 
-The revised CUDA source uses kernel ABI 3; rebuild local shared libraries after
-pulling. Optional `--cuda-precision fp32` changes GPU arithmetic, while model and
+The established Python CUDA source uses kernel ABI 3. The native C++ integration
+requires supplemental dense ABI 1 in the same library; rebuild the engine and
+CUDA shared library from the same checkout. Existing Python ABI-3 support alone
+does not establish native dense-ABI support. Optional `--cuda-precision fp32` changes GPU arithmetic, while model and
 optimizer storage remains FP32 as before. Backend choices remain transient;
 resume explicitly selects CUDA/precision again. Ordinary/masked PPO now publish
 device-trained weights and Adam state at the completed rollout-update boundary.
@@ -352,7 +357,7 @@ release is unpublished; local validation and workflow benchmarks are documented.
 | Recovery/brains/replay | Existing formats/readers remain authoritative; no migration or discarded playback data is required |
 | Native library | Rebuild for the interpreter ABI, operating system and architecture; never copy a host `.so`/`.pyd` to another machine |
 | Custom Python hooks | Execute with the Python engine; C++ cannot honor Python subclass or monkeypatch overrides inside its loop |
-| CUDA | Use the Python engine; the standalone C++ episode backend is CPU-only |
+| CUDA | Python dispatcher remains supported; optional native dense minibatch math supports ordinary/masked PPO without auxiliary heads and DQN/DDQN, including late adapters. C++ CPU retains world/objective/optimizer/inference/artifact ownership; [native limits](cuda.md#native-c-session-with-optional-cuda-math) |
 
 Fresh native construction and episode chaining do not construct Python worlds or
 learners. Explicit query/import/restore compatibility and batch artifact

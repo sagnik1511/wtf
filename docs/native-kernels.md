@@ -39,12 +39,13 @@ reference engine still schedules them.
 | --- | --- | --- |
 | Python reference, optional C kernels | `python -m work.build_native` | Python schedules steps; `WTF_KERNELS` controls supported operation dispatch |
 | Standalone C++ CPU engine | `python -m work.build_native_engine` | `--engine cpp` owns worlds, learners and episode lifecycle |
-| Optional CUDA training | See [CUDA training](cuda.md) | Python engine; separate CUDA training dispatch |
+| Optional CUDA training | See [CUDA training](cuda.md) | Established Python dispatcher or supported native dense-minibatch math; C++ world/objective/optimizer/inference/artifact ownership stays CPU |
 
 These are independent controls. `WTF_KERNELS=native` does not select the C++
 episode engine, and the C++ engine does not require the C numerical extension.
-A kernel speedup is not a measurement of the complete episode backend. CUDA
-requires `--engine python`; the C++ core is currently CPU-only.
+A kernel speedup is not a measurement of the complete episode backend. Optional
+native CUDA moves only eligible physical dense minibatch math off the CPU owner;
+the Python dispatcher remains a separate path. See [native limits](cuda.md#native-c-session-with-optional-cuda-math).
 
 ## Build and select
 

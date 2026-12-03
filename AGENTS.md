@@ -18,9 +18,18 @@ rather than loading every document or result into context.
   retention must not require Python world/learner projections or JSONL spools.
   Explicit detached queries/legacy helpers remain separate.
   Native batches must not call Python per animal/step; keep private model/optimizer/RNG
-  ownership, FP32 storage/FP64 arithmetic and existing artifact contracts. CUDA,
-  legacy FP64-stored continuation and Python execution overrides use the Python
-  engine. New unsupported features reject explicit C++ execution. Detached Python query copies never mutate native state.
+  ownership, FP32 storage/FP64 arithmetic and existing artifact contracts. Native
+  optional CUDA dense ABI 1 accelerates only eligible per-learner physical NN
+  minibatch forward/backward (PPO/masked PPO without auxiliary heads, DQN/DDQN,
+  including late adapters). Keep world/RNG/objectives/late gradients/masks/KL/
+  Adam/inference/artifacts on C++ CPU and arrays coherent before consumers.
+  Shared bounded runtime backend/workspaces survive session replacement but are
+  never serialized. Other native learners stay CPU; all-ineligible CUDA rejects.
+  Native GPU selection is training-only; evaluation/random use CPU. Native GPU
+  Adam/inference/inter-animal batching remain unsupported. Python CUDA
+  ABI 3 and its defaults remain separate. CPU-oracle ABI tests must report
+  actual_cuda false and never establish NVIDIA parity/performance. Legacy
+  FP64-stored continuation and Python execution overrides use the Python engine. New unsupported features reject explicit C++ execution. Detached Python query copies never mutate native state.
 - Environments belong in `environments/*.json`, validated by `wtf/config.py`
   and `environment.schema.json`. Prefer CLI selectors for run-specific brain
   initialization; avoid hardcoding a result path into Python.

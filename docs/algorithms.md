@@ -38,7 +38,10 @@ matching targets. Recurrent, reference-policy and trust-region handling belongs
 to the corresponding learner. Explicit `consequence_integration: input` with no
 adapter keeps the older full-vector network. See the [algorithm support matrix](observations.md#algorithm-support-for-v7-and-consequence-handling).
 The specialized fused late-PPO minibatch remains PPO/masked-PPO only; the complete
-native CPU engine supports all fourteen. CUDA late heads are not implemented.
+native CPU engine supports all fourteen. Python CUDA still excludes late heads;
+optional native CUDA supports physical minibatch math for late ordinary/masked
+PPO without auxiliary heads and DQN/DDQN, retaining late computations on C++ CPU.
+See [GPU execution boundaries](cuda.md#native-c-session-with-optional-cuda-math).
 
 ## Multilayer DQN
 

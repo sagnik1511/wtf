@@ -180,6 +180,10 @@ with `wtf run ppo --engine cpp`. To build a native wheel, set
 Portable wheels keep the Python reference engine; imports never compile code.
 The native engine covers all 14 built-in CPU learners and current world/sensory
 features, including native episode initialization/chaining. Python remains the
-default and is required for CUDA, Python execution overrides and exact legacy
-FP64-stored controller continuation. Rebuild for each interpreter/platform;
+default and is required for Python execution overrides and exact legacy
+FP64-stored controller continuation. Optional [native CUDA training](docs/cuda.md#native-c-session-with-optional-cuda-math)
+keeps execution in C++ while selected dense minibatch math runs on Linux/NVIDIA;
+build both the C++ engine and CUDA library from that checkout. CPU-only native
+builds do not need a CUDA compiler. Native GPU parity/performance remains
+unverified until target-machine testing. Rebuild for each interpreter/platform;
 a compiler is not required to read the resulting saved recordings.

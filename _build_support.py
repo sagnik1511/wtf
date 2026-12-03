@@ -51,7 +51,8 @@ def artifact_libraries():
                 library_dirs.append(str(prefix / "lib"))
                 break
     return {
-        "libraries": ["lzma", "zlib" if os.name == "nt" else "z"],
+        "libraries": ["lzma", "zlib" if os.name == "nt" else "z"]
+        + (["dl"] if sys.platform.startswith("linux") else []),
         "include_dirs": include_dirs,
         "library_dirs": library_dirs,
     }

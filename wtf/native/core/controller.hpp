@@ -33,6 +33,7 @@ class Controller {
                               bool activations = false) = 0;
     virtual std::int64_t updates() const = 0;
     virtual void use_world_inputs() = 0;
+    virtual bool supports_cuda_training() const { return false; }
     virtual Value rng_state() const = 0;
     virtual Value trial_memory() const { return {}; }
     virtual std::string trial_action(const std::vector<double> &observation,

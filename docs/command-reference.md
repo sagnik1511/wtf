@@ -21,14 +21,14 @@ lists bundled environment names. `python -m wtf` offers the same hub;
 | Argument | Definition |
 | --- | --- |
 | `environment` | Complete environment JSON; defaults to `environments/baseline.json` when omitted |
-| `--engine python\|cpp` | Python default; optional [native C++ core](native-engine.md) for the built-in CPU learners and world features. Explicit C++ selection rejects unsupported features; it never falls back inside the loop |
-| `--device cpu\|cuda` | CPU default; optional experimental Linux/NVIDIA dense forwards, PPO/masked-PPO and DQN/DDQN training. [Build and limits](cuda.md) |
+| `--engine python\|cpp` | Python default; optional [native C++ owner](native-engine.md) for built-in learners/world features, with eligible optional CUDA minibatch math. Unsupported execution rejects instead of silently dropping behavior |
+| `--device cpu\|cuda` | CPU default. Native CUDA is training-only for eligible PPO/masked-PPO and DQN/DDQN dense minibatches; the established Python dispatcher has its own support table. [Build and limits](cuda.md) |
 | `--cuda-precision fp64\|fp32` | CUDA arithmetic; FP64 default. Optional FP32 changes learning numerics, not world physics/storage |
-| `--cuda-inference auto\|cpu\|cuda` | Auto uses CPU actions for CUDA-trained PPO/DQN and CUDA actions for other supported dense policies |
-| `--cuda-optimizer cpu\|cuda` | DQN/DDQN optimizer placement when CUDA is selected; default cuda publishes coherent CPU snapshots, cpu keeps gradient download and host Adam |
+| `--cuda-inference auto\|cpu\|cuda` | Python auto uses CPU actions for CUDA-trained PPO/DQN and CUDA actions for other supported dense policies. Native accepts auto/cpu only and retains CPU action inference |
+| `--cuda-optimizer cpu\|cuda` | Python CUDA defaults to cuda with its existing eligible optimizers. Native defaults to cpu and rejects cuda: objective/late gradients, clipping/Adam and target management stay C++ CPU |
 | `--cuda-profile` | CUDA events and host component timings; adds overhead, use separately from speed comparisons |
-| `--cuda-batch-agents N` | Independent jobs per GPU batch; default 64, range 1–4096 |
-| `--cuda-workspace-mb N` | Device workspace LRU budget in MiB; default 256, range 1–16384; excludes driver/host memory |
+| `--cuda-batch-agents N` | Python-only independent jobs per GPU flush; default 64, range 1–4096. Native has per-learner minibatches and rejects nondefault values |
+| `--cuda-workspace-mb N` | Device workspace LRU budget in MiB, default 256; native 1–4096, Python 1–16384. Excludes driver/context and host memory |
 | `--mode train` | Choose actions with training exploration and perform learning; default for a fresh experiment |
 | `--mode evaluate` | Use evaluation decisions without learning; this is still simulation, not saved replay |
 | `--mode random` | Use random baseline decisions without training |

@@ -1,4 +1,5 @@
 #include "ppo.hpp"
+#include "cuda_backend.hpp"
 #include <cstring>
 #include <numeric>
 namespace wtfcore {
@@ -302,12 +303,25 @@ void PPO::update() {
                 std::fill(g.w.begin(), g.w.end(), 0);
                 std::fill(g.b.begin(), g.b.end(), 0);
             }
+            auto *cuda = CudaBackend::current();
+            std::vector<CudaLayerView> cuda_layers;
+            CudaBatch cuda_inputs, cuda_outputs, cuda_deltas;
+            if (cuda) {
+                for (const auto &layer : layers_)
+                    cuda_layers.push_back({&layer.weights, &layer.bias});
+                cuda_inputs.reserve(count);
+                cuda_deltas.reserve(count);
+                for (std::size_t a = offset; a < offset + count; ++a)
+                    cuda_inputs.push_back(rollout_[indices[a]].observation);
+                cuda_outputs = cuda->forward(cuda_layers, cuda_inputs);
+            }
             std::array<double, 5> batch{};
             for (std::size_t a = offset; a < offset + count; ++a) {
                 std::size_t i = indices[a];
                 const auto &s = rollout_[i];
-                const auto &tape = forward(s.observation);
-                const auto &out = tape.back();
+                const auto *tape = cuda ? nullptr : &forward(s.observation);
+                const auto &out =
+                    cuda ? cuda_outputs[a - offset] : tape->back();
                 auto &p = probabilities_;
                 auto &logs = log_probabilities_;
                 distribution(out, p, logs);
@@ -334,27 +348,32 @@ void PPO::update() {
                 double error = out.back() - targets[i],
                        vl = 0.5 * error * error;
                 delta.back() = settings_.value * error;
-                for (std::size_t j = layers_.size(); j-- > 0;) {
-                    const auto &l = layers_[j];
-                    const auto &x = tape[j];
-                    auto &g = gradients[j];
-                    auto &previous = previous_;
-                    previous.assign(j ? l.inputs : 0, 0.0);
-                    for (std::size_t k = 0; k < l.bias.size(); ++k) {
-                        double derivative = delta[k];
-                        g.b[k] += derivative;
-                        for (std::size_t h = 0; h < l.inputs; ++h) {
-                            g.w[k * l.inputs + h] += derivative * x[h];
-                            if (j)
-                                previous[h] += derivative *
-                                               static_cast<double>(
-                                                   l.weights[k * l.inputs + h]);
+                if (cuda)
+                    cuda_deltas.push_back(delta);
+                else {
+                    for (std::size_t j = layers_.size(); j-- > 0;) {
+                        const auto &l = layers_[j];
+                        const auto &x = (*tape)[j];
+                        auto &g = gradients[j];
+                        auto &previous = previous_;
+                        previous.assign(j ? l.inputs : 0, 0.0);
+                        for (std::size_t k = 0; k < l.bias.size(); ++k) {
+                            double derivative = delta[k];
+                            g.b[k] += derivative;
+                            for (std::size_t h = 0; h < l.inputs; ++h) {
+                                g.w[k * l.inputs + h] += derivative * x[h];
+                                if (j)
+                                    previous[h] +=
+                                        derivative *
+                                        static_cast<double>(
+                                            l.weights[k * l.inputs + h]);
+                            }
                         }
-                    }
-                    if (j) {
-                        delta.resize(l.inputs);
-                        for (std::size_t h = 0; h < l.inputs; ++h)
-                            delta[h] = previous[h] * (1 - x[h] * x[h]);
+                        if (j) {
+                            delta.resize(l.inputs);
+                            for (std::size_t h = 0; h < l.inputs; ++h)
+                                delta[h] = previous[h] * (1 - x[h] * x[h]);
+                        }
                     }
                 }
                 batch[0] += pl;
@@ -367,6 +386,14 @@ void PPO::update() {
             if (target_kl && batch[3] / count > target_kl) {
                 stopped = true;
                 break;
+            }
+            if (cuda) {
+                auto computed =
+                    cuda->backward(cuda_layers, cuda_inputs, cuda_deltas);
+                for (std::size_t j = 0; j < gradients.size(); ++j) {
+                    gradients[j].w = std::move(computed[j].w);
+                    gradients[j].b = std::move(computed[j].b);
+                }
             }
             Sum norm_sum;
             for (std::size_t j = 0; j < gradients.size(); ++j) {

@@ -368,8 +368,10 @@ Build and select the [native CPU engine](native-engine.md) explicitly:
 
 Python remains the portable default. C++ selection runs all 14 built-in CPU
 learners and current world/sensory features, including native world/controller
-initialization and episode chaining. CUDA and custom Python execution hooks
-require the Python engine; unsupported native execution is rejected. Recording
+initialization and episode chaining. Optional native CUDA offloads supported
+physical dense minibatch math while the session retains CPU ownership; see
+[build/eligibility](cuda.md#native-c-session-with-optional-cuda-math). Custom Python
+execution hooks require the Python engine; unsupported execution rejects. Recording
 selection, retained checkpoints and champion exports keep their existing meaning.
 Python queries remain available through `NativeExperiment`; query copies are
 independent of execution. See the native guide's precise support and ownership

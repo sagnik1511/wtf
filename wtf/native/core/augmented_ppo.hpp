@@ -21,6 +21,7 @@ class AugmentedPPO {
     Value checkpoint();
     Value model_state();
     std::int64_t updates() const;
+    bool supports_cuda_training() const;
     Value diagnostics(const std::vector<double> &observation,
                       bool activations = false);
     void use_world_inputs();

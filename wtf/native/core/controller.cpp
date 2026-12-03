@@ -35,6 +35,14 @@ template <class Policy> class IndependentController : public Controller {
         return policy_.trial_action(o, rng, memory, context);
     }
 };
+template <class Policy>
+class CudaController : public IndependentController<Policy> {
+  public:
+    using IndependentController<Policy>::IndependentController;
+    bool supports_cuda_training() const override {
+        return this->policy_.supports_cuda_training();
+    }
+};
 class GEPController : public IndependentController<GEPPolicy> {
   public:
     using IndependentController<GEPPolicy>::IndependentController;
@@ -68,6 +76,9 @@ class ActorController : public IndependentController<ActorPolicy> {
 class AugmentedController : public IndependentController<AugmentedPPO> {
   public:
     using IndependentController<AugmentedPPO>::IndependentController;
+    bool supports_cuda_training() const override {
+        return policy_.supports_cuda_training();
+    }
     void set_context(const Value &v) override { policy_.set_context(v); }
     Value trial_memory() const override { return policy_.trial_memory(); }
     std::vector<double> policy_logits(const std::vector<double> &o) override {
@@ -92,10 +103,10 @@ std::unique_ptr<Controller> restore_controller(const Value &state) {
          (state.contains("auxiliary") || state.contains("late"))))
         return std::make_unique<AugmentedController>(state);
     if (kind == "ppo")
-        return std::make_unique<IndependentController<PPO>>(state);
+        return std::make_unique<CudaController<PPO>>(state);
     if (kind == "q_network" || kind == "dqn" || kind == "ddqn" ||
         kind == "qrdqn" || kind == "discrete_sac")
-        return std::make_unique<IndependentController<ValuePolicy>>(state);
+        return std::make_unique<CudaController<ValuePolicy>>(state);
     if (kind == "a2c" || kind == "reinforce" || kind == "grpo" ||
         kind == "trpo" || kind == "recurrent_ppo" || kind == "lstm_ppo")
         return std::make_unique<ActorController>(state);

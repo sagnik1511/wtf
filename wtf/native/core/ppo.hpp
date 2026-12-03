@@ -73,6 +73,7 @@ class PPO {
     Value model_state() const;
     void use_world_inputs() { world_inputs_ = true; }
     std::int64_t updates() const { return updates_; }
+    bool supports_cuda_training() const { return true; }
     Value diagnostics(const std::vector<double> &observation,
                       bool activations = false);
     Value rng_state() const { return rng_.checkpoint(); }

@@ -236,9 +236,13 @@ both blocks. The historical **input route** remains an explicit configuration.
 
 The specialized `late_ppo_batch` minibatch kernel still applies to ordinary and
 masked PPO only; the complete native CPU engine supports every row above. This
-does not imply CUDA support: late heads are not accepted by the CUDA accelerator.
-Mixed eligible workloads keep them on CPU; an all-late population rejects explicit
-CUDA selection rather than skipping its adjustment. See [CUDA routing](cuda.md#gpu-and-cpu-responsibilities).
+does not imply universal CUDA support. Python CUDA excludes late heads; native
+CUDA supports the physical dense minibatch portion for late PPO/masked-PPO
+without auxiliary heads and DQN/DDQN, retaining adjustments/gradients on C++ CPU.
+See [GPU eligibility](cuda.md#native-c-session-with-optional-cuda-math).
+The Python dispatcher keeps late jobs on CPU and rejects an all-late population;
+native late eligibility follows the supported learner table rather than
+skipping its adjustment. See [CUDA routing](cuda.md#gpu-and-cpu-responsibilities).
 Auxiliary outcome heads remain a separate PPO/masked-PPO capability.
 
 <a id="opt-in-late-consequence-policy"></a>

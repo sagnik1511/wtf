@@ -340,5 +340,14 @@
     "asset": "habitat-lifecycle.svg",
     "nodes": 9,
     "edges": 9
+  },
+  {
+    "title": "Optional CUDA inside the C++ owner",
+    "document": "docs/cuda.md",
+    "anchor": "native-c-session-with-optional-cuda-math",
+    "source": "native-cpp-cuda.mmd",
+    "asset": "native-cpp-cuda.svg",
+    "nodes": 8,
+    "edges": 7
   }
 ]

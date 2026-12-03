@@ -522,7 +522,10 @@ next-run champion/knowledge initialization. Python validates arguments/config,
 resolves model files and retains explicit detached queries/import compatibility
 and existing CLI artifact projections. Normal fresh construction and next-run
 initialization do not instantiate Python worlds or learners. `--engine cpp` is
-opt-in; Python remains the portable default, and CUDA requires that backend.
+opt-in; Python remains the portable default. Optional native CUDA keeps the C++
+session as owner and offloads only eligible physical dense minibatch math; the
+established Python CUDA dispatcher remains a separate execution path. See
+[native GPU ownership and limitations](cuda.md#native-c-session-with-optional-cuda-math).
 
 Native state never retains a `PyObject` during execution. Each learner owns
 typed parameters, optimizer/target/reference state, RNGs and temporal buffers.
@@ -530,8 +533,14 @@ Species consequence evidence is shared according to its publication schedule;
 neural weights, losses and private replay/rollouts are independent. Auxiliary
 outcome heads remain limited to ordinary/masked PPO. Late-consequence routing
 supports all fourteen learners, including target/reference adapters, recurrent
-physical-only cells and TRPO's constrained adapter parameters. CUDA accelerator
-qualification excludes late heads so it cannot bypass their final predictions.
+physical-only cells and TRPO's constrained adapter parameters. Python CUDA
+qualification still excludes late heads. Native CUDA permits late ordinary/
+masked PPO without auxiliary heads and DQN/DDQN because objectives, late features,
+residual gradients, targets, masks and Adam remain C++ CPU. Its physical-network
+GPU work is per-learner, not inter-animal batching. CPU arrays stay authoritative
+for curation/inheritance/XAI/checkpoints. Runtime device/workspace state is not
+serialized; independent model/RNG ownership is unchanged. GPU performance/parity
+requires real NVIDIA execution, not the explicitly marked CPU-oracle transport tests.
 
 Observation-phase occupancy, mating eligibility, spatial/scent lookups and
 visibility caches are rebuilt at decision boundaries. Template layouts and

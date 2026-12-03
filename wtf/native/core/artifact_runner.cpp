@@ -584,6 +584,12 @@ struct ArtifactJob::Impl {
             artifact::write_json(folder / "early_stopping.json",
                                  meta.at("early_stopping"));
         checkpoint("final");
+        if (current->training_backend()) {
+            auto manifest = artifact::read_json(folder / "manifest.json");
+            manifest["training_accelerator"] =
+                current->training_device_status();
+            artifact::write_json(folder / "manifest.json", manifest);
+        }
         if (current->world().social() &&
             current->world().social()->has_knowledge())
             artifact::write_data(
@@ -628,6 +634,7 @@ struct ArtifactJob::Impl {
             state["run_index"] = state.integer("run_index") + 1;
             auto next =
                 std::make_unique<Session>(start_native_run(std::move(state)));
+            next->inherit_training_backend(*current);
             current = std::move(next);
             start_tick = current->world().tick();
             artifact::write_json(folder / "run_seeds.json",

@@ -2,14 +2,155 @@
 
 [Performance](performance.md) · [Installation](installation.md) · [Running experiments](running.md)
 
-CPU remains the default. The optional Linux/NVIDIA backend keeps animals' weights,
-optimizer state, replay sampling and RNG ownership independent. The initial T4
+CPU remains the default. Two source execution paths can use the optional
+Linux/NVIDIA library: the established Python CUDA dispatcher and the new native
+C++ session integration described below. Both keep animal parameters, optimizer
+state, replay sampling and RNG ownership independent. The historical T4 results
+on this page describe the **Python-engine path**, not the new C++ integration.
+Native GPU compilation, numerical parity and performance have not yet been
+validated on NVIDIA hardware in this rollout.
+
+The initial T4
 prototype was slower than native CPU; the revised backend adds optional FP32,
 cooperative dense kernels, smaller gradient storage, complete PPO training
 updates and optional device-resident DQN/DDQN optimizers. The preceding ABI-2
 implementation and ABI-3 optimizer revision were measured on Kaggle with Tesla T4 ×2
 available, using one GPU per process. V3 numerical hardware-test output remains
 unverified here. CPU-oracle tests are not GPU execution evidence.
+
+## Native C++ session with optional CUDA math
+
+Select `--engine cpp --device cuda` to keep the simulation/training owner in C++
+and offload eligible dense physical-network minibatch forward/backward work.
+Python validates controls, schedules bounded calls and reports progress; it is
+not invoked per animal or step. Native CUDA selection supports training only;
+evaluation/random modes use CPU. This source feature has no verified GPU speedup
+yet: CPU-oracle transport tests do not establish NVIDIA execution or parity.
+
+![C++ session owns world, private state, objectives and artifacts; optional GPU performs physical-network minibatch forward and backward between CPU stages](assets/diagrams/native-cpp-cuda.svg)
+
+[Open the architecture diagram](assets/diagrams/native-cpp-cuda.svg). The linear
+path depicts an eligible update; a rejected PPO KL gate stops the update before
+GPU backward. The runtime backend handle and bounded workspace LRU stay with
+the session across native replacements; they are not extra model state or a
+feedback edge in the diagram.
+
+| Native learner/configuration | CUDA work | C++ CPU work |
+| --- | --- | --- |
+| Ordinary PPO / masked PPO without an auxiliary consequence head | Physical dense forward/backward for that learner's minibatch | Rollouts/GAE, shuffle RNG, objectives/masks, late evidence and residual gradients, joint KL gate, clipping/Adam, action inference |
+| DQN / DDQN, including late consequence adapters | Physical dense minibatch forward/backward | Private replay/RNG, TD targets and masks, late feature/residual gradients, target/adapter synchronization, clipping/Adam, action inference |
+| Auxiliary PPO, MAPPO and every other learner | No native CUDA offload in this stage | Existing native CPU learner |
+
+A mixed population keeps ineligible learners on native CPU. An entirely
+ineligible population rejects explicit CUDA selection. This is **per-learner
+minibatch** acceleration; it does not batch independent animals together or
+share their weights. Existing late-adapter computations stay on C++ CPU; the
+GPU receives physical-network inputs/deltas rather than silently skipping the
+adjustment. FP64 is the default GPU arithmetic; optional FP32 changes numerical
+behavior. Normal CPU parameter/optimizer storage is unchanged.
+
+The CPU arrays are authoritative before champion selection, inheritance, XAI,
+checkpointing and recording. World physics, observations, action inference,
+objectives, late residuals, target management and accepted optimizer updates
+stay in C++; the GPU owns only transient workspaces and copies. A bounded runtime
+LRU/backend handle survives native next-run and artifact-session replacement,
+but it is never serialized. Restoring a checkpoint starts with CPU execution
+until CUDA is explicitly selected again. RNGs and private learner state never
+become shared model state.
+
+### Build and run the native GPU path
+
+On the Linux/NVIDIA machine, build both components from the same source checkout:
+
+```sh
+.venv/bin/python -m work.build_native_engine
+.venv/bin/python -m wtf.native.cuda_build
+.venv/bin/python -m wtf run ppo --engine cpp --device cuda \
+  --cuda-precision fp64 --cuda-optimizer cpu --cuda-inference cpu \
+  --runs 1 --steps 1000 --seed 100 --progress
+```
+
+The maintained ordinary PPO preset has no auxiliary consequence head. Custom
+PPO configurations must meet the table's eligibility rules. No CUDA compiler is
+needed to build/use the CPU-only C++ engine; the optional kernel build requires
+an appropriate NVIDIA toolchain/runtime on the target machine. Rebuild both
+from the updated source tree and restart Python processes before measuring.
+These commands assume that tree already includes the pending native CUDA changes;
+a previously published package or older checkout is insufficient.
+
+The same `_cuda_dqn.so` exports a supplemental **dense ABI 1** for native C++;
+the established Python **CUDA ABI 3** remains separate and unchanged. A library
+with only the old Python ABI is insufficient for native session dispatch.
+Native Adam must use `--cuda-optimizer cpu`; `--cuda-inference auto` or `cpu`
+keeps actions on CPU. Explicit native GPU Adam or `--cuda-inference cuda` is
+rejected. `--cuda-batch-agents` controls Python dispatch only; nondefault values
+are rejected for native execution. Native optimizer omission resolves to CPU;
+Python CUDA omission retains its existing CUDA optimizer default.
+
+The Python API exposes transient selection through
+`NativeExperiment.set_training_device(...)` and small counters through
+`training_device_status()`. An optional library path supports tests/custom
+builds. A test-only CPU oracle can implement the dense ABI and report
+`actual_cuda: false`; it is not a fallback GPU benchmark. Real GPU evidence
+requires `actual_cuda` plus nonzero forward/backward call counters. Workspace
+stats exclude driver/context memory and are not total GPU-memory measurements.
+
+### Compare C++ CPU against C++ CUDA
+
+Use the native benchmark rather than reusing the historical Python timings:
+
+```sh
+.venv/bin/python -m work.benchmark_cpp_cuda \
+  --algorithms ppo maskable_ppo dqn ddqn --devices cpu cuda \
+  --steps 1000 --warmup 128 --hidden 64 64 32 \
+  --seeds 100 101 102 --repeats 1 --late on --cuda-precision fp64
+```
+
+Repeat separately with `--late off` to isolate that route, keeping the remaining
+options fixed. The helper prepares supported ordinary/masked PPO configurations
+without auxiliary heads. Each fresh-process pair uses the C++ owner for both
+devices, alternates order and prints completed steps/updates, elapsed native loop
+time, host peak RAM, device/workspace counters and a checkpoint digest comparison.
+It separately reports timed steps and timed forward/backward calls, so warm-up
+activity cannot be mistaken for useful GPU work in the measured segment.
+Paired execution order alternates across the complete seed/repeat sequence.
+`--cuda-profile` is diagnostic only: profiled runs retain timings/counters but
+do not produce headline speedup ratios.
+With these flags the total budget is 1,000 steps, of which 128 warm up and 872
+are timed if the episode runs to its budget. Initialization, warm-up and
+artifact IO are excluded from that loop timer; no recordings/checkpoints/champions
+are written. Optional `--output` retains the report as well as printed results.
+
+CUDA results require executed real forward **and** backward work. For the
+explicit manual device correctness gate, run this on the NVIDIA host after
+building the updated engine and library:
+
+```sh
+WTF_TEST_NATIVE_CUDA=1 .venv/bin/python -m unittest \
+  tests.test_cpp_cuda.NativeCudaHardwareTests -v
+```
+
+That opt-in class covers all four native GPU learner families with late routing
+on and off and rejects a CPU oracle as hardware evidence. Ordinary local tests
+use an explicitly loaded dense-ABI CPU oracle (`actual_cuda: false`) to check
+transport, scheduling, masks/KL decisions, terminal updates, newborn/next-run
+ownership and logical/artifact parity. Host emulation also exercises 18 kernel
+shape/batch/precision cases for arithmetic and indexing; neither method validates
+NVCC compilation, NVIDIA execution or performance. Real-device execution remains
+unverified until that gate is run on suitable hardware.
+
+Matched work
+counts and exact checkpoint equality are reported separately: equal counts do
+not establish identical trajectories, and even FP64 GPU arithmetic may round
+differently. FP32 is an independent numerical comparison, not an assumed exact
+speed toggle. Small networks/minibatches may lose time to transfers/launches;
+NVIDIA testing is required before claiming any end-to-end gain.
+
+## Established Python CUDA path
+
+The remaining responsibilities, transfer design and recorded T4 measurements
+below refer to `--engine python`, unless a section explicitly says otherwise.
+They must not be relabeled as native C++ CPU/CUDA comparisons.
 
 ## Hardware scope of the reported benchmarks
 
@@ -37,7 +178,8 @@ actions; `--cuda-inference cuda` forces the supported CUDA action path and allow
 comparison with the original prototype. Unsupported/custom controllers stay on CPU.
 An entirely unsupported population rejects CUDA selection.
 
-V7 late consequence adapters currently execute on CPU for every learner. They
+In the Python dispatcher, V7 late consequence adapters execute on CPU for every
+learner. They
 are excluded from CUDA training and inference qualification so accelerated paths
 cannot silently bypass the learned adjustment. A mixed eligible population can
 keep such animals on CPU; an all-late population has no eligible CUDA jobs and
@@ -210,7 +352,7 @@ FP32 changes arithmetic, not this ownership structure.
 
 ## Build on Linux or Colab
 
-Use a checkout of the CUDA branch containing `tests/` and `work/`, Python 3.12–3.13
+Use an updated source checkout containing `tests/` and `work/`, Python 3.12–3.13
 for the native CPU baseline, and an NVIDIA GPU/driver plus
 [CUDA toolkit](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/).
 Use the same GPU runtime for both CPU and CUDA benchmarks.
@@ -222,8 +364,10 @@ python -m wtf.native.cuda_build
 WTF_TEST_CUDA=1 python -m unittest tests.test_cuda -v
 ```
 
-**Rebuild after pulling this update:** the native CUDA ABI changes from 1 to 2.
-An old `_cuda_dqn.so` fails clearly and must not be reused. NVCC/C++17 builds the
+**Rebuild from the updated source tree:** the Python dispatcher requires CUDA
+ABI 3; native C++ sessions additionally require supplemental dense ABI 1 in the
+same `_cuda_dqn.so`. Libraries missing the selected path's required ABI reject
+explicitly. NVCC/C++17 builds the
 library without PyTorch, CuPy or NumPy. Imports never run a compiler. The default
 architecture is `native`; use `--arch sm_75` for an explicit T4 target if necessary.
 Portable wheels/sdists ship source, never device-local CUDA binaries.
@@ -277,8 +421,10 @@ checkpoint rather than retrying a partially advanced world as a transaction.
 
 ## Colab comparison
 
-From the existing checkout, pull the branch and rebuild CPU and CUDA extensions before testing. Kernel ABI 3
-rejects older shared libraries explicitly. Run the
+For this established Python-path comparison, use an updated source checkout and
+rebuild the CPU extension and CUDA library before testing. Python CUDA ABI 3
+rejects older shared libraries explicitly. Native C++ comparison uses the
+separate benchmark and supplemental dense ABI described above. Run the
 hardware suite first. For the first timing pass, compare CPU and optimized FP64:
 
 ```sh
