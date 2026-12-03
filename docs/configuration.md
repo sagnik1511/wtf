@@ -47,6 +47,50 @@ Use `obstacles.generation = "explicit"` with `explicit_cells = [[x, y], ...]` fo
 
 For all field definitions and allowed values, see the [complete reference](configuration-reference.md). For an end-to-end editing workflow and extension map, see [customization](customization.md).
 
+## Local-only boundary-validation trial
+
+**Local, uncommitted prototype; not adopted or released.** This section describes
+the startup-validation trial in this working tree. It does not announce a new
+package feature or change saved-artifact compatibility guarantees.
+
+Fresh environment JSON files and bundled preset text use a standard-library
+strict decoder before the existing semantic checks/default resolution. It
+rejects repeated keys within the same object, including nested objects, and
+non-finite numbers (`NaN`, `Infinity`, `-Infinity`, or overflowing decimal/exponent
+values such as `1e400`). The same key in separate objects remains valid. Valid
+finite values keep the existing JSON number types/order and configuration
+semantics; this is not decimal-exact arithmetic or a type-coercion layer.
+
+The fresh root must be an object. If startup copying encounters excessive
+nesting, it raises `ValueError("config: nesting is too deep")`, and preflight
+continues with the remaining sources. Numeric-field errors for enormous integers
+are reported as field-specific `ValueError` rather than leaking an overflow,
+and `resources.patch_count` is checked before it is used as another field's
+bound. Referenced `terrain.map_file` JSON uses the same strict decoder whenever
+the map file is resolved. Inline map dictionaries retain the existing map
+validation, including finite/range checks.
+
+The trial adds a read-only configuration preflight:
+
+```sh
+.venv/bin/python -m wtf validate ppo environments/coastal_watershed.json
+.venv/bin/python -m wtf validate --all-presets --json
+```
+
+It resolves ordinary fresh-run defaults and referenced maps, then checks fields
+and cross-component configuration rules. It does not construct animals, worlds
+or learners, select a CUDA device, load saved models, or write experiment
+artifacts. Referenced files still need to be readable. Each requested source
+gets a result; an invalid source reports its first validation/file error, and
+other sources are still checked. Repeated identical source strings are checked
+once. Successful configurations are not rewritten on disk.
+
+See [preflight use and exit status](running.md#local-only-configuration-preflight),
+[argument definitions](command-reference.md#local-only-validation-trial), and
+[the saved-artifact boundary](compatibility.md#local-only-json-boundary-trial).
+No additional runtime dependency is introduced. The trial adds no JSON decoding
+or full configuration validation to the simulation step loop.
+
 ## From configuration to experiment
 
 The effective configuration is captured with results. Later edits affect a new invocation, not an existing replay or checkpoint.

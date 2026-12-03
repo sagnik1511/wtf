@@ -1,9 +1,9 @@
 """Static JSON geography and terrain-local observations; no learning dependencies."""
 
-import json
 import math
 from pathlib import Path
 from types import MappingProxyType
+from wtf.json_input import loads
 
 
 def resolve_map(value):
@@ -26,11 +26,11 @@ def resolve_map(value):
         if not path.is_absolute():
             local = Path.cwd() / path
             if local.is_file():
-                return json.loads(local.read_text(encoding="utf-8"))
+                return loads(local.read_text(encoding="utf-8"), str(local))
             from wtf.resources import asset
 
-            return json.loads(asset(path.as_posix()).read_text(encoding="utf-8"))
-        return json.loads(path.read_text(encoding="utf-8"))
+            return loads(asset(path.as_posix()).read_text(encoding="utf-8"), str(path))
+        return loads(path.read_text(encoding="utf-8"), str(path))
     return value
 
 
@@ -48,7 +48,8 @@ def validate_map(value, width, height):
         raise ValueError("terrain: " + message)
 
     def number(x, low, high):
-        return type(x) in (int, float) and math.isfinite(x) and low <= x <= high
+        # Check the bounded range first so enormous JSON integers never need conversion.
+        return type(x) in (int, float) and low <= x <= high and math.isfinite(x)
 
     if not isinstance(value, dict) or set(value) != {
         "map_version",

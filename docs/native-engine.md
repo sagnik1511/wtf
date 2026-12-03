@@ -220,6 +220,13 @@ its native loop releases the GIL, but live mutable state is not exposed to races
 `session.write_checkpoint(path)` writes without a Python state projection. Explicit
 `restore()`/`from_experiment()` use the Python compatibility and validation path
 before importing detached state; they are not calls made inside a native step.
+The [local-only configuration preflight](running.md#local-only-configuration-preflight)
+validates fresh inputs without invoking this engine. It does not certify native
+execution, a CUDA library, saved weights or exact checkpoint compatibility, and
+does not replace native restore/import checks. External map files use the trial's
+stricter decoder if they are resolved; captured defaults and artifact envelope
+readers retain their existing contracts.
+
 `next_run()` performs world/controller initialization, champion chaining and
 shared-knowledge publication in C++. Ordinary CLI progress
 reports remain Python work at batch boundaries; artifact state and IO stay native.

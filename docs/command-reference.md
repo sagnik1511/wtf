@@ -12,6 +12,29 @@ current parser without starting training or a server.
 lists bundled environment names. `python -m wtf` offers the same hub;
 `wtf-run`, `wtf-view`, `wtf-analyze` are direct aliases. See [packaging](packaging.md).
 
+## Local-only validation trial
+
+**Local uncommitted prototype; not adopted or released.** Only this trial adds
+`wtf validate` to the command hub; there is no new `wtf-validate` executable alias.
+
+```sh
+.venv/bin/python -m wtf validate [ENVIRONMENT ...] [--all-presets] [--json]
+```
+
+| Argument | Trial meaning |
+| --- | --- |
+| `ENVIRONMENT ...` | Zero or more JSON paths or bundled preset names; requires at least one source unless `--all-presets` is used |
+| `--all-presets` | Also enumerate and validate every bundled preset; explicit sources are checked first, identical source strings once |
+| `--json` | Emit one JSON result list instead of `VALID` / `INVALID` text lines |
+| `-h`, `--help` | Print this parser's help without checking configurations |
+
+Validation/file errors are collected across sources. Exit 0 means all valid;
+exit 2 means any invalid source or a parser usage error. Argument errors do not
+produce a JSON result list. The operation validates fresh configuration and maps
+without worlds/learners/artifacts; it does not validate saved models, recovery
+files or GPU hardware. See [usage](running.md#local-only-configuration-preflight)
+and [input rules](configuration.md#local-only-boundary-validation-trial).
+
 ## Simulator
 
 ```sh

@@ -41,6 +41,16 @@ all algorithm variants and terrain symbols. Meanings live in schema descriptions
 regenerate with `python -m work.build_config_reference` and check with `--check`.
 New settings must update both Python validation and schema definitions.
 
+A **local, uncommitted boundary-validation trial** uses standard-library strict
+JSON only for fresh environment text and resolved external map files, and adds
+configuration-only `wtf validate` preflight. It is not adopted or released and
+adds no package dependency. Preserve the distinction between fresh defaults/raw
+captured validation and between these text boundaries/checkpoint or replay
+codecs. The new command adds no step-loop work and performs no model-weight
+checks or GPU probes. See [input scope](configuration.md#local-only-boundary-validation-trial),
+[CLI behavior](running.md#local-only-configuration-preflight) and the
+[trial evidence/decision](experimentation.md).
+
 For more species, follow [the complete recipe](species.md); arbitrary names use
 existing diets, exact species identity controls mating/archives and live state
 stays independent. For new algorithms, follow [the policy integration checklist](extending-policies.md):

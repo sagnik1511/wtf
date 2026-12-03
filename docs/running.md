@@ -33,6 +33,31 @@ Install future Python packages into `.venv`. The only current runtime dependency
 is `tqdm`; simulation and neural-network implementations use the standard library.
 The launcher creates `.venv` if absent but does not install training dependencies.
 
+## Local-only configuration preflight
+
+**Uncommitted trial, not an adopted or released command.** In the prototype
+working tree, validate selected JSON paths/presets before scheduling training:
+
+```sh
+.venv/bin/python -m wtf validate ppo environments/coastal_watershed.json
+.venv/bin/python -m wtf validate --all-presets
+.venv/bin/python -m wtf validate ppo --all-presets --json
+```
+
+The command checks every selected source without starting a world, learner,
+viewer or artifact writer. `--json` prints a result list with `source` and
+`valid`; successes add `name`, `species` and brain-template types, while failures
+add `error`. Normal validation/file errors do not stop the remaining sources.
+Exit status is **0** when all checked sources are valid and **2** when any is
+invalid. Missing targets without `--all-presets`, unknown options and other
+argument errors also exit 2; parser errors go to stderr rather than the JSON
+result list.
+
+This checks fresh configuration/default/map compatibility, not training quality,
+checkpoint/brain/replay integrity, native build availability or CUDA execution.
+It is not a replacement for the runtime/hardware benchmark preflight. See
+[the exact trial boundaries](configuration.md#local-only-boundary-validation-trial).
+
 ## Numeric precision
 
 New runs use packed float32 weights, biases, Q/QR-DQN targets, GRPO references

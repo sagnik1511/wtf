@@ -10,6 +10,23 @@ Four-component records under `docs/releases/` track implementation rollouts,
 not importable-package versions. Binary magic, checkpoint envelopes, logical
 state and observation versions each have their own version identifiers.
 
+## Local-only JSON boundary trial
+
+The [uncommitted startup-validation trial](configuration.md#local-only-boundary-validation-trial)
+changes fresh configuration JSON decoding and external map-file resolution;
+it is not adopted or released. Repeated object keys and non-finite JSON numbers
+are rejected at those text boundaries. Programmatic fresh configurations retain
+existing semantic validation/defaults, with clearer non-object/numeric errors.
+
+Checkpoint, champion and replay envelope decoders, binary formats, checksums and
+native restore/import checks are not replaced by this decoder or by the new
+configuration-only CLI. Captured checkpoint configurations still pass their
+existing raw validation; fresh defaults are not inserted during restore. A saved
+configuration that still references an external map can encounter the stricter
+JSON boundary when that map file is resolved. This qualifies the input-file
+boundary rather than introducing a recovery/replay migration or broader native/
+CUDA support. The trial does not establish new long-run or GPU equivalence.
+
 ## Optional training capture and frozen evaluation
 
 Package 0.0.2.9 supports `recording.profile` and evaluation `--freeze-brains`;
