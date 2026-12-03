@@ -1,6 +1,7 @@
 #pragma once
 #include "champions.hpp"
 #include "controller.hpp"
+#include "cuda_backend.hpp"
 #include "world.hpp"
 #include <array>
 #include <fstream>
@@ -8,6 +9,7 @@
 #include <memory>
 namespace wtfcore {
 class Session {
+    std::shared_ptr<CudaBackend> cuda_backend_;
     bool profile_ = false;
     std::array<double, 8> phase_seconds_{};
     Value state_;
@@ -35,6 +37,14 @@ class Session {
 
   public:
     explicit Session(const Value &payload);
+    void set_training_device(const Value &options);
+    Value training_device_status() const;
+    std::shared_ptr<CudaBackend> training_backend() const {
+        return cuda_backend_;
+    }
+    void inherit_training_backend(const Session &other) {
+        cuda_backend_ = other.cuda_backend_;
+    }
     Value run(int steps, const std::string &capture_path, const Value &options);
     Value run_capture(int steps, const Value &options,
                       const std::function<void(const Value &)> &sink);

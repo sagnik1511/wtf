@@ -1,4 +1,5 @@
 #include "augmented_ppo.hpp"
+#include "cuda_backend.hpp"
 #include <numeric>
 namespace wtfcore {
 namespace {
@@ -750,10 +751,27 @@ void AugmentedPPO::Impl::update() {
             std::array<double, 7> metrics{};
             std::size_t end = std::min(offset + batch_size, n),
                         count = end - offset;
+            auto *cuda =
+                !central && !has_auxiliary ? CudaBackend::current() : nullptr;
+            std::vector<CudaLayerView> cuda_layers;
+            CudaBatch cuda_inputs, cuda_outputs, cuda_deltas;
+            if (cuda) {
+                for (const auto &layer : network.layers)
+                    cuda_layers.push_back({&layer.weights, &layer.bias});
+                cuda_inputs.reserve(count);
+                cuda_deltas.reserve(count);
+                for (std::size_t index = offset; index < end; ++index)
+                    cuda_inputs.push_back(
+                        physical(rollout[indices[index]].observation));
+                cuda_outputs = cuda->forward(cuda_layers, cuda_inputs);
+            }
             for (std::size_t index = offset; index < end; ++index) {
                 std::size_t i = indices[index];
                 const auto &s = rollout[i];
-                predict_into(s.observation, prediction);
+                if (cuda)
+                    prediction.out = cuda_outputs[index - offset];
+                else
+                    predict_into(s.observation, prediction);
                 const std::vector<Vector> *evidence = nullptr;
                 if (has_late) {
                     if (late_samples.empty()) {
@@ -791,7 +809,9 @@ void AugmentedPPO::Impl::update() {
                 }
                 double error = prediction.out.back() - targets[i];
                 delta.back() = config.num("value_coefficient") * error;
-                if (central) {
+                if (cuda)
+                    cuda_deltas.push_back(delta);
+                else if (central) {
                     actor_delta.assign(delta.begin(), delta.end() - 1);
                     backward_refs(actor_layers, prediction.actor, actor_delta,
                                   actor_gradient, backward_delta,
@@ -823,6 +843,14 @@ void AugmentedPPO::Impl::update() {
             if (target_kl && metrics[3] / count > target_kl) {
                 stopped = true;
                 break;
+            }
+            if (cuda) {
+                auto computed =
+                    cuda->backward(cuda_layers, cuda_inputs, cuda_deltas);
+                for (std::size_t j = 0; j < computed.size(); ++j) {
+                    *actor_gradient[2 * j] = std::move(computed[j].w);
+                    *actor_gradient[2 * j + 1] = std::move(computed[j].b);
+                }
             }
             if (has_auxiliary) {
                 if (aux_g.empty())
@@ -1112,5 +1140,11 @@ Value AugmentedPPO::diagnostics(const Vector &observation, bool activations) {
         info["reward_scope"] = "species_mean";
     }
     return info;
+}
+} // namespace wtfcore
+
+namespace wtfcore {
+bool AugmentedPPO::supports_cuda_training() const {
+    return !impl_->central && !impl_->has_auxiliary;
 }
 } // namespace wtfcore

@@ -14,6 +14,28 @@ from xml.etree import ElementTree as ET
 from work.build_doc_diagrams import ASSETS, ROOT, render
 
 FLOWS = {
+    "native-cpp-cuda": (
+        "Optional CUDA inside the C++ owner",
+        "docs/cuda.md",
+        "native-c-session-with-optional-cuda-math",
+        """flowchart TB
+  python["1. Python: validate controls, schedule native batches, report progress"]
+  world["2. C++ CPU: world, observations, RNGs and action inference"]
+  batch["3. C++ CPU: one independent learner's ready minibatch"]
+  forward["4. CUDA: physical dense minibatch forward"]
+  objective["5. C++ CPU: late adjustment / gradients, masks, objective and PPO KL gate"]
+  backward["6. CUDA: physical dense minibatch backward"]
+  update["7. C++ CPU: clipping, Adam and coherent live parameters"]
+  consumers["8. C++ CPU: selection, inheritance, XAI and artifacts"]
+  python --> world
+  world --> batch
+  batch --> forward
+  forward --> objective
+  objective --> backward
+  backward --> update
+  update --> consumers
+""",
+    ),
     "runtime-boundaries": (
         "Runtime boundaries",
         "docs/architecture.md",

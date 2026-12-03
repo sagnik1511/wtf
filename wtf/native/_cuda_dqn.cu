@@ -836,3 +836,5 @@ int wtf_cuda_ppo_end(void *p, float *online, float *moments, float *variances) {
            !finite_output<float>(variances, count);
 }
 }
+
+#include "_cuda_dense.h"

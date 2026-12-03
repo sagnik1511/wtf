@@ -7,6 +7,8 @@ Commands in this guide run from the project root.
 
 For trial and inference ownership, see [GRPO resets and actor batches](training-workflow-performance.md).
 
+For the optional native GPU boundary, see [C++ owner and CUDA dense minibatches](cuda.md#native-c-session-with-optional-cuda-math).
+
 ## Runtime boundaries
 
 The Python reference engine owns simulation and learning. The optional

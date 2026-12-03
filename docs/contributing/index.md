@@ -16,6 +16,7 @@ source using the maintained development workflow.
 | [Add geography or actions](../extending-worlds-and-actions.md) | Physics, masks, observations, feedback and replay contracts. |
 | [Build installable packages](../packaging.md) | Wheel/sdist resources and isolated installation checks. |
 | [Review shared performance paths](../performance.md) | Caches, repeated work and bounded memory. |
+| [Review native CUDA measurements](../native-cuda-performance.md) | T4 evidence, numerical limits, profiling and launch/cache tuning decisions. |
 | [Run native PPO episodes](../native-engine.md) | C++ execution with detached Python queries and existing artifacts. |
 | [Use optional native kernels](../native-kernels.md) | Compiled paths and portable fallbacks. |
 | [Review native top-k perception](../native-top-k.md) | Selection boundary, parity checks and reproducible benchmarks. |

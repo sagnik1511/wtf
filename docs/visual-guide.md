@@ -27,6 +27,7 @@ local regeneration. Physics SVGs and animated vector demonstrations are ordinary
 | Why is an aquatic animal’s sight reduced on land? | [Water versus stranded sight: range and the global animal budget](food-web.md#aquatic-visual-cells) |
 | Where are older layouts and viewer sheets? | [Historical feature contracts](archive/index.md) |
 | Which visible targets enter the brain? | [Top-k input pipeline](observations.md#visible-target-slots) |
+| What stays in C++ when native training uses a GPU? | [Native CPU/GPU ownership blocks](cuda.md#native-c-session-with-optional-cuda-math) |
 | How does CUDA avoid repeated work and transfers? | [DQN/DDQN data flow and PPO residency](cuda.md#where-the-cuda-path-saves-work) |
 | How do shared outcomes train private brains without mixing PPO trajectories? | [Durable totals and private auxiliary heads](social-learning.md#auxiliary-outcome-prediction-for-private-ppo-brains) |
 | How does GEP choose actions without a neural network? | [Compact scenes, per-action matching and selective case memories](gep.md) |

@@ -8,13 +8,13 @@
 # pylint: disable=too-many-lines
 
 
-import json
 import copy
 import math
 import re
 from pathlib import Path
 
 from wtf.simulation.actions import ACTIONS
+from wtf.json_input import loads
 
 
 def fail(path, message):
@@ -41,10 +41,14 @@ def num(value, path, low=0, high=float("inf"), integer=False):
     # a count obscures the contract.
     # pylint: disable=too-many-boolean-expressions
 
+    try:
+        finite = isinstance(value, (int, float)) and math.isfinite(value)
+    except OverflowError:
+        finite = False
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite
         or not low <= value <= high
         or (integer and not isinstance(value, int))
     ):
@@ -221,6 +225,7 @@ def validate(c):
         ),
         optional=("aquatic_patch_count",),
     )
+    num(r["patch_count"], "resources.patch_count", 0, w["width"] * w["height"], True)
     num(
         r.get("aquatic_patch_count", 0),
         "resources.aquatic_patch_count",
@@ -228,7 +233,6 @@ def validate(c):
         r["patch_count"],
         True,
     )
-    num(r["patch_count"], "resources.patch_count", 0, w["width"] * w["height"], True)
     num(r["capacity_per_patch"], "resources.capacity_per_patch", 0.001)
     num(
         r["initial_quantity_per_patch"],
@@ -1759,7 +1763,12 @@ def fresh_config(config):
     from wtf.simulation.vision import vision_defaults
     from wtf.simulation.social import consequence_defaults
 
-    result = copy.deepcopy(config)
+    if not isinstance(config, dict):
+        fail("config", "must be an object")
+    try:
+        result = copy.deepcopy(config)
+    except RecursionError as error:
+        raise ValueError("config: nesting is too deep") from error
     competition_defaults(result)
     consequence_defaults(result)
     validate(result)
@@ -1783,4 +1792,4 @@ def load(path):
         from wtf.resources import preset_text
 
         text = preset_text(path.as_posix())
-    return fresh_config(json.loads(text))
+    return fresh_config(loads(text, str(path)))

@@ -12,6 +12,29 @@ current parser without starting training or a server.
 lists bundled environment names. `python -m wtf` offers the same hub;
 `wtf-run`, `wtf-view`, `wtf-analyze` are direct aliases. See [packaging](packaging.md).
 
+## Local-only validation trial
+
+**Local uncommitted prototype; not adopted or released.** Only this trial adds
+`wtf validate` to the command hub; there is no new `wtf-validate` executable alias.
+
+```sh
+.venv/bin/python -m wtf validate [ENVIRONMENT ...] [--all-presets] [--json]
+```
+
+| Argument | Trial meaning |
+| --- | --- |
+| `ENVIRONMENT ...` | Zero or more JSON paths or bundled preset names; requires at least one source unless `--all-presets` is used |
+| `--all-presets` | Also enumerate and validate every bundled preset; explicit sources are checked first, identical source strings once |
+| `--json` | Emit one JSON result list instead of `VALID` / `INVALID` text lines |
+| `-h`, `--help` | Print this parser's help without checking configurations |
+
+Validation/file errors are collected across sources. Exit 0 means all valid;
+exit 2 means any invalid source or a parser usage error. Argument errors do not
+produce a JSON result list. The operation validates fresh configuration and maps
+without worlds/learners/artifacts; it does not validate saved models, recovery
+files or GPU hardware. See [usage](running.md#local-only-configuration-preflight)
+and [input rules](configuration.md#local-only-boundary-validation-trial).
+
 ## Simulator
 
 ```sh
@@ -21,14 +44,14 @@ lists bundled environment names. `python -m wtf` offers the same hub;
 | Argument | Definition |
 | --- | --- |
 | `environment` | Complete environment JSON; defaults to `environments/baseline.json` when omitted |
-| `--engine python\|cpp` | Python default; optional [native C++ core](native-engine.md) for the built-in CPU learners and world features. Explicit C++ selection rejects unsupported features; it never falls back inside the loop |
-| `--device cpu\|cuda` | CPU default; optional experimental Linux/NVIDIA dense forwards, PPO/masked-PPO and DQN/DDQN training. [Build and limits](cuda.md) |
+| `--engine python\|cpp` | Python default; optional [native C++ owner](native-engine.md) for built-in learners/world features, with eligible optional CUDA minibatch math. Unsupported execution rejects instead of silently dropping behavior |
+| `--device cpu\|cuda` | CPU default. Native CUDA is training-only for eligible PPO/masked-PPO and DQN/DDQN dense minibatches; the established Python dispatcher has its own support table. [Build and limits](cuda.md) |
 | `--cuda-precision fp64\|fp32` | CUDA arithmetic; FP64 default. Optional FP32 changes learning numerics, not world physics/storage |
-| `--cuda-inference auto\|cpu\|cuda` | Auto uses CPU actions for CUDA-trained PPO/DQN and CUDA actions for other supported dense policies |
-| `--cuda-optimizer cpu\|cuda` | DQN/DDQN optimizer placement when CUDA is selected; default cuda publishes coherent CPU snapshots, cpu keeps gradient download and host Adam |
+| `--cuda-inference auto\|cpu\|cuda` | Python auto uses CPU actions for CUDA-trained PPO/DQN and CUDA actions for other supported dense policies. Native accepts auto/cpu only and retains CPU action inference |
+| `--cuda-optimizer cpu\|cuda` | Python CUDA defaults to cuda with its existing eligible optimizers. Native defaults to cpu and rejects cuda: objective/late gradients, clipping/Adam and target management stay C++ CPU |
 | `--cuda-profile` | CUDA events and host component timings; adds overhead, use separately from speed comparisons |
-| `--cuda-batch-agents N` | Independent jobs per GPU batch; default 64, range 1–4096 |
-| `--cuda-workspace-mb N` | Device workspace LRU budget in MiB; default 256, range 1–16384; excludes driver/host memory |
+| `--cuda-batch-agents N` | Python-only independent jobs per GPU flush; default 64, range 1–4096. Native has per-learner minibatches and rejects nondefault values |
+| `--cuda-workspace-mb N` | Device workspace LRU budget in MiB, default 256; native 1–4096, Python 1–16384. Excludes driver/context and host memory |
 | `--mode train` | Choose actions with training exploration and perform learning; default for a fresh experiment |
 | `--mode evaluate` | Use evaluation decisions without learning; this is still simulation, not saved replay |
 | `--mode random` | Use random baseline decisions without training |

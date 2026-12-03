@@ -50,7 +50,18 @@ separately selects the existing C numerical kernels. Portable installations keep
 the Python engine. `--engine python` explicitly selects it; explicit `cpp`
 selection fails before starting when the requested configuration is unsupported.
 
-The engine is a CPU backend. Existing CUDA execution remains a separate path.
+The C++ session remains the CPU owner. Optional
+[`--engine cpp --device cuda`](cuda.md#native-c-session-with-optional-cuda-math)
+offloads physical dense minibatch forward/backward for supported PPO/masked-PPO
+and DQN/DDQN configurations, including late adapters; world execution,
+objectives, late gradients, Adam, inference and artifacts remain C++ CPU.
+This is distinct from the established Python CUDA dispatcher. The
+[native T4 measurements](native-cuda-performance.md) cover the pre-staging
+dense-ABI-1 baseline with explicit numerical/continuation limits. Current host
+CUDA API 2 accepts ABI 1 and current ABI 2; ABI 2 adds bounded pinned staging and
+contiguous outputs while keeping synchronous copies and CPU learner ownership.
+[Current staging validation](cuda.md#compare-staging-libraries-on-kaggle) still
+requires NVIDIA before/after measurements.
 C++17 support, Python development headers, zlib and liblzma development
 libraries are needed when compiling. Native wheels must ship or resolve their
 platform compression libraries. Portable Python installs and replay readers do
@@ -73,7 +84,12 @@ not require these additional build tools. See [installation](../INSTALL.md).
 | Inspection | Recorded observations, predictions and sampled activations from native controllers; existing archived-weight explanation remains read-only |
 | Artifacts | Existing checkpoint, champion, metrics and replay contracts through native streaming writers and compatible existing formats |
 
-CUDA requires `--engine python`; the C++ episode engine is a CPU backend.
+Native CUDA eligibility is narrower than native CPU support: ordinary/masked
+PPO without auxiliary heads and DQN/DDQN can offload dense minibatch math;
+other learners stay on CPU in mixed populations. All-ineligible CUDA requests
+reject. GPU Adam/inference and inter-animal native GPU batching are not supported
+in this stage. Native CUDA selects training mode only; evaluation/random remain
+CPU. See the [ownership diagram and flags](cuda.md#native-c-session-with-optional-cuda-math).
 Custom Python subclasses, monkeypatches and callbacks also require Python
 execution. Selecting a backend does not make a new policy identifier, action or
 observation contract available automatically. Unsupported execution is rejected
@@ -98,7 +114,11 @@ The CLI executes bounded native batches
 of at most 250 steps, ending sooner at configured checkpoint/brain-save boundaries.
 Python receives a small progress report between batches. Artifact scheduling,
 encoding, compression and file writes stay in C++; there is no full state export
-or Python learner construction at these boundaries.
+or Python learner construction at these boundaries. An optional native CUDA
+backend is runtime-only: live CPU arrays are coherent before curation,
+inheritance, XAI and artifact snapshots, while backend/workspace state is omitted
+from checkpoints. Native next-run/session replacement retains the bounded
+backend handle without adding Python callbacks inside execution.
 
 The native world keeps an owned obstacle byte grid, immutable terrain, ordered
 entity state, bounded sensory histories and species consequence knowledge.
@@ -200,6 +220,13 @@ its native loop releases the GIL, but live mutable state is not exposed to races
 `session.write_checkpoint(path)` writes without a Python state projection. Explicit
 `restore()`/`from_experiment()` use the Python compatibility and validation path
 before importing detached state; they are not calls made inside a native step.
+The [local-only configuration preflight](running.md#local-only-configuration-preflight)
+validates fresh inputs without invoking this engine. It does not certify native
+execution, a CUDA library, saved weights or exact checkpoint compatibility, and
+does not replace native restore/import checks. External map files use the trial's
+stricter decoder if they are resolved; captured defaults and artifact envelope
+readers retain their existing contracts.
+
 `next_run()` performs world/controller initialization, champion chaining and
 shared-knowledge publication in C++. Ordinary CLI progress
 reports remain Python work at batch boundaries; artifact state and IO stay native.

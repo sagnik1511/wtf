@@ -6,6 +6,12 @@
 
 Commands in this guide run from the project root.
 
+For optional native GPU training, see [native CUDA measurements and tuning](native-cuda-performance.md): matched T4 CPU/CUDA throughput, process RAM/VRAM, CPU learner phases, Nsight attribution and launch/cache decisions. These results keep the default 128-thread launch and 256 MiB workspace budget; larger budgets and blocks did not establish a better default. GPU speedups are not a claim of bitwise CPU/GPU checkpoint equality. Those
+measurements use dense ABI 1 at `7d41666`. New [contiguous outputs and pinned
+staging](cuda.md#contiguous-outputs-and-pinned-staging) preserve synchronous
+execution and require a fresh exact-state before/after NVIDIA comparison; no
+new speed or RAM reduction is assumed.
+
 Champion exports now use lossless binary/XZ arrays and a content-addressed shared
 weight directory. Repeated unchanged models reuse the existing weight blobs
 rather than storing another parameter copy.
@@ -1485,16 +1491,18 @@ sampling cadence, numeric precision and normal replay controls are unchanged.
 
 ## Experimental CUDA backend
 
-See [CUDA training](cuda.md) for optional dense action batches across eleven learners
-and DQN/DDQN gradient batches. CPU remains the default. Real NVIDIA execution and
-end-to-end speedups are unverified locally; the guide provides required hardware
-tests and a matched full-loop benchmark, including host/device transfers.
+This section describes the established **Python-engine CUDA dispatcher**. See
+[CUDA training](cuda.md#established-python-cuda-path) for dense action batches
+across eleven learners and the supported gradient paths. Historical Python/T4
+measurements below are distinct from the [native C++ measurements](native-cuda-performance.md).
+CPU remains the default; the development Mac cannot execute NVIDIA workloads.
 
 The revised CUDA path removes per-sample parameter-gradient tensors, reuses host
 staging and exact-content device weight caches, and batches complete private PPO
 updates with device Adam. Default automatic inference keeps CUDA-trained PPO/DQN
 actions on CPU. Optional FP32 and diagnostic timing/copy counters are described
-in the [CUDA guide](cuda.md). Revised T4 performance remains unmeasured locally.
+in the [CUDA guide](cuda.md). These Python residency/Adam mechanisms do not
+describe the C++ CUDA path, which retains CPU Adam and per-learner dispatch.
 
 For the mechanism behind the CUDA changes, see the
 [DQN/DDQN boundary diagram](cuda.md#where-the-cuda-path-saves-work) and

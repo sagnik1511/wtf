@@ -9,6 +9,7 @@ from array import array
 import copy
 import importlib
 import os
+from pathlib import Path
 import random
 import secrets
 
@@ -419,6 +420,67 @@ class NativeExperiment:
         """Return setup metadata/provenance, without copying live weights or world state."""
         self._require_artifact_api(self._engine)
         return self._engine.describe(self._handle)
+
+    # Explicit keyword controls mirror the CLI and preserve discoverable defaults.
+    # pylint: disable-next=too-many-arguments
+    def set_training_device(
+        self,
+        device="cpu",
+        *,
+        workspace_mb=256,
+        precision="fp64",
+        profile=False,
+        inference="auto",
+        optimizer="cpu",
+        library=None,
+    ):
+        """Select transient native dense training; CPU arrays/artifacts remain authoritative.
+
+        Only minibatch physical-network forward/backward moves to CUDA. Native
+        objectives, late adjustments, Adam, inference and world execution stay C++.
+        Explicit library injection also supports clearly labeled CPU-oracle tests.
+        """
+        if device not in ("cpu", "cuda"):
+            raise ValueError("Device must be cpu or cuda")
+        if device == "cpu":
+            if getattr(self._engine, "cuda_training_api_version", 0) >= 1:
+                self._engine.set_training_device(self._handle, {"device": "cpu"})
+            return self.training_device_status()
+        if getattr(self._engine, "cuda_training_api_version", 0) < 1:
+            raise RuntimeError("Rebuild the native engine to enable C++ CUDA training")
+        if precision not in ("fp64", "fp32"):
+            raise ValueError("CUDA precision must be fp64 or fp32")
+        if (
+            isinstance(workspace_mb, bool)
+            or not isinstance(workspace_mb, int)
+            or not 1 <= workspace_mb <= 4096
+        ):
+            raise ValueError("CUDA workspace_mb must be an integer from 1 to 4096")
+        if not isinstance(profile, bool):
+            raise ValueError("CUDA profile must be boolean")
+        if inference not in ("auto", "cpu"):
+            raise ValueError("Native CUDA currently keeps inference on CPU")
+        if optimizer != "cpu":
+            raise ValueError(
+                "Native CUDA currently keeps Adam on CPU; use --cuda-optimizer cpu"
+            )
+        selected = library or os.environ.get("WTF_CUDA_LIBRARY")
+        if selected is None:
+            selected = Path(__file__).parents[1] / "native" / "_cuda_dqn.so"
+        options = {
+            "device": "cuda",
+            "precision": precision,
+            "workspace_mb": workspace_mb,
+            "profile": profile,
+            "library": str(Path(selected).expanduser().resolve()),
+        }
+        return self._engine.set_training_device(self._handle, options)
+
+    def training_device_status(self):
+        """Read counters without projecting worlds, brains or optimizer arrays."""
+        if getattr(self._engine, "cuda_training_api_version", 0) < 1:
+            return {"backend": "cpu", "actual_cuda": False}
+        return self._engine.training_device_status(self._handle)
 
     def configure_recording(self, recording=None, *, freeze_brains=False):
         """Apply only permitted capture/frozen-evaluation startup controls."""

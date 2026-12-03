@@ -41,6 +41,16 @@ all algorithm variants and terrain symbols. Meanings live in schema descriptions
 regenerate with `python -m work.build_config_reference` and check with `--check`.
 New settings must update both Python validation and schema definitions.
 
+A **local, uncommitted boundary-validation trial** uses standard-library strict
+JSON only for fresh environment text and resolved external map files, and adds
+configuration-only `wtf validate` preflight. It is not adopted or released and
+adds no package dependency. Preserve the distinction between fresh defaults/raw
+captured validation and between these text boundaries/checkpoint or replay
+codecs. The new command adds no step-loop work and performs no model-weight
+checks or GPU probes. See [input scope](configuration.md#local-only-boundary-validation-trial),
+[CLI behavior](running.md#local-only-configuration-preflight) and the
+[trial evidence/decision](experimentation.md).
+
 For more species, follow [the complete recipe](species.md); arbitrary names use
 existing diets, exact species identity controls mating/archives and live state
 stays independent. For new algorithms, follow [the policy integration checklist](extending-policies.md):
@@ -522,7 +532,10 @@ next-run champion/knowledge initialization. Python validates arguments/config,
 resolves model files and retains explicit detached queries/import compatibility
 and existing CLI artifact projections. Normal fresh construction and next-run
 initialization do not instantiate Python worlds or learners. `--engine cpp` is
-opt-in; Python remains the portable default, and CUDA requires that backend.
+opt-in; Python remains the portable default. Optional native CUDA keeps the C++
+session as owner and offloads only eligible physical dense minibatch math; the
+established Python CUDA dispatcher remains a separate execution path. See
+[native GPU ownership and limitations](cuda.md#native-c-session-with-optional-cuda-math).
 
 Native state never retains a `PyObject` during execution. Each learner owns
 typed parameters, optimizer/target/reference state, RNGs and temporal buffers.
@@ -530,8 +543,26 @@ Species consequence evidence is shared according to its publication schedule;
 neural weights, losses and private replay/rollouts are independent. Auxiliary
 outcome heads remain limited to ordinary/masked PPO. Late-consequence routing
 supports all fourteen learners, including target/reference adapters, recurrent
-physical-only cells and TRPO's constrained adapter parameters. CUDA accelerator
-qualification excludes late heads so it cannot bypass their final predictions.
+physical-only cells and TRPO's constrained adapter parameters. Python CUDA
+qualification still excludes late heads. Native CUDA permits late ordinary/
+masked PPO without auxiliary heads and DQN/DDQN because objectives, late features,
+residual gradients, targets, masks and Adam remain C++ CPU. Its physical-network
+GPU work is per-learner, not inter-animal batching. CPU arrays stay authoritative
+for curation/inheritance/XAI/checkpoints. Runtime device/workspace state is not
+serialized; independent model/RNG ownership is unchanged.
+[Native CUDA measurements](native-cuda-performance.md) distinguish the passed
+real-device FP64 gate, longer CPU/GPU hash mismatches, matched timing, NVML memory
+and profiled phases. Retain 128-thread blocks/256 MiB by default; one-seed
+launch/cache tests do not justify promotion. Those T4 results use the pre-staging
+ABI-1 source at `7d41666`. Current dense ABI 2 adds contiguous device outputs and
+two reusable pinned host staging buffers while preserving operation order and
+synchronous copies. Host CUDA API 2 accepts ABI 1/2; old hosts reject ABI 2.
+Combined budgets include extra device outputs and requested pinned payloads, not
+allocator/page/driver overhead. Live/peak pinned bytes are absolute runtime
+gauges, and failed allocation cleans up without silent fallback. These buffers
+are never serialized; no native GPU Adam/inference or async scheduling is added.
+CPU-oracle/host-emulation checks are not GPU speed or execution evidence; use the
+[matched staging comparison](cuda.md#compare-staging-libraries-on-kaggle).
 
 Observation-phase occupancy, mating eligibility, spatial/scent lookups and
 visibility caches are rebuilt at decision boundaries. Template layouts and

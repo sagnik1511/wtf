@@ -1,4 +1,5 @@
 #include "value_policy.hpp"
+#include "cuda_backend.hpp"
 #include "dense.hpp"
 #include "late_consequence.hpp"
 #include <cstring>
@@ -471,12 +472,27 @@ struct ValuePolicy::Impl {
         double total_loss = 0;
         DenseNetwork::Tape tape, next_tape, target_tape;
         Vec derivative;
+        auto *cuda =
+            kind == "dqn" || kind == "ddqn" ? CudaBackend::current() : nullptr;
+        std::vector<CudaLayerView> cuda_layers;
+        CudaBatch cuda_inputs, cuda_outputs, cuda_deltas;
+        if (cuda) {
+            for (const auto &layer : network.layers)
+                cuda_layers.push_back({&layer.weights, &layer.bias});
+            cuda_inputs.reserve(indices.size());
+            cuda_deltas.reserve(indices.size());
+            for (auto index : indices)
+                cuda_inputs.push_back(physical(replay[index].observation));
+            cuda_outputs = cuda->forward(cuda_layers, cuda_inputs);
+        }
+        std::size_t cuda_row = 0;
         for (auto i : indices) {
             const auto &s = replay[i];
-            network.forward_into(physical(s.observation), tape);
+            if (!cuda)
+                network.forward_into(physical(s.observation), tape);
+            const auto &raw = cuda ? cuda_outputs[cuda_row++] : tape.back();
             const auto outputs =
-                late ? late->adjusted(tape.back(), s.observation, quantiles)
-                     : tape.back();
+                late ? late->adjusted(raw, s.observation, quantiles) : raw;
             int a = action_index(s.action);
             derivative.assign(outputs.size(), 0.0);
             if (kind == "dqn" || kind == "ddqn") {
@@ -550,9 +566,20 @@ struct ValuePolicy::Impl {
                 for (int q = 0; q < quantiles; ++q)
                     derivative[a * quantiles + q] = g[q] / scale;
             }
-            network.accumulate_gradient(tape, derivative, gradients);
+            if (cuda)
+                cuda_deltas.push_back(derivative);
+            else
+                network.accumulate_gradient(tape, derivative, gradients);
             if (late)
                 late->accumulate(s.observation, derivative, lg, quantiles);
+        }
+        if (cuda) {
+            auto computed =
+                cuda->backward(cuda_layers, cuda_inputs, cuda_deltas);
+            for (std::size_t j = 0; j < gradients.size(); ++j) {
+                gradients[j].w = std::move(computed[j].w);
+                gradients[j].b = std::move(computed[j].b);
+            }
         }
         std::vector<DenseGradients *> parts{&gradients};
         if (late)
@@ -888,5 +915,11 @@ std::string ValuePolicy::trial_action(const Vec &o, Random &rng, Value &memory,
             return p.actions[i];
     }
     return p.actions.back();
+}
+} // namespace wtfcore
+
+namespace wtfcore {
+bool ValuePolicy::supports_cuda_training() const {
+    return impl_->kind == "dqn" || impl_->kind == "ddqn";
 }
 } // namespace wtfcore

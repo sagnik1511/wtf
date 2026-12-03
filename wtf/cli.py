@@ -85,8 +85,8 @@ def main():
     parser.add_argument(
         "--cuda-optimizer",
         choices=("cpu", "cuda"),
-        default="cuda",
-        help="DQN/DDQN optimizer placement; cpu retains the gradient-only comparison path",
+        default=None,
+        help="Optimizer placement: Python CUDA defaults to cuda; native C++ defaults to cpu",
     )
     parser.add_argument(
         "--cuda-profile",
@@ -266,8 +266,6 @@ def main():
     )
     args = parser.parse_args()
     native_session = None
-    if args.engine == "cpp" and args.device != "cpu":
-        parser.error("--engine cpp currently requires --device cpu")
     if args.record_last_episodes is not None and args.record_last_episodes < -1:
         parser.error("--record-last-episodes must be -1 or nonnegative")
     if args.resume:
@@ -404,7 +402,7 @@ def main():
                 precision=args.cuda_precision,
                 profile=args.cuda_profile,
                 inference=args.cuda_inference,
-                optimizer=args.cuda_optimizer,
+                optimizer=args.cuda_optimizer or "cuda",
             )
         except (ValueError, RuntimeError, OSError) as error:
             parser.error(str(error))

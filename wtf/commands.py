@@ -12,7 +12,9 @@ def main():
     # pylint: disable=import-outside-toplevel
 
     parser = argparse.ArgumentParser(prog="wtf", description="Wildlife Trial Framework")
-    parser.add_argument("command", choices=("run", "view", "analyze", "presets"))
+    parser.add_argument(
+        "command", choices=("run", "view", "analyze", "presets", "validate")
+    )
     args = parser.parse_args(sys.argv[1:2])
     remaining = sys.argv[2:]
     if args.command == "presets":
@@ -26,6 +28,8 @@ def main():
         from wtf.cli import main as execute
     elif args.command == "view":
         from wtf.server import main as execute
+    elif args.command == "validate":
+        from wtf.validation import main as execute
     else:
         from wtf.inspection.analyze import main as execute
     original = sys.argv

@@ -140,6 +140,21 @@ def run_cli(native, args):
         raise ValueError("--consequence-update-schedule cannot override exact resume")
     if args.resume and args.consequences_from is not None:
         raise ValueError("--consequences-from cannot replace exact-resume knowledge")
+    if getattr(args, "device", "cpu") == "cuda":
+        if getattr(args, "cuda_batch_agents", 64) != 64:
+            raise ValueError(
+                "--cuda-batch-agents applies to the Python CUDA engine; "
+                "native batches one private learner's samples"
+            )
+        status = native.set_training_device(
+            "cuda",
+            precision=args.cuda_precision,
+            workspace_mb=args.cuda_workspace_mb,
+            profile=args.cuda_profile,
+            inference=args.cuda_inference,
+            optimizer=args.cuda_optimizer or "cpu",
+        )
+        print(f"Experimental native accelerator: {status}", file=sys.stderr)
     metadata = native.describe()
     config = metadata["config"]
     controls = dict(config.get("recording", DEFAULT_RECORDING))
@@ -193,6 +208,9 @@ def run_cli(native, args):
         "recording_settings": recording,
         "playback_recording": recording["enabled"],
     }
+    accelerator = native.training_device_status()
+    if accelerator.get("backend") != "cpu":
+        manifest["training_accelerator"] = accelerator
     progress = RunProgress(native.mode, enabled=args.progress)
     completed, initialized, shown_run = False, False, None
     try:

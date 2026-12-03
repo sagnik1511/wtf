@@ -558,6 +558,55 @@ Value Session::snapshot(bool diagnostics, bool activations) {
     }
     return out;
 }
+void Session::set_training_device(const Value &options) {
+    for (const auto &[key, value] : options.fields()) {
+        (void)value;
+        if (key != "device" && key != "library" && key != "precision" &&
+            key != "workspace_mb" && key != "profile")
+            throw std::runtime_error("Unknown native CUDA control: " + key);
+    }
+    const auto device = options.text("device", "cpu");
+    if (device == "cpu") {
+        cuda_backend_.reset();
+        return;
+    }
+    if (device != "cuda")
+        throw std::runtime_error("Device must be cpu or cuda");
+    if (state_.text("mode") != "train")
+        throw std::runtime_error("Native CUDA currently accelerates training "
+                                 "only; use device cpu for evaluation");
+    bool eligible = false;
+    for (const auto &[id, brain] : brains_) {
+        (void)id;
+        eligible |= brain->supports_cuda_training();
+    }
+    if (!eligible)
+        throw std::runtime_error(
+            "No CUDA-trainable native controllers; supported: PPO/masked PPO "
+            "without auxiliary heads, DQN/DDQN, including late consequences");
+    // Publish only after construction/probe succeeds; an invalid switch leaves
+    // the existing backend intact.
+    auto backend = std::make_shared<CudaBackend>(options);
+    cuda_backend_ = std::move(backend);
+}
+Value Session::training_device_status() const {
+    if (!cuda_backend_)
+        return object({{"backend", "cpu"}, {"actual_cuda", false}});
+    auto status = cuda_backend_->stats();
+    std::int64_t eligible = 0, cpu = 0;
+    for (const auto &animal : world_.animals()) {
+        if (brains_.at(animal.integer("id"))->supports_cuda_training())
+            ++eligible;
+        else
+            ++cpu;
+    }
+    status["eligible_controllers"] = eligible;
+    status["cpu_only_controllers"] = cpu;
+    status["optimizer"] = "cpu";
+    status["inference"] = "cpu";
+    status["independent_models_per_batch"] = 1;
+    return status;
+}
 Value Session::run(int steps, const std::string &path, const Value &options) {
     return run_owned(steps, path, options, {});
 }
@@ -568,6 +617,7 @@ Value Session::run_capture(int steps, const Value &options,
 Value Session::run_owned(int steps, const std::string &path,
                          const Value &options,
                          const std::function<void(const Value &)> &sink) {
+    ScopedCudaBackend scoped_backend(cuda_backend_.get());
     if (steps < -1)
         throw std::runtime_error("Steps must be -1 or nonnegative");
     profile_ = options.flag("profile_native");

@@ -512,6 +512,22 @@ PyObject *signature_impl(PyObject *, PyObject *args) {
         names.push_back(action.str());
     return to_python(native_model_signature(from_python(config), names));
 }
+PyObject *training_device_impl(PyObject *, PyObject *args) {
+    PyObject *capsule, *options;
+    if (!PyArg_ParseTuple(args, "OO", &capsule, &options))
+        return nullptr;
+    Lease lease(capsule);
+    if (lease.handle.artifacts &&
+        !lease.handle.artifacts->status().flag("artifact_closed"))
+        throw std::runtime_error(
+            "Configure training device before opening native artifacts");
+    lease.engine().set_training_device(from_python(options));
+    return to_python(lease.engine().training_device_status());
+}
+PyObject *training_status_impl(PyObject *, PyObject *capsule) {
+    Lease lease(capsule);
+    return to_python(lease.engine().training_device_status());
+}
 PyObject *next_run_impl(PyObject *, PyObject *args) {
     PyObject *capsule, *artifacts = Py_None;
     if (!PyArg_ParseTuple(args, "O|O", &capsule, &artifacts))
@@ -528,7 +544,11 @@ PyObject *next_run_impl(PyObject *, PyObject *args) {
     if (artifacts != Py_None)
         state["champion_artifacts"] = from_python(artifacts);
     state["run_index"] = state.integer("run_index") + 1;
-    return make_session(start_native_run(std::move(state)));
+    PyRef next(make_session(start_native_run(std::move(state))));
+    if (!next.value)
+        return nullptr;
+    session_handle(next.value).engine->inherit_training_backend(lease.engine());
+    return next.release();
 }
 PyObject *run_impl(PyObject *, PyObject *args) {
     PyObject *capsule, *options = Py_None;
@@ -1002,6 +1022,11 @@ PyMethodDef methods[] = {
      "Verify exact native episode initialization."},
     {"model_signature", guard<signature_impl>, METH_VARARGS,
      "Verify native model compatibility metadata."},
+    {"set_training_device", guard<training_device_impl>, METH_VARARGS,
+     "Configure an optional native CUDA training backend without Python "
+     "callbacks."},
+    {"training_device_status", guard<training_status_impl>, METH_O,
+     "Query native accelerator work counters without projecting controllers."},
     {"next_run", guard<next_run_impl>, METH_VARARGS,
      "Advance native episode scheduling and champion inheritance."},
     {"world_contexts", guard<world_contexts_impl>, METH_O,
@@ -1089,6 +1114,10 @@ PyMODINIT_FUNC PyInit__engine() {
         return nullptr;
     }
     if (PyModule_AddIntConstant(module, "lifecycle_version", 17) < 0) {
+        Py_DECREF(module);
+        return nullptr;
+    }
+    if (PyModule_AddIntConstant(module, "cuda_training_api_version", 2) < 0) {
         Py_DECREF(module);
         return nullptr;
     }
