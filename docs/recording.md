@@ -97,6 +97,38 @@ then start the viewer with `./run.sh`. Open <http://127.0.0.1:8000>, choose an
 experiment and click **Play recording**. The server never loads a learning
 checkpoint or advances the world.
 
+### Follow a selected animal
+
+Click an animal on the board, or enter **Animal ID → Inspect**, then use
+**Follow · 2×** beside the bottom-right fullscreen button. Follow is off by
+default. At fixed 2× zoom, it initially centers the animal, then lets its body
+move within the middle 40% of the viewport's width and height. This central
+area is invisible: no guide box is drawn. The camera stays still while the
+animal turns or moves inside it, and pans only the minimum distance needed
+when the body center crosses its boundary (30% or 70% on either axis).
+At map edges, outside-world background keeps that central area available;
+the padding contains no extra cells. All painted layers, observation overlays
+and click selection use the same camera. There is no easing or camera animation.
+
+The previous view is reused only on the same frame or the next consecutive
+frame for the same recording, run and selected animal. A backward seek or
+forward jump of more than one frame centers the animal again, as does a new
+selection or changed map dimensions. The viewer retains one viewport and its
+context, not a history of camera positions.
+
+The button changes to **Full board**; click it to disable follow. If the selected
+animal is absent, dead, not yet born or cleared, the full map appears without
+reusing its last position. Follow remains enabled: seeking back to a frame with
+that animal, or selecting another animal, resumes tracking. Run/recording changes
+clear the selected animal while retaining the follow setting. Reloading the page
+resets it; unlike theme/resolution, it is not saved in browser storage.
+
+Follow also works in fullscreen and at any resolution. Toggling it while paused
+redraws the same frame. It reuses the current canvas/backing resolution without
+another image buffer, replay fields, timers, network requests or model work.
+
+### Fullscreen and resolution
+
 Use **View board fullscreen** at the board's bottom-right corner for a board-only
 view. Playback continues on the same canvas; the inspector, timeline, clock and
 HTML event/end-status overlays are outside this view, while painted animal/event effects
@@ -105,8 +137,9 @@ in both normal and fullscreen views, including when the fullscreen button has
 focus. Exit with
 the same button, **Esc** or the browser's fullscreen exit; focus returns to the
 button. Browsers without an enabled Fullscreen API use a page-filling fallback
-that focuses its exit button and keeps **Tab**/**Shift+Tab** there, so hidden
-controls cannot receive keyboard focus. It also exits with the button or **Esc**;
+that initially focuses its exit button. **Tab**/**Shift+Tab** cycle between
+its enabled Follow and exit controls, skipping disabled controls, so hidden
+page controls cannot receive keyboard focus. It also exits with the button or **Esc**;
 other native fullscreen keyboard handling belongs to the browser. The Space
 shortcut requires a loaded, enabled player and ignores held-key repeats and
 modifier combinations. Inputs, editable content, dialogs and other interactive

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installBoardFullscreen } from '../viewer/fullscreen.mjs';
 
-function fixture(native = true) {
+function fixture(native = true, withFollow = false) {
   const classes = () => ({
     values: new Set(),
     toggle(name, enabled) {
@@ -36,6 +36,13 @@ function fixture(native = true) {
     },
     focus() {
       this.focuses++;
+      doc.activeElement = this;
+    },
+  };
+  const follow = {
+    disabled: false,
+    focus() {
+      doc.activeElement = this;
     },
   };
   const errors = [];
@@ -43,17 +50,42 @@ function fixture(native = true) {
   installBoardFullscreen(stage, button, {
     onResize: () => resized++,
     onError: (error) => errors.push(error),
+    controls: withFollow ? [follow, button] : [button],
   });
   return {
     doc,
     stage,
     button,
+    follow,
     errors,
     docEvents,
     resized: () => resized,
     click: () => buttonEvents.get('click')(),
   };
 }
+
+test('Page fullscreen cycles only visible follow/exit controls and skips disabled follow', async () => {
+  const f = fixture(false, true);
+  await f.click();
+  assert.equal(f.doc.activeElement, f.button);
+  const tab = (shiftKey = false) =>
+    f.docEvents.get('keydown')({
+      key: 'Tab',
+      shiftKey,
+      preventDefault() {},
+    });
+  tab();
+  assert.equal(f.doc.activeElement, f.follow);
+  tab();
+  assert.equal(f.doc.activeElement, f.button);
+  tab(true);
+  assert.equal(f.doc.activeElement, f.follow);
+  f.follow.disabled = true;
+  tab();
+  assert.equal(f.doc.activeElement, f.button);
+  tab(true);
+  assert.equal(f.doc.activeElement, f.button);
+});
 
 test('Native board fullscreen toggles in place and follows browser Escape exit', async () => {
   const f = fixture();

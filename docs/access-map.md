@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **379 public documentation pages**, **141 visual files**
+Coverage: **380 public documentation pages**, **141 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -384,6 +384,7 @@ and **8 identical viewer branding copies**.
 | [0.1.0.13 General Experience Policy](releases/0.1.0.13.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.13.md) |
 | [0.1.0.14 Optional CUDA math inside the C++ session](releases/0.1.0.14.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [implementation](releases/0.1.0.14.md) |
 | [0.1.0.15 Contiguous CUDA outputs and bounded pinned staging](releases/0.1.0.15.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.15.md) |
+| [0.1.0.16 Selected-animal follow camera](releases/0.1.0.16.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.16](releases/0.1.0.16.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
 | [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |

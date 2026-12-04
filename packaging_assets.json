@@ -69,6 +69,7 @@
   "viewer/binary-codec.mjs",
   "viewer/birth-highlights.mjs",
   "viewer/board-resolution.mjs",
+  "viewer/board-camera.mjs",
   "viewer/brain-activations.mjs",
   "viewer/brain-playground.mjs",
   "viewer/branding/favicon.png",

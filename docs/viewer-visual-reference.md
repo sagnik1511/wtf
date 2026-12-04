@@ -240,8 +240,21 @@ loading and metrics stay above the board; playback/run navigation, seeking and
 FPS share the compact timeline below it. The shorter legend/footer leaves more
 height for the board without removing any species or event keys.
 
-The bottom-right expand icon opens **View board fullscreen**. Only the board
-and its painted effects remain, using the current light/dark palette; the clock,
+Beside the bottom-right expand icon, **Follow · 2×** tracks the selected
+animal at a fixed zoom. Select by board click or **Animal ID → Inspect** first;
+the control is disabled until an animal is selected. The animal starts centered,
+then moves within an invisible central area spanning 40% of the viewport on each
+axis. The camera pans only when its body center leaves that area, reducing
+back-and-forth movement. Backward or nonconsecutive seeks recenter the view.
+Background padding beyond map edges preserves the same rule. Terrain, animal
+markers, trails and observation overlays move together; click picking follows
+the camera. **Full board** switches follow off. An absent/dead/unborn selection
+shows the whole map until it is present again or another animal is selected.
+Follow is session-only and adds no recorded data. See
+[follow controls](recording.md#follow-a-selected-animal) for seeking and reset rules.
+
+The bottom-right expand icon opens **View board fullscreen**. Only the board,
+Follow/exit controls and its painted effects remain, using the current light/dark palette; the clock,
 inspector, playback controls and HTML event/end-status overlays are hidden from this view.
 The same canvas/playhead continue running; **Space** toggles play/pause. Use the
 exit icon or **Esc** to return;

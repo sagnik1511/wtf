@@ -1,5 +1,9 @@
 // Fullscreen changes presentation only; the same canvas and playback stay alive.
-export function installBoardFullscreen(stage, button, { onResize, onError }) {
+export function installBoardFullscreen(
+  stage,
+  button,
+  { onResize, onError, controls = [button] },
+) {
   const doc = stage.ownerDocument;
   let fallback = false,
     pending = false,
@@ -38,11 +42,21 @@ export function installBoardFullscreen(stage, button, { onResize, onError }) {
   });
   doc.addEventListener('fullscreenchange', sync);
   doc.addEventListener('keydown', (event) => {
-    // The exit button is currently the board's only interactive element.
     // Page fallback does not get the native fullscreen focus boundary.
     if (fallback && event.key === 'Tab') {
+      const available = controls.filter(
+          (control) => !control.disabled && !control.hidden,
+        ),
+        index = available.indexOf(doc.activeElement),
+        next =
+          index < 0
+            ? event.shiftKey
+              ? available.length - 1
+              : 0
+            : (index + (event.shiftKey ? -1 : 1) + available.length) %
+              available.length;
       event.preventDefault();
-      button.focus({ preventScroll: true });
+      available[next]?.focus({ preventScroll: true });
       return;
     }
     if (fallback && event.key === 'Escape') {

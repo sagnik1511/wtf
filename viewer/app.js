@@ -29,6 +29,12 @@ import { speciesStyles, animalPolygon } from './species-style.mjs';
 import { terrainView, drawTerrain } from './terrain.mjs';
 import { installBoardFullscreen } from './fullscreen.mjs';
 import { boardResolution, sizeBoardCanvas } from './board-resolution.mjs';
+import {
+  agentCamera,
+  cameraCell,
+  applyCamera,
+  reuseCamera,
+} from './board-camera.mjs';
 import { inspectorGraphs } from './inspector.mjs';
 import { BrainExplanation } from './explainability.mjs';
 import { AnimalBrainView } from './brain-activations.mjs';
@@ -38,7 +44,14 @@ import {
   predictionSamples,
 } from './inspector-stats.mjs';
 const $ = (id) => document.getElementById(id);
-const boardView = { width: 1200, height: 840, mode: 'auto' };
+const boardView = {
+  width: 1200,
+  height: 840,
+  mode: 'auto',
+  follow: false,
+  camera: null,
+  cameraContext: null,
+};
 let state,
   selected = null,
   playing = false,
@@ -456,7 +469,13 @@ resolutionControl.onchange = () => {
 installBoardFullscreen($('world-stage'), $('board-fullscreen'), {
   onResize: resizeWorld,
   onError: showError,
+  controls: [$('board-follow'), $('board-fullscreen')],
 });
+$('board-follow').onclick = () => {
+  if (busy || !state) return;
+  boardView.follow = !boardView.follow;
+  drawBoard();
+};
 function drawWorld() {
   const canvas = $('world'),
     ctx = canvas.getContext('2d');
@@ -485,6 +504,49 @@ function drawWorld() {
   const palette = boardPalette(document.documentElement.dataset.theme);
   ctx.fillStyle = palette.background;
   ctx.fillRect(0, 0, boardView.width, boardView.height);
+  const observed = state.animals.find((a) => a.id === selected),
+    followButton = $('board-follow'),
+    cameraContext = {
+      recording: player.id,
+      run: state.run,
+      selected,
+      frame: state.frame_index,
+    };
+  boardView.camera = agentCamera(
+    state.width,
+    state.height,
+    observed,
+    boardView.follow,
+    reuseCamera(boardView.cameraContext, cameraContext)
+      ? boardView.camera
+      : null,
+  );
+  boardView.cameraContext = cameraContext;
+  const unavailable = !observed && !boardView.follow,
+    pressed = String(boardView.follow),
+    followText = boardView.follow ? 'Full board' : 'Follow · 2×';
+  if (followButton.disabled !== unavailable)
+    followButton.disabled = unavailable;
+  if (followButton.getAttribute('aria-pressed') !== pressed)
+    followButton.setAttribute('aria-pressed', pressed);
+  if (followButton.textContent !== followText)
+    followButton.textContent = followText;
+  const followLabel = boardView.follow
+    ? observed
+      ? `Following animal #${observed.id} at 2×. Show full board`
+      : 'Follow enabled; selected animal is absent at this frame. Show full board'
+    : 'Follow selected animal at 2× zoom';
+  if (followButton.getAttribute('aria-label') !== followLabel)
+    followButton.setAttribute('aria-label', followLabel);
+  if (followButton.title !== followLabel) followButton.title = followLabel;
+  if (boardView.camera.zoom !== 1)
+    applyCamera(
+      ctx,
+      canvas,
+      boardView.camera,
+      boardView.width,
+      boardView.height,
+    );
   drawTerrain(ctx, terrain, cw, ch, palette.light, {
     tick: state.tick,
     reducedMotion: reducedMotion.matches,
@@ -515,8 +577,7 @@ function drawWorld() {
       if (cycleStatus.textContent !== label) cycleStatus.textContent = label;
     }
   }
-  const observed = state.animals.find((a) => a.id === selected),
-    sight = $('observation-status');
+  const sight = $('observation-status');
   if (observed && $('show-observation').checked) {
     const body = circadianBody(
         state.species[observed.species],
@@ -1627,10 +1688,15 @@ $('speed').oninput = () => {
 };
 $('world').onclick = (event) => {
   if (busy || !state) return;
-  const rect = $('world').getBoundingClientRect(),
-    x = Math.floor(((event.clientX - rect.left) / rect.width) * state.width),
-    y = Math.floor(((event.clientY - rect.top) / rect.height) * state.height);
-  selected = state.animals.find((a) => a.x === x && a.y === y)?.id ?? null;
+  const cell = cameraCell(
+    event.clientX,
+    event.clientY,
+    $('world').getBoundingClientRect(),
+    boardView.camera,
+  );
+  if (!cell) return;
+  selected =
+    state.animals.find((a) => a.x === cell.x && a.y === cell.y)?.id ?? null;
   render();
 };
 $('dashboard-play').onclick = () => {

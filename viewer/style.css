@@ -241,6 +241,21 @@ textarea::placeholder {
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+#board-follow {
+  position: absolute;
+  right: 58px;
+  bottom: 10px;
+  z-index: 20;
+  height: 40px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#board-follow[aria-pressed='true'] {
+  border-color: var(--text);
+}
 #board-fullscreen svg {
   fill: none;
   stroke: currentColor;
