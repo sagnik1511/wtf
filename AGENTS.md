@@ -250,6 +250,11 @@ Do not publish or run containers unless authorized.
 
 ## Documentation boundaries
 
+Maintain [the biological evidence registry](docs/biological-evidence.md) when biological
+or behavioral rules change. Separate primary-paper support, explicit implementation
+approximations and simulation efficacy; record taxa/access limits and do not imply
+that uncalibrated constants, neural inheritance or global knowledge are proven biology.
+
 Keep package Markdown focused on current mechanics, interfaces, configuration,
 architecture and reusable workflows. Do not add individual run names/IDs,
 observation tables, campaign progress or trial histories to general guides.

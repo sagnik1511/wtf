@@ -135,6 +135,8 @@ Home = "index.md"
     { Evaluation = "evaluation.md" },
     { "Experimentation decisions" = "experimentation.md" },
     { "Biological feature decisions" = "biological-feature-decisions.md" },
+    { "Biological evidence registry" = "biological-evidence.md" },
+    { "Primary biology papers" = "biological-references.md" },
 ]
 
 [[project.nav]]

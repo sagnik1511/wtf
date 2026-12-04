@@ -1,5 +1,7 @@
 # Rare mutations at birth
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Configuration](configuration.md) · [Algorithms](algorithms.md) · [Saved brains](brain-library.md) · [Playback](recording.md)
 
 During training, a newborn can receive a small sparse change after inheriting its

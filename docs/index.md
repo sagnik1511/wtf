@@ -48,6 +48,7 @@ preserves that older package boundary; current guides target 0.1.0.16 and source
 | Add selective omnivores, aquatic or flying species | [Food webs and habitats](food-web.md), then [Tutorial 7](tutorials/07-food-web-and-habitats.md) |
 | Review experimentation across the project | [Experimentation decisions](experimentation.md) |
 | Review biological additions without demonstrated benefit | [Biological feature decisions](biological-feature-decisions.md) |
+| Check biological support, approximations and evidence limits | [Biological evidence registry](biological-evidence.md), [primary papers](biological-references.md) |
 | Configure aging, youth and mating | [Life cycle and reproduction](lifecycle.md) |
 | Understand movement, rivers, collisions, energy and births | [Physics and simulation rules](physics.md) |
 | Identify animal pointers and board markers | [Board-piece legend](viewer-visual-reference.md#animals-resources-and-event-markers) |

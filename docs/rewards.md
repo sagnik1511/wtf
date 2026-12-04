@@ -1,5 +1,7 @@
 # Rewards, costs and training loss
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Configuration](configuration.md) · [Architecture](architecture.md) · [Analysis](analysis.md)
 
 The [cross-environment feedback review](feedback-review.md) maps the supported

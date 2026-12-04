@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **386 public documentation pages**, **144 visual files**
+Coverage: **388 public documentation pages**, **144 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -38,7 +38,9 @@ and **8 identical viewer branding copies**.
 | [Animated terrain demonstrations](assets/terrains/README.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Terrain playback exports](assets/terrains/README.md) |
 | [Viewer appearance assets](assets/viewer/README.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Viewer specimens](assets/viewer/README.md) |
 | [Binary replay and checkpoint storage](binary-storage.md) | [Home](index.md) → [binary storage](binary-storage.md) |
+| [Biological evidence registry](biological-evidence.md) | [Home](index.md) → [Biological evidence registry](biological-evidence.md) |
 | [Biological additions: evidence and retirement decisions](biological-feature-decisions.md) | [Home](index.md) → [Biological feature decisions](biological-feature-decisions.md) |
+| [Biological evidence: primary-paper ledger](biological-references.md) | [Home](index.md) → [primary papers](biological-references.md) |
 | [Saved champions and model generations](brain-library.md) | [Home](index.md) → [Champions and inheritance](brain-library.md) |
 | [Project identity and logo assets](branding.md) | [Home](index.md) → [Logo assets and usage](branding.md) |
 | [Current calibration and tuning decisions](calibration.md) | [Home](index.md) → [Calibration](calibration.md) |

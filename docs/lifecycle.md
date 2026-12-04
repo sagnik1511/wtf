@@ -1,5 +1,7 @@
 # Life cycle, youth drive and mating intent
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 Aquatic and flying species use [habitat-suitable mating routes and child cells](food-web.md#land-aquatic-and-flying-movement).
 Dry-ground restrictions below describe land bodies. Radius, same-species pairing,
 mutual sight and consent remain requirements for every habitat.
@@ -165,8 +167,10 @@ Model signatures/weight shapes do not change, so compatible saved brains can be
 used in a fresh configured world. That changes its physics; it does not reproduce
 an old run. Exact old checkpoint absence preserves fixed combat damage. Rebuild
 the optional native engine for capability **20** and restart existing processes.
-Correctness/parity tests do not establish improved survival, hunting success or
-reproduction; presets and calibration remain unchanged pending evaluation.
+Correctness/parity tests alone do not establish survival or reproduction benefits.
+The [seaside PPO/GEP survival profile](calibration.md#seaside-ppo-preygep-predator-survival-profile)
+now recommends explicit values for that local setup after scoped evaluation.
+Bundled presets and universal defaults remain unchanged.
 
 ## How youth motivation works
 

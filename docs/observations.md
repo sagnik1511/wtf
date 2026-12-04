@@ -1,5 +1,7 @@
 # Animal observations
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Sensing handbook](learning/features.md) · [V7 layout](learning/v7-observations.md) · [Configuration](configuration.md)
 
 Most maintained run presets use **V7 compact observations, history off and

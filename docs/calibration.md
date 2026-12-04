@@ -1,5 +1,7 @@
 # Current calibration and tuning decisions
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Project-wide experimentation decisions](experimentation.md) track adopted, optional, unproven and retired approaches.
 
 [Configuration](configuration.md) · [Rewards](rewards.md) · [Geography](geography.md) · [Evaluation](evaluation.md)
@@ -89,6 +91,104 @@ survival without improving recruitment and is not an adopted calibration or a
 supported JSON spawn mode. Keep it local when testing, preserve stranding/vision/
 mating rules, and assess joint adult readiness and offspring survival rather than
 lifespan alone. See the [matched-placement decision](biological-feature-decisions.md#aquatic-founder-placement).
+
+## Seaside PPO-prey/GEP-predator survival profile
+
+For a two-species seaside world with ordinary PPO prey and GEP predators, use
+age-scaled hunting/competition damage as the current **survival-oriented local
+starting profile**. This recommendation applies to the 40×28 seaside geography
+and a 1,500-step horizon. It is separate from the four-species coastal GEP
+matching profile above and does not change bundled presets or global defaults.
+It requires current source; C++ execution additionally requires native capability
+20. The published 0.1.0.16 package does not include age-combat support.
+
+| Setting | Prey | Predator |
+| --- | --- | --- |
+| Controller | Ordinary PPO, `[16]` hidden units | GEP direct V8 scene |
+| Learning control | Base rate 0.001 × species multiplier 0.5 = **0.0005** | Case matching; no neural learning rate |
+| Initial population / cap | 64 / 96 | 6 / 24 |
+| Maximum health / energy | 40 / 100 | 55 / 120 |
+| Initial energy | 60 | 80 |
+| Living / movement cost | 0.1 / 0.1 | 0.15 / 0.2 |
+| Vision radius / field | 10 / 150° | 8 / 150° |
+| Independent combat maturity | **200 steps** | **150 steps** |
+| Health-senescence onset | 650 steps ±20% | 900 steps ±20% |
+| Health-decay increment | 0.0002 | 0.0002 |
+| Reproduction maturity center | 300 steps ±10% | 100 steps ±10% |
+| Reproduction cooldown center | 225 steps ±10% | 200 steps ±10% |
+| Mating radius | 2 cells | 3 cells |
+| Breeding-health threshold | Strictly above 32 | Strictly above 44 |
+
+Both species use `birth_damage_multiplier: 0.25`,
+`senescent_decline_per_step: 0.001` and `minimum_damage_multiplier: 0.25`
+inside `aging.combat`, with the explicitly separate combat maturity ages above.
+This gives weaker juvenile damage, full prime-age damage, and gradual decline
+after each animal's private health-senescence onset. It scales hunting and
+competition damage; contest winner strength and effort are unchanged. See the
+[age curve, complete JSON and overlap rules](lifecycle.md#optional-age-scaled-hunting-and-contest-damage).
+
+Retain predator **base** attack damage 40, attack cost 0.25 and kill energy 80,
+subject to the 120-energy cap. Base damage is not effective damage at every age:
+a newly born predator deals up to 10 before target-health limits. Keep resources
+at 80 patches, capacity 20, initial quantity 10 and growth 0.1 per step.
+Both parents still need reciprocal visibility and consent, a dry eligible route,
+at least 30 energy and the configured health/cooldown gates; each pays 10 energy
+per birth. Preserve the existing youth-drive and safe-intent windows.
+
+Use preference competition with threshold 0.5, score temperature 1, base damage
+5 and effort 1. Food/path claims remain enabled, aggression-only fights are off,
+and the action menus omit `challenge`. Relative scores are not comparable hunger
+units; see [preference resolution](competition.md#optional-preference-based-contests).
+
+Retain GEP personal/shared capacities 128/512, five matching neighbors,
+`weighted_euclidean`, uniform group weights, discount 0.99 and a 16-step return
+horizon. The direct scene orders species as `["prey", "predator"]`, with two
+distance bands and four movement directions. Its physical action masks and
+personal/species case memories remain part of this profile. Prey PPO retains
+V7 top-k 3, social/group inputs, auxiliary coefficient 0.1 and both consequence
+scopes with a late-adapter bound of 2. Use blended scent radius 2 with a 32-step
+field lifetime, movement history off, and episode publication of neural shared
+consequences. Keep self-sufficient lineage selection for both species; GEP's
+shared case publication remains its separate mechanism.
+
+Preserve the prey PPO update settings: `discount_factor: 0.98`, `gae_lambda: 0.95`,
+`rollout_steps: 64`, `epochs: 4`, `batch_size: 16`, `clip_ratio: 0.2`,
+`entropy_coefficient: 0.03`, `value_coefficient: 0.5`, `max_grad_norm: 0.5`,
+`target_kl: 0.03` and `normalize_advantages: true`. The MLP uses `tanh`.
+Its local witnesses use `history_steps: 4` and `max_neighbors: 8`; group sensing
+uses `radius: 6` and `max_neighbors: 8`. GEP's direct scene uses
+`abundance_scale: 2`; exploration starts at 0.2, floors at 0.03 and decays by
+0.999 per decision. These are retained controls, not newly selected values.
+
+The ordered action menus are prey `[move_forward, move_backward, strafe_left,
+strafe_right, turn_left, turn_right, rest, eat, reproduce, swim]` and predator
+`[move_forward, turn_left, turn_right, rest, attack, reproduce, swim]`. Preserve
+that ordering when recreating matching brain/observation contracts.
+Day/night is **absent** in this profile; adding it changes the comparison.
+
+**Supported objective:** longer persistence through the tested horizon, more
+prey births and less early prey depletion than the preceding fixed-damage GEP
+configuration. The evidence is one co-evolving training chain per configuration
+on the same seed sequence; it does not isolate frozen-policy improvement or
+establish transfer to other maps/learners. See the [feature decision and evidence
+limits](biological-feature-decisions.md#optional-juvenile-and-senescent-combat-damage).
+
+**Unresolved objective:** self-sustaining coexistence and reliable prey
+replacement. Predator-only worlds at the final frame are not a surviving food
+web. Even the minimum 10-point predator hit leaves a full-health prey at 30,
+below its breeding threshold, and health recovery is not implemented. Maturity,
+mate availability and weak conditional mating choices also limit recruitment.
+Do not treat these observations as an adopted healing rule, lower health gate,
+wider mating radius or stronger reproduction reward.
+
+For repeatable comparisons, start fresh at seed 100 with
+`experiment.world_seed_policy: "increment"`, `retain_brains_between_runs: true`
+and `chain_best_brains: true`, retaining this profile's other physics and learner
+settings. Episodes within a trained chain share evolving brains/knowledge and
+are not independent training replicates. Captured checkpoints resume
+their own configuration. Recording only the final ten episodes reduces replay
+storage while preserving every episode's summary; it is a storage choice rather
+than a survival parameter. Keep capture policy fixed when comparing disk usage.
 
 ## Current sensory defaults
 

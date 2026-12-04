@@ -1,5 +1,7 @@
 # Day–night cycles
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Configuration](configuration.md) · [Playback](recording.md) · [Appearance reference](viewer-visual-reference.md)
 
 Optional sunlight changes an animal's sight and energy costs through a repeating

@@ -1,5 +1,7 @@
 # GEP — General Experience Policy
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Learning hub](learning/index.md) · [Algorithms](algorithms.md) · [Configuration fields](configuration-reference.md)
 
 GEP is a non-neural policy that chooses actions by matching the animal's current
@@ -30,6 +32,11 @@ case matching improves survival or reproduction over another learner.
 The JSON is [`environments/gep.json`](../environments/gep.json). Existing neural
 presets keep their algorithm choices. GEP runs on the Python reference engine
 and capability-17 C++ CPU engine; it does not have a CUDA training path.
+
+For the separate two-species seaside mixed-policy setup, the
+[local PPO-prey/GEP-predator survival profile](calibration.md#seaside-ppo-preygep-predator-survival-profile)
+recommends explicit age-combat settings. It does not change this four-species GEP
+preset, the default matching weights or the return horizon.
 
 ## Compact, geography-aware scenes
 

@@ -1,5 +1,7 @@
 # Physics and simulation rules, illustrated
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Project overview](../README.md) · [Geography and configuration](geography.md) · [Rewards](rewards.md)
 
 This guide explains what physically happens during a simulation step, separately

@@ -1,5 +1,7 @@
 # Self-sufficient lineage selection
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Champions and inheritance](brain-library.md) · [Life cycle](lifecycle.md) · [Configuration fields](configuration-reference.md)
 
 Fresh species of both diets use `lineage` with `lineage_qualification: "self_sufficient"`.

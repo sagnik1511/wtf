@@ -1,5 +1,7 @@
 # Mating intent and proximal reproduction
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Configuration](configuration.md) · [Observations](observations.md) · [Rewards](rewards.md)
 
 Mating is a learned decision subject to physical eligibility and mutual consent.

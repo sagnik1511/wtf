@@ -1,5 +1,7 @@
 # Selective feeding, habitats and relationship observations
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Worlds and species](worlds/index.md) · [Species recipe](species.md) · [Coastal watershed](geography.md#coastal-watershed-with-four-species) · [Complete tutorial](tutorials/07-food-web-and-habitats.md)
 
 Species can eat selected animal species, resource patches, or both. Feeding and

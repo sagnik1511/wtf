@@ -2,6 +2,8 @@
 
 [Documentation home](../index.md) · [Complete directory](../directory.md)
 
+[Biological evidence registry](../biological-evidence.md) · [Verified primary papers and limits](../biological-references.md)
+
 Choose a maintained preset, change its JSON, and validate it before training.
 The guides below separate map geometry, animal capabilities and learning settings.
 

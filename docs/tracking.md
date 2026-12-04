@@ -1,5 +1,7 @@
 # Visual movement memory and scent trails
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Brain inputs](observations.md) · [Inspector appearances](viewer-visual-reference.md#movement-memory-and-scent) · [Configuration fields](configuration-reference.md)
 
 Both senses are configurable and work with all fourteen controller algorithms.
@@ -247,9 +249,8 @@ decoding is not required, and read-only playback does not advance either sense.
 
 The visual buffer approximates short-term movement estimation, not access to an
 animal's true route. Predictive interception has been demonstrated in
-[dragonflies](https://www.nature.com/articles/nature14045); ground-odour following
-has been studied in [rats](https://www.nature.com/articles/ncomms1712) and
-[dogs](https://pubmed.ncbi.nlm.nih.gov/8371085/). These motivate separate visual
+[dragonflies](biological-references.md#p10); ground-odour following
+has been studied in [rats](biological-references.md#p11). These motivate separate visual
 memory and environmental traces. Fixed windows, linear fading and grouped sector
 strengths are engineering abstractions, not universal biological laws.
 

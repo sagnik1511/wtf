@@ -1,5 +1,7 @@
 # Biological additions: evidence and retirement decisions
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Experimentation register](experimentation.md) · [Documentation home](index.md) · [Current calibration](calibration.md) · [Evaluation method](evaluation.md) · [Life cycle](lifecycle.md)
 
 This register tracks biological mechanisms and biology-inspired learning aids
@@ -450,16 +452,32 @@ new biology rule or software release was introduced.
 
 ## Optional juvenile and senescent combat damage
 
-**State:** optional modeling control; ecological benefit untested. **Objective:**
-represent weaker juvenile and late-life outgoing combat without assuming that
-combat maturity coincides with reproductive maturity. Per-species explicit
-constants govern damage, while existing health aging remains its separate core
-mechanism.
+**State:** optional mechanism; adopted local seaside PPO-prey/GEP-predator
+survival calibration. **Objective:** weaker juvenile and late-life outgoing
+damage, with combat maturity explicitly separate from reproductive maturity.
+The [current values and scope](calibration.md#seaside-ppo-preygep-predator-survival-profile)
+are the recommendation for that mixed-policy setup, not a global default or
+bundled-preset promotion.
 
-Implementation and regression/parity checks establish the requested damage
-calculation, not higher hunting success, population survival or reproduction.
-No biological calibration or maintained preset changes are adopted. Evaluate
-matched configurations with fixed learner, resources, mating and competition
-rules before promoting settings. Do not interpret the private senescence floor
-as a floor on juvenile-times-senescent combined damage.
-See [the age-combat contract](lifecycle.md#optional-age-scaled-hunting-and-contest-damage).
+Two 200-episode co-evolving training chains on the same seed sequence compared
+the preceding fixed-damage GEP configuration with juvenile-plus-senescent damage.
+The age-combat chain reached 1,500 steps in 189 episodes versus 34 in the prior
+analysis; prey births increased 183→516 and mean completed prey age 255→490 steps.
+Predator births fell 1,266→252. Both species remained at the episode end in only
+41 of 200 age-combat episodes; 148 ended with predators but no prey. Longer
+persistence is not established indefinite coexistence or improved learned fitness.
+
+Current detailed playback covers only the final ten episodes. Replay audits found
+351 juvenile and 72 senescent hunting-hit contributions consistent with the
+configured damage bounds; early kills were lower and prey extinction later.
+Those checks establish observed feature use, not a separate effect of youth
+versus senescence. The original fixed-damage result directory is no longer
+available for reinspection; baseline aggregates come from its previously completed
+analysis. Multiple independently initialized chains and frozen-policy tests remain
+necessary for broader efficacy or transfer claims.
+
+Keep this scoped calibration for further work. Remaining constraints include
+prey maturity/mate encounters, weak conditional mating choices and permanent
+injury below the breeding-health gate. No recovery mechanism, health-threshold
+change, mating-radius change or new combat-age observation is adopted by this
+decision. See the [mechanics and shape-preservation contract](lifecycle.md#optional-age-scaled-hunting-and-contest-damage).

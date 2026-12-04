@@ -2,6 +2,8 @@
 
 [Documentation home](../index.md) · [Complete directory](../directory.md)
 
+[Biological evidence registry](../biological-evidence.md) · [Verified primary papers and limits](../biological-references.md)
+
 Each animal owns its controller. Start with the observation and reward contracts,
 then choose a learner and decide how descendants and champions inherit knowledge.
 

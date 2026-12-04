@@ -1,5 +1,7 @@
 # Same-species competition
 
+[Biological support and modeling limits](biological-evidence.md) · [Primary-paper ledger](biological-references.md)
+
 [Worlds and species](worlds/index.md) · [Physics](physics.md) · [Rewards](rewards.md) · [Configuration](configuration.md)
 
 The default **challenge** mode lets an animal choose `challenge` against a

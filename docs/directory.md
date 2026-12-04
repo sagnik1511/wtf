@@ -75,6 +75,10 @@ narrow screens. The top tabs open the same section pages.
 
 ## Learning and behavior
 
+[Biological evidence registry](biological-evidence.md) distinguishes research support,
+modeling approximations and simulation outcomes; its [primary-paper ledger](biological-references.md)
+records citation scope and verification limits.
+
 | Guide | What it covers |
 | --- | --- |
 | [Sensing and consequence handbook](learning/features.md) | Full decision path, feature defaults and independent/shared ownership. |
