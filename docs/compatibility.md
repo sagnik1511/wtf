@@ -11,6 +11,44 @@ Four-component records under `docs/releases/` track implementation rollouts,
 not importable-package versions. Binary magic, checkpoint envelopes, logical
 state and observation versions each have their own version identifiers.
 
+## Optional age-combat physics
+
+Current source supports `aging.combat` only with aging enabled and an explicitly
+configured combat `maturity_age_steps`, separate from reproductive maturity.
+Absent sub-blocks preserve prior fixed hunting/competition damage exactly. The
+factor uses existing age and deterministic private onset; it adds no model/body
+field, signature change, replay stream or checkpoint ledger. Compatible brains
+can seed a fresh enabled world, but its combat physics differs. Exact checkpoint
+resume keeps captured rules. The current native wrapper requires capability 20;
+rebuild older extensions. This option is not in published package 0.1.0.16.
+No combat-age channel is added to neural or GEP inputs, and the existing
+`Maturity` cue remains reproductive maturity, not combat maturity. Controllers
+receive changed actual damage/rewards through ordinary feedback. Shape
+preservation intentionally does not make every combat phase fully observable.
+See [configuration, formula and overlap behavior](lifecycle.md#optional-age-scaled-hunting-and-contest-damage).
+
+## Optional preference-competition rules
+
+Current source supports `competition.mode: "preference"` with threshold and
+score-temperature controls; it is not in published 0.1.0.16. Captured absent mode
+retains challenge semantics. Preference mode forbids aggression and `challenge`
+in its action menu. Explicit menu edits also need matching ordered brain inputs
+and fresh matching weights; no automatic weight conversion is performed.
+Native execution requires capability 20. Selected scores exist only within the
+current step; existing checkpoint/replay formats retain their contracts. See
+[configuration, costs and score interpretation](competition.md#optional-preference-based-contests).
+
+## Optional group-input signature
+
+The current checkout's neural V7/V8 `group_observation` block adds eight physical
+inputs and records its resolved radius/neighbor bound in the model signature.
+Absent settings preserve existing captured inputs; enabled/changed settings require
+matching weights. There is no automatic brain migration. GEP does not consume this
+block. The current native wrapper requires a capability-20 rebuild. Recorded features use
+the existing replay codecs, and old recordings retain their own metadata. See
+[the full contract](social-learning.md#optional-local-groups-and-learned-following).
+This source feature is not included in published 0.1.0.16.
+
 <a id="local-only-json-boundary-trial"></a>
 
 ## Startup JSON boundaries

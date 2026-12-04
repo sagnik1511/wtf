@@ -296,6 +296,12 @@ Value native_model_signature(const Value &c,
             object({{"history_steps", s.integer("history_steps", 4)},
                     {"max_neighbors", s.integer("max_neighbors", 8)}});
     }
+    if (!c.get("group_observation").null()) {
+        const auto &g = c.at("group_observation");
+        out["group_observation"] =
+            object({{"radius", g.integer("radius", 6)},
+                    {"max_neighbors", g.integer("max_neighbors", 8)}});
+    }
     if (c.contains("auxiliary_consequence"))
         out["auxiliary_consequence_version"] = 1;
     if (c.flag("consequence_observation")) {

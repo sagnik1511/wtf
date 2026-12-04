@@ -21,11 +21,19 @@ The checkout includes the committed [0.1.0.1 lifecycle changes](releases/0.1.0.1
 and [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
 [0.1.0.4 optional mate seeking](releases/0.1.0.4.md) and
 [0.1.0.5 fresh general consequences](releases/0.1.0.5.md).
-It requires native lifecycle capability version 17: rebuild an older extension to
+The current checkout additionally supports [optional local group inputs](social-learning.md#optional-local-groups-and-learned-following),
+[preference-based competition](competition.md#optional-preference-based-contests)
+and [age-scaled combat](lifecycle.md#optional-age-scaled-hunting-and-contest-damage),
+which are not in published 0.1.0.16. It requires native lifecycle capability
+version 20: rebuild an older extension to
 avoid retired pursuit/cycle rewards, stale 210° geometry and missing reciprocal
 mating sight, optional mate seeking, fresh general-consequence inputs or separate
 aquatic resource growth/capacity, the GEP controller and shared case banks, or
-aquatic land-target/stranding vision (with captured legacy water-target filtering).
+aquatic land-target/stranding vision (with captured legacy water-target filtering),
+or local same-species group sensing/preference contests and optional juvenile/
+senescent combat damage. Group summaries,
+read-only preference scoring and private learner execution
+remain native; they introduce no Python callback inside the step loop.
 Compatible historical
 playbacks remain readable; [retired settings and ledgers reject explicitly](compatibility.md#retired-approach-feedback).
 

@@ -31,6 +31,7 @@ class AugmentedPPO {
     std::vector<double> policy_logits(const std::vector<double> &observation);
     std::string trial_action(const std::vector<double> &observation,
                              Random &external_rng, Value &memory,
-                             const Value &context = Value{});
+                             const Value &context = Value{},
+                             std::vector<double> *preferences = nullptr);
 };
 } // namespace wtfcore

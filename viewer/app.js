@@ -42,6 +42,7 @@ import {
   ObservationOverlay,
   PredictionHistory,
   predictionSamples,
+  ageCombat,
 } from './inspector-stats.mjs';
 const $ = (id) => document.getElementById(id);
 const boardView = {
@@ -992,6 +993,7 @@ function drawInspector() {
   $('agent-label').textContent = a ? `${a.species} #${a.id}` : 'No selection';
   attributes.hidden = !a;
   if (a) {
+    const combat = ageCombat(a, state.species?.[a.species], player.run?.seed);
     for (const [label, value] of [
       ['ID', `#${a.id}`],
       ['Species', a.species],
@@ -1023,6 +1025,17 @@ function drawInspector() {
       ['Sex', a.sex ?? 'Not recorded'],
       ['Generation', a.generation ?? 0],
       ['Age', a.age],
+      ...(combat
+        ? [
+            ['Combat power', `${(combat.multiplier * 100).toFixed(1)}%`],
+            ...(combat.attack === null
+              ? []
+              : [['Attack damage', combat.attack.toFixed(2)]]),
+            ...(combat.competition === null
+              ? []
+              : [['Contest damage', combat.competition.toFixed(2)]]),
+          ]
+        : []),
       ['Health', a.health.toFixed(1)],
       ['Energy', a.energy.toFixed(1)],
       ['Position', `(${a.x}, ${a.y})`],

@@ -22,6 +22,97 @@ reward, remain unchanged.
 
 ![Local collective sensing, shared species predictions and independent policies](assets/diagrams/social-learning.svg)
 
+## Optional local groups and learned following
+
+This checkout adds `group_observation` to neural V7/V8 brain templates. It is
+**optional**, is not enabled by maintained presets and is not included in the
+published 0.1.0.16 package. It provides local geometry that a private policy can
+use to approach, follow, separate from or ignore its own species. There is no
+new `follow` action, fixed leader, automatic flocking controller or reward for
+proximity. Existing movement, turning, feeding, mating and challenge actions
+retain their physical rules and individual feedback.
+
+```json
+"group_observation": {"radius": 6, "max_neighbors": 8}
+```
+
+Add this field to each desired entry under `brains`. Omit the entire field to
+keep the previous behavior and observation shape; `{}` enables the defaults.
+Both values must be integers in `1..32`. Radius is an extra Euclidean distance
+cap, not an extension to sight. The observer must currently see a peer through
+its ordinary field of view, day/night range, terrain/wall and aquatic-vision
+rules. A stranded aquatic observer also retains its global visible-animal
+identity limit. Sampling excludes self and every differently named species,
+even when diets match. It does not require reciprocal sight: sensing a neighbor
+is distinct from the unchanged mutual-visibility/consent requirement for mating.
+
+![Visible local groups become eight physical cues for each independent policy](assets/diagrams/local-association.svg)
+
+Peers are selected by squared distance, then animal identity, with at most
+`max_neighbors` retained. No identity is given to the network. Eight values
+appear after scent (and the V8 habitat block), before local witnessed outcomes
+and consequence evidence:
+
+| Input | Meaning |
+| --- | --- |
+| `Group density` | Retained visible peer count divided by `max_neighbors`; a capped local sample, not total population density |
+| `Group center forward/right` | Mean peer displacement in the observer's current heading frame, divided by configured group radius |
+| `Group heading forward/right` | Mean peer orientation in the observer's heading frame; opposing headings can cancel |
+| `Group nearest forward/right` | Nearest retained peer displacement, divided by group radius |
+| `Group present` | One when at least one peer is retained; otherwise all eight values are zero |
+
+The heading pair describes **orientation**, not measured velocity or another
+animal's intended action. Means summarize the selected sample; they do not reveal
+hidden animals or guarantee an unobstructed route to the group's center.
+
+These are physical inputs to the main network, including when consequences use
+the late output adapter. They do not add eight evidence coefficients to the late
+branch. Every animal retains its own parameters, optimizer, random stream,
+rollout and newborn training state. All fourteen neural algorithms support this
+block in Python and C++; GEP rejects it because its own scene contract defines
+peer-role geometry.
+
+The resolved radius and neighbor limit enter model signatures. Use fresh,
+matching brains when enabling or changing the option; old weights are never
+silently padded. Existing brains/checkpoints without the field retain their
+captured layouts. Rebuild the native engine for capability **20** and restart an
+existing viewer server after updating the checkout.
+
+Sampled inspector features carry these eight values through the existing replay
+stream; no peer lists, per-frame group objects or additional history are stored.
+The inspector and saved-brain playground display a compact, theme-aware compass:
+a square for the sample center, a ring for the nearest peer and a line for mean
+heading, with forward up. This is a schematic of sampled inputs, not a trajectory
+or evidence of learned cooperation. See [viewer appearance](viewer-visual-reference.md#local-association).
+
+### Compare survival and reproduction
+
+From the current source checkout:
+
+```sh
+.venv/bin/python -m work.compare_association \
+  --environment seaside_150_v7 --seeds 100 101 102 \
+  --episodes 3 --steps 1500 \
+  --output .cache/association-comparison.json
+```
+
+This bounded comparison requires ordinary PPO V7/V8 with group inputs absent in
+the source configuration. The control retains that absence. For the treatment,
+the helper copies founder parameters, inserts eight zero-weight input columns,
+preserves action RNG state and checks equal initial action probabilities, state
+values and entropy. The columns can subsequently learn. This is a controlled
+comparison utility, not a supported saved-brain migration API.
+
+The native engine runs three matched seed chains with three episodes each,
+retaining existing chaining and physical rules. Episodes within one seed chain
+are correlated; this is not nine independent replicates per arm. Only compact endpoint/survival summaries are written; no playback or model
+artifacts. `animal_steps` includes completed lifetimes and ages of right-censored
+survivors; mean completed lifespan excludes those survivors. Different later
+trajectories have different training work, so these timings are not a pure cost
+benchmark. The [decision register](experimentation.md#biology-behavior-and-geography)
+records the evidence limits; survival alone does not establish coordination or
+sustained reproduction.
+
 ## Run the complete example
 
 ```sh

@@ -20,6 +20,7 @@ from wtf.simulation.actions import (
     ATTEMPT_ACTIONS,
 )
 from wtf.simulation.perception import SpatialIndex
+from wtf.simulation.association import prepare_groups, group_features
 from wtf.simulation.vision import in_field, HALF_ANGLE_COS2
 from wtf.simulation.observations import encode_v5, opportunities
 from wtf.simulation.soft_observations import encode_soft
@@ -829,6 +830,8 @@ class World:
         )
         if self._social is not None:
             self._social.prepare(self)
+        if any("group_observation" in b for b in self.config["brains"].values()):
+            self._group_buckets = prepare_groups(self)
         return occupied, *self._perception
 
     def _prepare_mating_context(self, occupied=None):
@@ -1127,6 +1130,11 @@ class World:
                 scent,
                 layout=plan,
                 social=social,
+                group=(
+                    group_features(self, a, template, self._group_buckets, selected)
+                    if "group_observation" in template
+                    else ()
+                ),
                 habitat=(
                     (
                         (
@@ -1178,7 +1186,11 @@ class World:
                 del self._tracking.visual.frames[animal_id]
         return {i: self.observe(a, context) for i, a in self.animals.items()}
 
-    def step(self, actions):
+    def combat_damage(self, animal, base):
+        """Scale actual hunting/contest damage; retain legacy values when absent."""
+        return self._aging.combat_damage(self, animal, base) if self._aging else base
+
+    def step(self, actions, *, preferences=None):
         """Resolve one simultaneous physical step and its resulting observations."""
 
         # Keep this ordered phase and its shared state together; splitting it only to
@@ -1208,6 +1220,16 @@ class World:
                 ]
             ):
                 raise ValueError(f"Animal {i}: unsupported action {action}")
+        from wtf.simulation.preference_contests import (
+            PreferenceContests,
+            enabled as preference_enabled,
+        )
+
+        contests = (
+            PreferenceContests(self, actions, preferences)
+            if any(preference_enabled(s) for s in self.config["species"].values())
+            else None
+        )
         progress_before = begin_progress(self, actions)
         if self._social is not None:
             self._social.begin(self, actions)
@@ -1238,7 +1260,10 @@ class World:
                 else:
                     claims[destination].append(i)
         for destination, ids in claims.items():
-            winner = self.rng.choice(ids)
+            contenders = (
+                contests.claimants(ids, events) if contests is not None else ids
+            )
+            winner = self.rng.choice(contenders)
             a = self.animals[winner]
             if self.geography:
                 self._terrain_charge(
@@ -1273,14 +1298,19 @@ class World:
                 if i != winner
             )
         self._river_drift(events)
-        priority, competition_deaths, challenge_successes = [], set(), set()
+        priority = contests.finish(events) if contests is not None else []
+        competition_deaths = set(contests.deaths) if contests is not None else set()
+        challenge_successes = set()
         has_challenges = "challenge" in actions.values()
+        has_contests = has_challenges or contests is not None
         if has_challenges:
             from wtf.simulation.competition import resolve
 
-            priority, competition_deaths, challenge_successes = resolve(
+            legacy_priority, legacy_deaths, challenge_successes = resolve(
                 self, actions, events
             )
+            priority += legacy_priority
+            competition_deaths.update(legacy_deaths)
         # Feeding uses seeded contention order; resources may share animal cells.
         eaters = [i for i in self.animals if actions[i] == "eat"]
         self.rng.shuffle(eaters)
@@ -1338,16 +1368,33 @@ class World:
                     attacks[target.id].append(i)
         for target_id, ids in attacks.items():
             target = self.animals[target_id]
-            attempted_damage = sum(
-                self.body(self.animals[i])["attack_damage"] for i in ids
+            amounts = (
+                {
+                    i: self.combat_damage(
+                        self.animals[i], self.body(self.animals[i])["attack_damage"]
+                    )
+                    for i in ids
+                }
+                if self._aging and self._aging.combat_rules
+                else None
             )
+            attempted_damage = (
+                sum(amounts.values())
+                if amounts is not None
+                else sum(self.body(self.animals[i])["attack_damage"] for i in ids)
+            )
+            if attempted_damage <= 0:
+                continue
             damage = min(target.health, attempted_damage)
             # Attribute only actual damage, proportional to each attacker's
             # contribution. Overkill cannot multiply the hit reward.
             for i in ids:
-                contribution = damage * (
-                    self.body(self.animals[i])["attack_damage"] / attempted_damage
+                amount = (
+                    amounts[i]
+                    if amounts is not None
+                    else self.body(self.animals[i])["attack_damage"]
                 )
+                contribution = damage * (amount / attempted_damage)
                 events.append(
                     Event("damage_dealt", i, target_id, contribution, "attack")
                 )
@@ -1370,7 +1417,7 @@ class World:
                         target_id,
                         position=(
                             list(target.position)
-                            if self.geography or has_challenges
+                            if self.geography or has_contests
                             else None
                         ),
                     )
@@ -1383,7 +1430,8 @@ class World:
         stranded = set()
         rewards = {i: 0.0 for i in self.animals}
         native_metabolism = (
-            not competition_deaths
+            contests is None
+            and not competition_deaths
             and not any("habitat" in s for s in self.config["species"].values())
             and not self.geography
             and kernels.available("flat_metabolism")
@@ -1498,7 +1546,7 @@ class World:
                     cause=cause,
                     position=(
                         list(a.position)
-                        if self.geography or has_challenges or i in aged
+                        if self.geography or has_contests or i in aged
                         else None
                     ),
                 )

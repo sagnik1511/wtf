@@ -596,7 +596,8 @@ World::resolve_competition(const std::map<int, std::string> &actions,
         auto &loser = animal(loser_id);
         const auto &rules = species(winner).at("competition");
         Value damage =
-            minimum(loser.at("health"), number(rules, "damage", 5.0));
+            minimum(loser.at("health"),
+                    combat_damage(winner, number(rules, "damage", 5.0)));
         loser["health"] = subtract(loser.at("health"), damage);
         events.push(make_event("contest_won", winner_id, loser_id, damage, kind,
                                -1, location(winner)));

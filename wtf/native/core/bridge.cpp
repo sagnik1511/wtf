@@ -370,10 +370,10 @@ PyObject *world_create_impl(PyObject *, PyObject *args) {
         make_world(from_python(configuration), from_python(seed).u64()));
 }
 PyObject *world_step_impl(PyObject *, PyObject *args) {
-    PyObject *checkpoint, *actions;
+    PyObject *checkpoint, *actions, *preferences = Py_None;
     int make_observations = 1;
-    if (!PyArg_ParseTuple(args, "OO|p", &checkpoint, &actions,
-                          &make_observations))
+    if (!PyArg_ParseTuple(args, "OO|pO", &checkpoint, &actions,
+                          &make_observations, &preferences))
         return nullptr;
     World world(from_python(checkpoint));
     std::map<int, std::string> chosen;
@@ -403,7 +403,19 @@ PyObject *world_step_impl(PyObject *, PyObject *args) {
             throw std::runtime_error("Invalid animal ID");
         chosen[key] = from_python(action).str();
     }
-    auto step = world.advance(chosen);
+    std::map<int, double> scores;
+    if (preferences != Py_None) {
+        auto values = from_python(preferences);
+        for (const auto &entry : values.fields()) {
+            std::size_t used = 0;
+            int identity = std::stoi(entry.first, &used);
+            if (used != entry.first.size() || identity < 0 ||
+                std::holds_alternative<bool>(entry.second.data))
+                throw std::runtime_error("Invalid preference score mapping");
+            scores[identity] = entry.second.number();
+        }
+    }
+    auto step = world.advance(chosen, scores);
     auto observations = make_observations
                             ? observe(world)
                             : std::map<int, std::vector<double>>{};
@@ -1113,7 +1125,7 @@ PyMODINIT_FUNC PyInit__engine() {
         Py_DECREF(module);
         return nullptr;
     }
-    if (PyModule_AddIntConstant(module, "lifecycle_version", 17) < 0) {
+    if (PyModule_AddIntConstant(module, "lifecycle_version", 20) < 0) {
         Py_DECREF(module);
         return nullptr;
     }

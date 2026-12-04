@@ -38,9 +38,13 @@ world. Physical resolution then proceeds in this order:
    contention and successful swimming/uphill charges.
 2. **Apply currents.** Accumulate fractional flow and resolve permitted drift.
    Subsequent interactions use the resulting positions.
-3. **Configured competition.** Resolve explicit same-species challenges, including
-   damage and valid retreat/advance, then order food winners before ordinary eaters.
-   See [competition](competition.md); fresh runs enable it and exact old checkpoints retain captured rules.
+3. **Configured competition.** The default mode resolves explicit same-species
+   challenges, including damage and valid retreat/advance. Optional
+   [preference mode](competition.md#optional-preference-based-contests) also
+   resolves same-species representatives during destination contention in step 1;
+   after drift, it handles still-blocked residents and scarce-food priority. Both
+   order food winners before ordinary eaters. Passive yielding is movement, not a
+   fight. Fresh runs retain challenge mode and old checkpoints retain captured rules.
 4. **Feed and attack.** Resource-permitted animals feed; attacks against their
    configured edible species are collected and resolved
    together. Kill energy goes to one seeded credited attacker. An animal can
@@ -219,7 +223,10 @@ Fresh experiments use per-species `aging` by default. It is independent of the l
 Python and C++ execution, with all built-in algorithms. Legacy captured checkpoints
 without this block retain their previous physics; fresh runs resolve explicit
 defaults. See [lifecycle configuration](lifecycle.md) for youth drive and intent. This is a simple senescence
-model, not a calibrated biological lifespan model or a juvenile growth stage.
+model, not a calibrated biological lifespan model or a body-size growth stage.
+An optional [age-scaled combat extension](lifecycle.md#optional-age-scaled-hunting-and-contest-damage)
+adds juvenile damage growth and late-life damage decline using an explicitly
+separate combat maturity; existing presets keep fixed outgoing damage.
 
 ```json
 "aging": {

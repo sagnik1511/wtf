@@ -28,6 +28,7 @@ class ValuePolicy {
     Value rng_state() const;
     std::string trial_action(const std::vector<double> &observation,
                              Random &external_rng, Value &memory,
-                             const Value &context = Value{}) const;
+                             const Value &context = Value{},
+                             std::vector<double> *preferences = nullptr) const;
 };
 } // namespace wtfcore

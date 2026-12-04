@@ -28,8 +28,40 @@ inline void competition_defaults(Value &config) {
                     throw std::runtime_error(
                         "competition." + key +
                         " must be a number between 0 and 10000");
+            } else if (key == "mode") {
+                if (field.second.str() != "challenge" &&
+                    field.second.str() != "preference")
+                    throw std::runtime_error("Unknown competition mode");
+            } else if (key == "preference_threshold" ||
+                       key == "score_temperature") {
+                const auto &data = field.second.data;
+                bool numeric = std::holds_alternative<double>(data) ||
+                               std::holds_alternative<std::int64_t>(data) ||
+                               std::holds_alternative<std::uint64_t>(data);
+                if (!numeric)
+                    throw std::runtime_error(
+                        "Preference competition parameters must be numbers");
+                double x = field.second.number();
+                if (!std::isfinite(x) ||
+                    x < (key == "score_temperature" ? 0.000001 : 0.0) ||
+                    x > (key == "score_temperature" ? 1000.0 : 1.0))
+                    throw std::runtime_error(
+                        "Invalid preference competition parameter");
             } else
                 throw std::runtime_error("Unknown competition field: " + key);
+        }
+        if (rules.text("mode", "challenge") == "preference") {
+            if (rules.flag("aggression", false))
+                throw std::runtime_error(
+                    "Preference contests forbid aggression-only fights");
+            for (const auto &action : spec.at("allowed_actions").items())
+                if (action.str() == "challenge")
+                    throw std::runtime_error(
+                        "Preference contests replace the challenge action");
+        } else if (rules.contains("preference_threshold") ||
+                   rules.contains("score_temperature")) {
+            throw std::runtime_error(
+                "Preference parameters require preference mode");
         }
         if (!rules.contains("enabled"))
             rules["enabled"] = true;
@@ -42,8 +74,11 @@ inline void competition_defaults(Value &config) {
             rules["energy_cost"] = 1.0;
         for (const auto &key : {"food", "blocked_path", "aggression"})
             if (!rules.contains(key))
-                rules[key] = true;
+                rules[key] = !(std::string(key) == "aggression" &&
+                               rules.text("mode") == "preference");
         spec["competition"] = rules;
+        if (rules.text("mode") == "preference")
+            continue;
         Value old_actions = spec.at("allowed_actions");
         bool present = false;
         for (const auto &action : old_actions.items())

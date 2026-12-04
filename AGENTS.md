@@ -139,6 +139,28 @@ rather than loading every document or result into context.
   target inputs on the auxiliary branch, and honor the PPO KL gate. Do not pool
   foreign actor trajectories or share private head/optimizer arrays. Preserve
   head signature, champion weights, child inheritance/mutation and exact recovery.
+- Optional `aging.combat` requires enabled aging and separately explicit combat
+  maturity, never reproductive fallback. Apply juvenile growth times senescent
+  decline at action-start age using the same private onset. The senescent floor
+  is not a combined-factor floor. Scale each hunting contribution and contest
+  winner damage; preserve capped/proportional harm, strength, effort, masks,
+  observations and independent brains. Absent blocks preserve exact old damage;
+  native capability 20 is required. See [age combat](docs/lifecycle.md#optional-age-scaled-hunting-and-contest-damage).
+- Optional `competition.mode: preference` uses selected-action relative scores
+  for exact-species shared cells/scarce resource food, with no aggression-only
+  fights or challenge output. Preserve strict both-above-threshold gating,
+  health/energy/habitat and one-fight eligibility, physical strength winners,
+  safe affordable yielding, masks/late scores and actual GRPO trial memory.
+  Keep brains independent and score state ephemeral; source/native capability
+  19 is required. Scoring temperature must not alter action sampling. See
+  [competition](docs/competition.md#optional-preference-based-contests).
+- Optional neural V7/V8 `group_observation` supplies eight current visible
+  same-species physical cues before local witnesses/evidence. Preserve visual,
+  aquatic and stranded-ID restrictions, distance²/ID ordering and private brains.
+  It uses existing actions without forced following or proximity reward. Absent
+  options preserve old shapes; radius/count enter signatures and no automatic
+  weight padding is allowed. GEP rejects this option. Native capability 18 is
+  required; see [local association](docs/social-learning.md#optional-local-groups-and-learned-following).
 - Optimize disk, RAM and repeated computation while preserving recorded values,
   playback controls, chart history, random seeking and legacy readers. Caches of
   dynamic observations must invalidate when relevant animals/resources change.

@@ -76,6 +76,19 @@ export function buildCompactLayout(raw, template) {
       'Habitat flying',
     );
   }
+  const groupStart = names.length;
+  if (template.group_observation)
+    for (const part of [
+      'density',
+      'center forward',
+      'center right',
+      'heading forward',
+      'heading right',
+      'nearest forward',
+      'nearest right',
+      'present',
+    ])
+      names.push(`Group ${part}`);
   const physical = names.length,
     rawSocial = core + (h ? 2 * k * (7 + 3 * h) : 0) + 9 * channels.length;
   if (template.social_observation)
@@ -105,6 +118,7 @@ export function buildCompactLayout(raw, template) {
     tracksStart,
     scentStart,
     habitatStart,
+    groupStart,
     physical,
     rawSocial,
     consequenceStart,
@@ -163,6 +177,10 @@ export function decodeCompact(features, layout, template) {
   const habitat =
     template.observation_version >= 8 ? features.slice(source, source + 4) : [];
   source += habitat.length;
+  const group = template.group_observation
+    ? features.slice(source, source + 8)
+    : [];
+  source += group.length;
   if (template.social_observation) {
     raw.splice(dest, 24, ...features.slice(source, source + 24));
     source += 24;
@@ -181,5 +199,5 @@ export function decodeCompact(features, layout, template) {
       }
       dest += 48;
     }
-  return { features: raw, scents, tracks, habitat };
+  return { features: raw, scents, tracks, habitat, group };
 }

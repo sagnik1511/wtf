@@ -263,6 +263,10 @@ def model_signature(config, actions):
 
     if config.get("social_observation") is not None:
         signature["social_observation"] = social_contract(config)
+    if "group_observation" in config:
+        from wtf.simulation.association import group_contract
+
+        signature["group_observation"] = group_contract(config)
     if "auxiliary_consequence" in config:
         signature["auxiliary_consequence_version"] = 1
     if config.get("consequence_observation", False):

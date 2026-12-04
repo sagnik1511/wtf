@@ -627,6 +627,65 @@ function historyGraph(samples, policy, sections) {
   return d;
 }
 
+function groupSenses(observation) {
+  const root = el('div', undefined, 'inspector-visual');
+  root.append(el('h4', 'Visible same-species group'));
+  const [density, cf, cr, hf, hr, nf, nr, present] = observation.group;
+  const chart = svg('svg', {
+    viewBox: '0 0 160 150',
+    role: 'img',
+    'aria-label':
+      'Visible group: square is local center, circle nearest peer, line mean heading; forward is up.',
+    style: 'max-width:160px;display:block',
+  });
+  chart.append(
+    svg('circle', {
+      cx: 80,
+      cy: 75,
+      r: 52,
+      fill: visualColor('#0b131c'),
+      stroke: visualColor('#415569'),
+    }),
+    svg('text', { x: 80, y: 14, 'text-anchor': 'middle' }, 'Forward'),
+    svg('circle', { cx: 80, cy: 75, r: 3, fill: visualColor('#fff') }),
+  );
+  if (present) {
+    const color = visualColor('#79d6df'),
+      x = 80 + cr * 52,
+      y = 75 - cf * 52;
+    chart.append(
+      svg('rect', { x: x - 4, y: y - 4, width: 8, height: 8, fill: color }),
+      svg('circle', {
+        cx: 80 + nr * 52,
+        cy: 75 - nf * 52,
+        r: 5,
+        fill: 'none',
+        stroke: color,
+        'stroke-width': 2,
+      }),
+      svg('line', {
+        x1: x,
+        y1: y,
+        x2: x + hr * 18,
+        y2: y - hf * 18,
+        stroke: color,
+        'stroke-width': 2,
+      }),
+    );
+  }
+  chart.append(
+    svg(
+      'text',
+      { x: 80, y: 142, 'text-anchor': 'middle' },
+      present
+        ? `Sample ${Math.round(density * 100)}% full`
+        : 'No visible peers',
+    ),
+  );
+  root.append(chart);
+  return root;
+}
+
 function compactSenses(observation) {
   const root = el('div', undefined, 'inspector-visual');
   for (const scent of observation.compactScents ?? []) {
@@ -847,6 +906,7 @@ export function localObservationPreview(
     blocks.append(item);
   });
   root.append(chart, legend, gauges, blocks);
+  if (observation.group?.length) root.append(groupSenses(observation));
   if (observation.compactScents?.length) {
     const senses = el('div', undefined, 'local-senses');
     senses.append(compactSenses(observation));
@@ -1023,6 +1083,7 @@ export function inspectorGraphs({
     inputs,
     ...(observation?.tracking ? [trackingPanel(observation.tracking)] : []),
     ...(collective ? [collective] : []),
+    ...(observation?.group?.length ? [groupSenses(observation)] : []),
     ...(observation?.compactScents?.length ? [compactSenses(observation)] : []),
     latePanel ?? predictions(diagnostic),
     activationPanel(diagnostic, template, { rank, sections }),

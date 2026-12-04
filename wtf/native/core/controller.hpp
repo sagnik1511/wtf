@@ -36,9 +36,10 @@ class Controller {
     virtual bool supports_cuda_training() const { return false; }
     virtual Value rng_state() const = 0;
     virtual Value trial_memory() const { return {}; }
-    virtual std::string trial_action(const std::vector<double> &observation,
-                                     Random &external_rng, Value &memory,
-                                     const Value &context = Value{}) = 0;
+    virtual std::string
+    trial_action(const std::vector<double> &observation, Random &external_rng,
+                 Value &memory, const Value &context = Value{},
+                 std::vector<double> *preferences = nullptr) = 0;
     virtual void set_context(const Value &) {}
     virtual void set_gep_shared(std::shared_ptr<GEPMemory>,
                                 const std::string &) {}

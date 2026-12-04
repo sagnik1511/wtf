@@ -33,6 +33,7 @@ when the population grows, an animal dies or fewer targets are visible.
 | Immediate opportunities | `O` | Attack/eat/swim affordances only when the action is configured |
 | Visual history, if enabled | `14k` | k prey-role and k predator-role tracks, seven values each |
 | Scent, if enabled | `4C` | One four-value summary per configured scent channel |
+| Local groups, if enabled | 8 | Visible exact-species sample density, center, orientation, nearest peer and presence; [learned following](../social-learning.md#optional-local-groups-and-learned-following) |
 | Local witnesses, if enabled | 24 | Six action groups × confidence/harm/feeding/birth |
 | General consequences, if enabled | `4A` | One row per configured action |
 | Context consequences, if enabled | `4A` | One row per configured action |
@@ -50,6 +51,12 @@ For enabled visual history H>0, the numerical width is:
 ```text
 32 + 9k + O + 14k + 4C + optional local/evidence blocks
 ```
+
+For optional `group_observation`, add eight physical values after scent and
+before local witnesses/evidence. V8 inserts its four habitat values before this
+group block. Omission leaves every worked preset offset below unchanged. The
+group radius/neighbor settings form part of the model signature; see the
+[exact field definitions](../social-learning.md#optional-local-groups-and-learned-following).
 
 If H=0, omit `14k`. If scent is absent, C=0. Changing H from 3 to 6 leaves the
 V7 vector width unchanged but changes its meaning and model signature.

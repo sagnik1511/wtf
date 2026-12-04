@@ -331,6 +331,47 @@ The [brain guide](explainability.md) includes current-viewer clips of both data
 sources and explains recurrent memory, weighted routes,
 local input sensitivity, what-if inputs and unavailable data.
 
+## Age-scaled combat attributes
+
+With captured [`aging.combat`](lifecycle.md#optional-age-scaled-hunting-and-contest-damage),
+the selected animal's basic attributes show **Combat power** (the current damage
+factor), **Attack damage** when a base attack value exists, and **Contest damage**
+when competition is enabled. These are potential next-action values at recorded
+age, not a guaranteed hit/win or exact damage from a preceding interaction.
+Actual damage remains available through existing events.
+
+The read-only viewer derives the same private onset from the run seed and animal
+identity using 64-bit integer arithmetic. Missing or unsafe/imprecise numeric seeds
+suppress these optional rows rather than guess; exact decimal seed strings can
+represent large unsigned seeds. Absent/disabled combat retains the previous
+inspector. Existing light/dark attribute styling is reused, without additional
+recorded fields, requests or playback buffers.
+
+## Preference-mode contest display
+
+[Optional preference competition](competition.md#optional-preference-based-contests)
+reuses the existing winner/loser rings, context banner and COMPETITION event
+counter for actual fights. Lower-preference passive retreat records a normal
+explicit displacement with cause `yield`; it creates no combat winner label,
+fight marker or competition-count increment. Food/cell priority by itself is not
+a fight. The [decision diagram](assets/diagrams/preference-competition.svg) separates
+priority, conditional fighting and safe yielding. Existing playback formats and
+light/dark/reduced-motion contest markers remain unchanged.
+
+## Local association
+
+![Local visible peers, compact group inputs and independent action feedback](assets/diagrams/local-association.svg)
+
+With optional `group_observation`, the agent inspector and saved-brain playground
+show a small **Visible same-species group** compass. Forward is up; the square
+marks the selected peers' center, the hollow circle marks the nearest retained
+peer and the short line shows their mean orientation. The sample-fullness text
+reports the retained count divided by the configured cap, not the population.
+No peers produces an empty compass. Colors follow the viewer's light/dark palette.
+This chart uses sampled inputs only; replay cadence and seeks do not query living
+brains. Existing recordings without the option do not gain invented group data.
+See [the field contract and learned-following limits](social-learning.md#optional-local-groups-and-learned-following).
+
 ## Saved-brain playground
 
 ![Controlled three-panel playground illustration with grouped inputs, live local preview and baseline-versus-edited output comparisons](assets/viewer/playground-workspace.svg)

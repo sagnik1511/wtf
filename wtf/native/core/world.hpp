@@ -36,7 +36,9 @@ class World {
     std::unordered_map<int, std::size_t> animal_index_;
     void index_animals();
     bool has_aging_ = false;
+    bool has_combat_aging_ = false;
     std::map<int, int> aging_onsets_;
+    int age_onset(const Value &animal);
     bool age_animal(Value &animal, Value &events);
     std::shared_ptr<const TerrainGrid> terrain_;
     mutable int body_tick_ = -1;
@@ -76,6 +78,7 @@ class World {
         return config.at("species").at(animal.text("species"));
     }
     const Value &body(const Value &animal) const;
+    Value combat_damage(const Value &animal, const Value &base);
     const Value &body_for_species(const std::string &name) const;
     bool has_terrain() const { return bool(terrain_); }
     std::shared_ptr<const TerrainGrid> geography() const { return terrain_; }
@@ -119,7 +122,8 @@ class World {
     std::optional<std::set<int>>
     observed_animal_ids(const Value &observer) const;
     bool mating_visible(const Value &first, const Value &second) const;
-    WorldStep advance(const std::map<int, std::string> &actions);
+    WorldStep advance(const std::map<int, std::string> &actions,
+                      const std::map<int, double> &preferences = {});
     Value checkpoint();
 };
 std::map<int, std::vector<double>> observe(World &world);

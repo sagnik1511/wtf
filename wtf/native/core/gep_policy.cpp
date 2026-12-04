@@ -926,7 +926,8 @@ void GEPPolicy::publish_shared_updates(GEPMemory &memory) {
     impl_->shared_updates.clear();
 }
 std::string GEPPolicy::trial_action(const std::vector<double> &o, Random &rng,
-                                    Value &memory, const Value &context) {
+                                    Value &memory, const Value &context,
+                                    std::vector<double> *preferences) {
     (void)memory;
     std::vector<bool> mask = impl_->mask;
     if (context.contains("mask")) {
@@ -934,6 +935,8 @@ std::string GEPPolicy::trial_action(const std::vector<double> &o, Random &rng,
         for (const auto &v : context.at("mask").items())
             mask.push_back(v.boolean());
     }
+    if (preferences)
+        *preferences = impl_->scores(impl_->memory.compact(o)).first;
     return impl_->choose(o, rng, mask, true, false);
 }
 Value make_gep_state(const Value &config,

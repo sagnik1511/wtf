@@ -199,10 +199,13 @@ std::string PPO::choose(const std::vector<double> &observation, bool training,
     return actions_[action];
 }
 std::string PPO::trial_action(const std::vector<double> &observation,
-                              Random &external_rng, Value &, const Value &) {
+                              Random &external_rng, Value &, const Value &,
+                              std::vector<double> *preferences) {
     const auto &out = forward(observation).back();
     std::vector<double> probabilities, logs;
     distribution(out, probabilities, logs);
+    if (preferences)
+        *preferences = probabilities;
     double draw = external_rng.random(), cumulative = 0;
     for (std::size_t i = 0; i < probabilities.size(); ++i) {
         cumulative += probabilities[i];

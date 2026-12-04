@@ -26,6 +26,17 @@ def health_loss(health, age, onset, increment):
     return float(min(health, increment * elapsed))
 
 
+def combat_multiplier(age, onset, rules):
+    """Independent juvenile growth and senescent decline at the action-start age."""
+    young = rules.get("birth_damage_multiplier", 0.25)
+    growth = young + (1.0 - young) * min(1.0, max(0, age) / rules["maturity_age_steps"])
+    decline = max(
+        rules.get("minimum_damage_multiplier", 0.25),
+        1.0 - rules.get("senescent_decline_per_step", 0.001) * max(0, age - onset),
+    )
+    return growth * decline
+
+
 class Aging:
     """Cache deterministic onsets only for living animals of enabled species."""
 
@@ -36,11 +47,35 @@ class Aging:
             for name, spec in config["species"].items()
             if spec.get("aging", {}).get("enabled", False)
         }
+        self.combat_rules = {
+            name: rules["combat"]
+            for name, rules in self.rules.items()
+            if "combat" in rules
+        }
         self.onsets = {}
 
     def discard(self, animal_id):
         """Release a dead animal's derived onset; it need not enter checkpoints."""
         self.onsets.pop(animal_id, None)
+
+    def onset(self, world, animal):
+        """Reuse the same private onset for physical harm and combat, without RNG draws."""
+        if self.seed != world.seed:
+            self.seed = world.seed
+            self.onsets.clear()
+        if animal.id not in self.onsets:
+            self.onsets[animal.id] = onset_age(
+                self.seed, animal.id, self.rules[animal.species]
+            )
+        return self.onsets[animal.id]
+
+    def combat_damage(self, world, animal, base):
+        """Captured absence is exactly the original numeric value and type."""
+        rules = self.combat_rules.get(animal.species)
+        if rules is None:
+            return base
+        multiplier = combat_multiplier(animal.age, self.onset(world, animal), rules)
+        return base if multiplier == 1.0 else base * multiplier
 
     def apply(self, world, events, event_type):
         """Apply health losses after other physical damage and return aging deaths."""
@@ -52,12 +87,10 @@ class Aging:
             rules = self.rules.get(animal.species)
             if rules is None or animal.health <= 0:
                 continue
-            if animal.id not in self.onsets:
-                self.onsets[animal.id] = onset_age(self.seed, animal.id, rules)
             damage = health_loss(
                 animal.health,
                 animal.age,
-                self.onsets[animal.id],
+                self.onset(world, animal),
                 rules["health_decay_increment"],
             )
             if damage:

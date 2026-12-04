@@ -547,3 +547,30 @@ test('Sampled radar shades the stranded cap while retaining configured input sca
   root = inspectorGraphs(args);
   assert(!walk(root).some((n) => n.attributes['data-stranded-sight-fraction']));
 });
+
+test('Optional group compass renders exact geometry without revealing identities', async () => {
+  const { compactLayout } = await import('../viewer/input-layout.mjs');
+  const template = { observation_version: 7, group_observation: {} };
+  const plan = compactLayout(template),
+    values = Array(plan.width).fill(0);
+  values[plan.names.indexOf('Heading y')] = -1;
+  values.splice(plan.groupStart, 8, 0.5, 0.3, -0.2, 1, 0, -0.1, 0.25, 1);
+  const root = inspectorGraphs({
+    diagnostic: {
+      tick: 2,
+      features: values,
+      action_probabilities: { rest: 1 },
+    },
+    template,
+    spec: { body },
+    hasWater: false,
+  });
+  assert(text(root).includes('Visible same-species group'));
+  assert(text(root).includes('Sample 50% full'));
+  const group = walk(root).find((n) =>
+    n.attributes['aria-label']?.startsWith('Visible group:'),
+  );
+  assert.ok(group);
+  assert.equal(walk(group).filter((n) => n.tagName === 'rect').length, 1);
+  assert.equal(walk(group).filter((n) => n.tagName === 'circle').length, 3);
+});

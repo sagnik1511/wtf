@@ -50,6 +50,7 @@ export function observationView(features, template) {
         version: template.observation_version,
         relationshipBased: template.observation_version >= 8,
         habitat: decoded.habitat,
+        group: decoded.group,
         inputs: features.length,
         compactScents: decoded.scents,
         motionSummary: decoded.tracks,
@@ -432,4 +433,58 @@ export class PredictionHistory {
     this.samples = [];
     this.key = null;
   }
+}
+
+// Read-only derived potential damage for the selected animal; no replay fields.
+export function ageCombat(animal, species, seed) {
+  const aging = species?.aging;
+  const rules = aging?.combat;
+  if (!aging?.enabled || !rules || !animal) return null;
+  if (
+    !Number.isSafeInteger(animal.id) ||
+    animal.id < 0 ||
+    !Number.isSafeInteger(animal.age) ||
+    animal.age < 0 ||
+    !(
+      Number.isSafeInteger(seed) ||
+      (typeof seed === 'string' && /^-?\d+$/.test(seed))
+    )
+  )
+    return null;
+  const center = aging.onset_age_steps;
+  const deviation = Math.floor(
+    (center * aging.onset_deviation_pct) / 100 + 0.5,
+  );
+  let onset = center;
+  if (deviation) {
+    const u64 = (value) => BigInt.asUintN(64, value);
+    let value = u64(
+      u64(BigInt(seed)) ^ ((BigInt(animal.id) + 1n) * 0x9e3779b97f4a7c15n),
+    );
+    value = u64((value ^ (value >> 30n)) * 0xbf58476d1ce4e5b9n);
+    value = u64((value ^ (value >> 27n)) * 0x94d049bb133111ebn);
+    value ^= value >> 31n;
+    const lower = Math.max(1, center - deviation);
+    onset = lower + Number(value % BigInt(center + deviation - lower + 1));
+  }
+  const birth = rules.birth_damage_multiplier ?? 0.25;
+  const growth =
+    birth + (1 - birth) * Math.min(1, animal.age / rules.maturity_age_steps);
+  const decline = Math.max(
+    rules.minimum_damage_multiplier ?? 0.25,
+    1 -
+      (rules.senescent_decline_per_step ?? 0.001) *
+        Math.max(0, animal.age - onset),
+  );
+  const multiplier = growth * decline;
+  return {
+    multiplier,
+    attack:
+      species.body.attack_damage === undefined
+        ? null
+        : species.body.attack_damage * multiplier,
+    competition: species.competition?.enabled
+      ? (species.competition.damage ?? 5) * multiplier
+      : null,
+  };
 }

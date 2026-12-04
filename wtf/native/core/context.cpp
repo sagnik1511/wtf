@@ -1,5 +1,6 @@
 #include "context.hpp"
 #include "feeding.hpp"
+#include "preference_contests.hpp"
 namespace wtfcore {
 namespace {
 constexpr int DX[] = {0, 1, 0, -1};
@@ -112,6 +113,19 @@ DecisionContext::action_mask(const Value &a,
                         .movement_block_reason(a, p.first, p.second, action,
                                                &occupied_)
                         .empty();
+            const auto &rules = world_.species(a).get("competition");
+            if (!valid && preference_enabled(world_.species(a)) &&
+                rules.flag("blocked_path", true)) {
+                auto resident = positions_.find(p);
+                valid =
+                    resident != positions_.end() &&
+                    resident->second != a.integer("id") &&
+                    world_.animal(resident->second).text("species") ==
+                        a.text("species") &&
+                    world_.animal(resident->second).num("health") > 0 &&
+                    world_.movement_block_reason(a, p.first, p.second, action)
+                        .empty();
+            }
         } else if (action == "challenge")
             valid = world_.challenge_opportunity(a, positions_).first >= 0;
         else if (action == "reproduce")

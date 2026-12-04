@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="670" viewBox="0 0 1120 670" role="img" aria-labelledby="title desc">
+<title id="title">Local association inputs with independent animal brains</title>
+<desc id="desc">A visible same-species sample becomes eight physical inputs for each private policy. Existing actions and own outcomes determine learning; no forced following or proximity reward. The inspector compass shows a square for center, a hollow circle for nearest peer and a line for mean orientation.</desc>
+<style>
+svg{--figure-bg:#0b131c;--figure-panel:#162632;--figure-ink:#e6edf3;--figure-muted:#b4c5d0;--figure-line:#647d8b;--figure-accent:#79d6df;--figure-soft:#172c30;--figure-private:#20263d;--figure-purple:#b7a5ef}
+@media(prefers-color-scheme:light){svg{--figure-bg:#f1f5fa;--figure-panel:#fff;--figure-ink:#1c3543;--figure-muted:#496170;--figure-line:#607786;--figure-accent:#22616a;--figure-soft:#e1f1e8;--figure-private:#eeebf8;--figure-purple:#77609a}}
+.bg{fill:#0b131c;fill:var(--figure-bg,#0b131c)}.box{fill:#162632;fill:var(--figure-panel,#162632);stroke:#647d8b;stroke:var(--figure-line,#647d8b);stroke-width:1.5}.sense{fill:#172c30;fill:var(--figure-soft,#172c30);stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:1.5}.private{fill:#20263d;fill:var(--figure-private,#20263d);stroke:#b7a5ef;stroke:var(--figure-purple,#b7a5ef);stroke-width:1.5}.ink{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:16px system-ui,sans-serif}.muted{fill:#b4c5d0;fill:var(--figure-muted,#b4c5d0);font:14px system-ui,sans-serif}.title{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:600 25px system-ui,sans-serif}.heading{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:600 18px system-ui,sans-serif}.edge{fill:none;stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:2;marker-end:url(#arrow)}.line{fill:none;stroke:#647d8b;stroke:var(--figure-line,#647d8b);stroke-width:1.5}.accent{fill:#79d6df;fill:var(--figure-accent,#79d6df)}.ring{fill:none;stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:2}.dash{stroke-dasharray:5 4}
+</style>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="accent" d="M0 0L8 4L0 8Z"/></marker></defs>
+<rect class="bg" width="1120" height="670" rx="14"/>
+<text class="title" x="28" y="42">Local group information, independent choices</text>
+<text class="muted" x="28" y="70">Optional neural V7/V8 sensing · existing movement actions · no compulsory flocking or proximity reward</text>
+<rect class="box" x="28" y="100" width="310" height="235" rx="10"/>
+<text class="heading" x="46" y="130">1. Current visible peers</text>
+<text class="ink" x="46" y="161">Exact same species · exclude self</text>
+<text class="ink" x="46" y="189">Own sight + group-radius cap</text>
+<text class="muted" x="46" y="217">Heading field, night range, wall LOS</text>
+<text class="muted" x="46" y="242">Aquatic/stranded limits still apply</text>
+<path class="line" d="M46 259H320"/>
+<text class="ink" x="46" y="286">Nearest sample: distance², then ID</text>
+<text class="muted" x="46" y="312">Bounded count; no hidden targets</text>
+<path class="edge" d="M338 216H380"/>
+<rect class="sense" x="382" y="100" width="325" height="235" rx="10"/>
+<text class="heading" x="400" y="130">2. Eight physical inputs</text>
+<text class="ink" x="400" y="162">Density / sample cap</text>
+<text class="ink" x="400" y="190">Center forward + right</text>
+<text class="ink" x="400" y="218">Mean heading forward + right</text>
+<text class="ink" x="400" y="246">Nearest peer forward + right</text>
+<text class="ink" x="400" y="274">Presence</text>
+<text class="muted" x="400" y="312">No visible peers → eight zeros</text>
+<path class="edge" d="M707 216H749"/>
+<rect class="private" x="751" y="100" width="341" height="235" rx="10"/>
+<text class="heading" x="769" y="130">3. One animal's private brain</text>
+<text class="ink" x="769" y="162">Own observations → action choice</text>
+<text class="ink" x="769" y="190">Approach, follow, separate or ignore</text>
+<text class="muted" x="769" y="220">Existing walking / turning / other logits</text>
+<path class="line" d="M769 238H1074"/>
+<text class="ink" x="769" y="267">Own parameters, optimizer and RNG</text>
+<text class="muted" x="769" y="294">No other animal's rollout is pooled</text>
+<text class="muted" x="769" y="316">Late consequences stay a separate tail</text>
+<path class="edge" d="M922 335V372"/>
+<rect class="box" x="751" y="374" width="341" height="159" rx="10"/>
+<text class="heading" x="769" y="405">4. Own outcomes provide feedback</text>
+<text class="ink" x="769" y="436">Survival · feeding · reproduction</text>
+<text class="muted" x="769" y="465">No reward simply for staying together</text>
+<text class="muted" x="769" y="492">Coordination must be measured</text>
+<text class="muted" x="769" y="516">Extra information alone is no guarantee</text>
+<path class="edge" d="M1092 455H1105V84H922V98"/>
+<rect class="box" x="28" y="374" width="679" height="242" rx="10"/>
+<text class="heading" x="46" y="405">Inspector / playground schematic</text>
+<circle class="line" cx="138" cy="504" r="67"/>
+<text class="muted" x="138" y="426" text-anchor="middle">Forward</text>
+<path class="line dash" d="M71 504H205M138 437V571"/>
+<circle class="accent" cx="138" cy="504" r="3"/>
+<rect class="accent" x="158" y="464" width="9" height="9"/>
+<circle class="ring" cx="121" cy="466" r="6"/>
+<path class="ring" d="M162 469L172 449"/>
+<text class="muted" x="138" y="592" text-anchor="middle">Observer-relative</text>
+<text class="ink" x="247" y="453">Square = sample center</text>
+<text class="ink" x="247" y="481">Ring = nearest retained peer</text>
+<text class="ink" x="247" y="509">Line = mean orientation, not velocity</text>
+<text class="muted" x="247" y="544">Existing sampled features; +8 scalar values</text>
+<text class="muted" x="247" y="571">No new peer list, history or replay stream</text>
+<text class="muted" x="28" y="647">Illustrative structure, not an experiment result. Group center can be obstructed; sensing does not grant a safe route or mating consent.</text>
+</svg>

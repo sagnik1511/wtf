@@ -524,6 +524,11 @@ class Experiment:
         tracked_animals = tuple(self.world.animals.values()) if training else ()
         from wtf.learning.batched import choose_actions
 
+        from wtf.simulation.preference_contests import decision_preferences
+
+        preferences = decision_preferences(
+            self.world, self.brains, self.observations, self.mode == "random"
+        )
         actions = choose_actions(
             self.brains,
             self.observations,
@@ -537,7 +542,16 @@ class Experiment:
                 for spec in self.config["species"].values()
             ),
         )
-        result = self.world.step(actions)
+        result = (
+            self.world.step(
+                actions,
+                preferences={
+                    i: values[actions[i]] for i, values in preferences.items()
+                },
+            )
+            if preferences
+            else self.world.step(actions)
+        )
         limit = self.world.tick >= self.config["world"]["max_steps"]
         contexts = None
         if training:

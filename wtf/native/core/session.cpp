@@ -3,6 +3,7 @@
 #include "gep_policy.hpp"
 #include "grpo_trials.hpp"
 #include "inheritance.hpp"
+#include "preference_contests.hpp"
 #include "social.hpp"
 #include <charconv>
 #include <chrono>
@@ -258,11 +259,26 @@ void Session::step() {
             central |= brains_.at(id)->kind() == "mappo";
         }
     std::map<int, std::string> actions;
-    for (const auto &[id, obs] : observations_)
+    std::map<int, double> preferences;
+    for (const auto &[id, obs] : observations_) {
+        const auto &spec = world_.species(world_.animal(id));
+        std::vector<double> scores;
+        if (preference_enabled(spec))
+            scores = decision_preferences(
+                *brains_.at(id), obs,
+                spec.at("competition").num("score_temperature", 1),
+                state_.text("mode") == "random");
         actions[id] = brains_.at(id)->choose(obs, training,
                                              state_.text("mode") == "random");
+        if (!scores.empty()) {
+            const auto &menu = brains_.at(id)->actions();
+            preferences[id] =
+                scores[std::find(menu.begin(), menu.end(), actions[id]) -
+                       menu.begin()];
+        }
+    }
     lap(0);
-    auto result = world_.advance(actions);
+    auto result = world_.advance(actions, preferences);
     lap(1);
     auto next = observe(world_);
     lap(2);

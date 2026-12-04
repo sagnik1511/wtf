@@ -1192,6 +1192,53 @@ std::map<int, std::vector<double>> observe(World &w) {
                         w.depth(a.x + direction[0], a.y + direction[1]) / 10,
                         double(mode == "aquatic"), double(mode == "flying")});
         }
+        if (!spec.brain->get("group_observation").null()) {
+            const auto &g = spec.brain->at("group_observation");
+            int range = g.integer("radius", 6),
+                maximum = g.integer("max_neighbors", 8);
+            std::vector<std::pair<std::pair<int, int>, const AnimalView *>>
+                peers;
+            peers.reserve(maximum);
+            for (auto slot : spec.members) {
+                const auto &b = phase.animals[slot];
+                int dx = b.x - a.x, dy = b.y - a.y, squared = dx * dx + dy * dy;
+                const auto key = std::make_pair(squared, b.id);
+                if (b.id == a.id || squared > range * range ||
+                    (peers.size() == static_cast<std::size_t>(maximum) &&
+                     key >= peers.back().first) ||
+                    !phase.selected(a, b.id) || !phase.sees(a, b.x, b.y))
+                    continue;
+                auto position =
+                    std::lower_bound(peers.begin(), peers.end(), key,
+                                     [](const auto &entry, const auto &value) {
+                                         return entry.first < value;
+                                     });
+                peers.insert(position, {key, &b});
+                if (peers.size() > static_cast<std::size_t>(maximum))
+                    peers.pop_back();
+            }
+            if (peers.empty())
+                out.insert(out.end(), 8, 0.0);
+            else {
+                double dx = 0, dy = 0, hx = 0, hy = 0, count = peers.size();
+                for (const auto &entry : peers) {
+                    const auto &b = *entry.second;
+                    dx += b.x - a.x;
+                    dy += b.y - a.y;
+                    hx += directions[b.heading][0];
+                    hy += directions[b.heading][1];
+                }
+                auto center = rotate(dx / count / range, dy / count / range, h);
+                auto heading = rotate(hx / count, hy / count, h);
+                const auto &b = *peers.front().second;
+                auto nearest = rotate(double(b.x - a.x) / range,
+                                      double(b.y - a.y) / range, h);
+                out.insert(out.end(),
+                           {count / maximum, center.first, center.second,
+                            heading.first, heading.second, nearest.first,
+                            nearest.second, 1.0});
+            }
+        }
         if (w.social()) {
             const auto &plan = spec.plan;
             auto social =

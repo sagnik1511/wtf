@@ -1,6 +1,7 @@
 """PPO variants with local action masks or a centralized training critic."""
 
-from wtf.simulation.actions import WALK_ACTIONS
+from wtf.simulation.actions import MOVE_ACTIONS
+from wtf.simulation.competition import preference_movement
 from wtf.simulation.feeding import can_hunt, resource_allowed, resource_conversion
 from wtf.learning.brain import observation_inputs
 from wtf.learning.late_consequence import policy_input_width
@@ -35,10 +36,19 @@ def action_mask(
     result = []
     for action in actions:
         valid = True
-        if action in WALK_ACTIONS:
-            valid = not world.movement_block_reason(
-                animal, world.movement_destination(animal, action), action, occupied
+        if action in MOVE_ACTIONS:
+            destination = (
+                front
+                if action == "swim"
+                else world.movement_destination(animal, action)
             )
+            valid = not world.movement_block_reason(
+                animal, destination, action, occupied
+            )
+            if not valid:
+                valid = preference_movement(
+                    world, animal, destination, action, occupied
+                )
         elif action == "challenge":
             from wtf.simulation.competition import opportunity
 
@@ -51,8 +61,6 @@ def action_mask(
                 if mating_context is not None
                 else world.reproduction_available(animal, occupied, populations)
             )
-        elif action == "swim":
-            valid = not world.movement_block_reason(animal, front, "swim", occupied)
         elif action == "eat":
             valid = (
                 animal.energy < body["max_energy"]

@@ -2,6 +2,7 @@
 
 from array import array
 import math
+from wtf.simulation.association import group_contract
 from wtf.simulation.observations import raw_feature_names
 from wtf.simulation.compact_observations import compact_layout
 from wtf.simulation.soft_observations import soft_layout
@@ -70,6 +71,7 @@ def prepare_model(model):
         or not 1 <= sig.get("observation_top_k", 1) <= 16
     ):
         raise ValueError("Unsupported explanation observation layout")
+    group_contract(sig)
     social_contract(sig)
     consequence_scope(sig)
     if type(sig.get("consequence_observation", False)) is not bool:

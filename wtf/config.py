@@ -447,6 +447,14 @@ def validate(c):
             except ValueError as error:
                 fail(p + ".consequence_scope", str(error))
             b = {k: v for k, v in b.items() if k != "consequence_scope"}
+        if "group_observation" in b:
+            from wtf.simulation.association import group_contract
+
+            try:
+                group_contract(b)
+            except ValueError as error:
+                fail(p + ".group_observation", str(error))
+            b = {k: v for k, v in b.items() if k != "group_observation"}
         if "social_observation" in b:
             from wtf.simulation.social import social_contract
 
@@ -1007,6 +1015,9 @@ def validate(c):
                     "food",
                     "blocked_path",
                     "aggression",
+                    "mode",
+                    "preference_threshold",
+                    "score_temperature",
                 ),
             )
             for key in ("enabled", "food", "blocked_path", "aggression"):
@@ -1014,7 +1025,40 @@ def validate(c):
                     fail(p + ".competition." + key, "must be boolean")
             for key, default in (("damage", 5.0), ("energy_cost", 1.0)):
                 num(rules.get(key, default), p + ".competition." + key, 0, 10000)
-            if rules.get("enabled", False) and "challenge" not in s["allowed_actions"]:
+            mode = rules.get("mode", "challenge")
+            if mode not in ("challenge", "preference"):
+                fail(p + ".competition.mode", "must be challenge or preference")
+            if mode == "preference":
+                num(
+                    rules.get("preference_threshold", 0.5),
+                    p + ".competition.preference_threshold",
+                    0,
+                    1,
+                )
+                num(
+                    rules.get("score_temperature", 1.0),
+                    p + ".competition.score_temperature",
+                    0.000001,
+                    1000,
+                )
+                if rules.get("aggression", False):
+                    fail(
+                        p + ".competition.aggression",
+                        "preference mode has no aggression-only fights",
+                    )
+                if "challenge" in s["allowed_actions"]:
+                    fail(
+                        p + ".allowed_actions",
+                        "preference mode resolves contests automatically; remove challenge and use matching fresh brains",
+                    )
+            elif "preference_threshold" in rules or "score_temperature" in rules:
+                fail(
+                    p + ".competition",
+                    "preference threshold/temperature require preference mode",
+                )
+            elif (
+                rules.get("enabled", False) and "challenge" not in s["allowed_actions"]
+            ):
                 fail(p + ".allowed_actions", "enabled competition requires challenge")
         if "habitat" in s:
             habitat = s["habitat"]
@@ -1404,6 +1448,7 @@ def validate(c):
                     "onset_deviation_pct",
                     "health_decay_increment",
                 ),
+                optional=("combat",),
             )
             if type(aging["enabled"]) is not bool:
                 fail(ap + ".enabled", "must be boolean")
@@ -1415,6 +1460,39 @@ def validate(c):
                 1000000,
             )
             num(aging["onset_deviation_pct"], ap + ".onset_deviation_pct", 0, 100)
+            if "combat" in aging:
+                combat = aging["combat"]
+                cp = ap + ".combat"
+                obj(
+                    combat,
+                    cp,
+                    ("maturity_age_steps",),
+                    optional=(
+                        "birth_damage_multiplier",
+                        "senescent_decline_per_step",
+                        "minimum_damage_multiplier",
+                    ),
+                )
+                if not aging["enabled"]:
+                    fail(cp, "requires aging.enabled true")
+                num(
+                    combat["maturity_age_steps"],
+                    cp + ".maturity_age_steps",
+                    1,
+                    10000000,
+                    True,
+                )
+                for key, default in (
+                    ("birth_damage_multiplier", 0.25),
+                    ("minimum_damage_multiplier", 0.25),
+                ):
+                    num(combat.get(key, default), cp + "." + key, 0.000001, 1)
+                num(
+                    combat.get("senescent_decline_per_step", 0.001),
+                    cp + ".senescent_decline_per_step",
+                    0,
+                    1,
+                )
         if "locomotion" in s:
             fields_m = (
                 "swim_min_health",

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { ageCombat } from '../viewer/inspector-stats.mjs';
 
 class Element {
   children = [];
@@ -42,6 +43,7 @@ async function fixture() {
   const context = vm.createContext({
     $,
     selected: 0,
+    ageCombat,
     state: {
       animals: [animal],
       selected: null,
@@ -159,4 +161,26 @@ test('Inspector food and habitat summaries resolve omitted configuration default
     fields($('agent-attributes'))['Food targets'],
     'resources, fish',
   );
+});
+
+test('Inspector age combat values are derived from the selected body without diagnostic data', async () => {
+  const { context, $ } = await fixture();
+  context.state.species = {
+    'coastal grazers': {
+      body: { attack_damage: 40 },
+      competition: { enabled: true, damage: 5 },
+      aging: {
+        enabled: true,
+        onset_age_steps: 1000,
+        onset_deviation_pct: 0,
+        combat: { maturity_age_steps: 206 },
+      },
+    },
+  };
+  context.player.run = { seed: 100 };
+  vm.runInContext('drawInspector()', context);
+  const values = fields($('agent-attributes'));
+  assert.equal(values['Combat power'], '62.5%');
+  assert.equal(values['Attack damage'], '25.00');
+  assert.equal(values['Contest damage'], '3.13');
 });

@@ -22,6 +22,9 @@ local regeneration. Physics SVGs and animated vector demonstrations are ordinary
 | Where do Python and JavaScript meet? | [Runtime boundaries](architecture.md#runtime-boundaries) |
 | What happens during a step? | [Simulation order](architecture.md#one-simulation-step) |
 | How are input fields packed into the vector? | [Contiguous blocks and repeated slots](observations.md#input-layout) |
+| How does age change hunting and competition damage? | [Juvenile/prime/senescent factor flow](lifecycle.md#optional-age-scaled-hunting-and-contest-damage), [aging physics](physics.md#optional-aging-and-life-cycle) |
+| When do action preferences cause priority, yielding or a fight? | [Preference contest decision flow](competition.md#optional-preference-based-contests), [playback markers](viewer-visual-reference.md#preference-mode-contest-display) |
+| How can independent animals sense their own local group? | [Visible peer geometry and private decisions](social-learning.md#optional-local-groups-and-learned-following), [inspector compass](viewer-visual-reference.md#local-association) |
 | How does compact V7 use scent and consequences? | [Input contract](observations.md#observation-version-7) and [viewer specimen](viewer-visual-reference.md#compact-v7-and-late-consequence-adjustment) |
 | How does heading-relative 150°/180°/210° vision change sight and inspector overlays? | [Field rules](observations.md#forward-visual-field) and [appearance](viewer-visual-reference.md#forward-vision) |
 | Why is an aquatic animal’s sight reduced on land? | [Water versus stranded sight: range and the global animal budget](food-web.md#aquatic-visual-cells) |

@@ -17,6 +17,8 @@ def sample_index(probabilities, rng):
     return len(probabilities) - 1
 
 
+# Each family retains its own frozen sampling and private RNG contract.
+# pylint: disable-next=too-many-return-statements
 def other_action(
     brain,
     observation,
@@ -28,6 +30,7 @@ def other_action(
     populations=None,
     mating_context=None,
     outputs=None,
+    preferences=None,
 ):
     """Choose a nonfocal animal's action for an isolated trial rollout."""
 
@@ -39,6 +42,18 @@ def other_action(
     # Keep imports lazy so optional tools and training dependencies load only on this
     # path.
     # pylint: disable=import-outside-toplevel
+
+    def selected(index, scores, probabilities, mask=None):
+        if preferences is not None:
+            from wtf.simulation.preference_contests import convert_scores
+
+            rules = world.config["species"][world.animals[animal_id].species][
+                "competition"
+            ]
+            preferences[animal_id] = convert_scores(
+                list(scores), probabilities, rules.get("score_temperature", 1.0), mask
+            )[index]
+        return brain.actions[index]
 
     kind = brain.config["type"]
     if kind == "gep":
@@ -52,13 +67,18 @@ def other_action(
             populations,
             mating_context,
         )
-        return brain.trial_action(observation, rng, mask)
+        action = brain.trial_action(observation, rng, mask)
+        if preferences is None:
+            return action
+        scores = brain.predict(observation)
+        return selected(
+            brain.actions.index(action), [scores[a] for a in brain.actions], False, mask
+        )
     if kind in ("recurrent_ppo", "lstm_ppo"):
         hidden = memories[animal_id]
         outputs, memories[animal_id] = brain.network.step(observation, hidden)
-        return brain.actions[
-            sample_index(brain.distribution(outputs, observation)[0], rng)
-        ]
+        probabilities = brain.distribution(outputs, observation)[0]
+        return selected(sample_index(probabilities, rng), probabilities, True)
     if kind == "maskable_ppo":
         from wtf.learning.contextual_ppo import action_mask
 
@@ -72,16 +92,24 @@ def other_action(
         )
         outputs = brain.network.predict(observation) if outputs is None else outputs
         probabilities = brain.distribution(outputs, tuple(observation) + mask)[0]
-        return brain.actions[sample_index(probabilities, rng)]
+        return selected(sample_index(probabilities, rng), probabilities, True)
     if kind in ("q_network", "qrdqn", "dqn", "ddqn"):
         if rng.random() < brain.epsilon:
-            return rng.choice(brain.actions)
+            action = rng.choice(brain.actions)
+            if preferences is None:
+                return action
+            scores = (
+                brain.forward(observation)[1]
+                if kind == "q_network"
+                else brain.values(observation)
+            )
+            return selected(brain.actions.index(action), scores, False)
         values = (
             brain.forward(observation)[1]
             if kind == "q_network"
             else brain.values(observation)
         )
-        return brain.actions[max(range(len(values)), key=values.__getitem__)]
+        return selected(max(range(len(values)), key=values.__getitem__), values, False)
     if outputs is None:
         probabilities = brain.action_probabilities(observation)
     elif kind in ("ppo", "a2c", "mappo"):
@@ -93,7 +121,7 @@ def other_action(
         probabilities = policy_distribution(brain._logits(outputs, observation))[0]
     else:
         probabilities = policy_distribution(outputs)[0]
-    return brain.actions[sample_index(probabilities, rng)]
+    return selected(sample_index(probabilities, rng), probabilities, True)
 
 
 def collect_group(world, brains, focal_id, *, reuse_world=True):
@@ -189,6 +217,24 @@ def collect_group(world, brains, focal_id, *, reuse_world=True):
             if has_masks and mating_context is None:
                 mating_context = trial._prepare_mating_context()
             occupied, populations = mating_context[:2] if has_masks else (None, None)
+            from wtf.simulation.preference_contests import (
+                enabled as preference_enabled,
+                convert_scores,
+            )
+
+            preference_ids = {
+                i
+                for i in observations
+                if preference_enabled(trial.config["species"][trial.animals[i].species])
+            }
+            preferences = {}
+            if focal_id in preference_ids:
+                temperature = trial.config["species"][trial.animals[focal_id].species][
+                    "competition"
+                ].get("score_temperature", 1.0)
+                preferences[focal_id] = convert_scores(
+                    probabilities, True, temperature
+                )[index]
             actions = {
                 i: (
                     focal.actions[index]
@@ -204,12 +250,17 @@ def collect_group(world, brains, focal_id, *, reuse_world=True):
                         populations,
                         mating_context,
                         predictions.get(i),
+                        preferences if i in preference_ids else None,
                     )
                 )
                 for i, o in observations.items()
             }
             del predictions, outputs
-            result = trial.step(actions)
+            result = (
+                trial.step(actions, preferences=preferences)
+                if preferences
+                else trial.step(actions)
+            )
             mutation_events = []
             for event in result.events:
                 if event.kind == "born":

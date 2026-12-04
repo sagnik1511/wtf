@@ -60,7 +60,8 @@ class GEPPolicy {
     void publish_shared_updates(GEPMemory &memory);
     std::string trial_action(const std::vector<double> &observation,
                              Random &rng, Value &memory,
-                             const Value &context = Value{});
+                             const Value &context = Value{},
+                             std::vector<double> *preferences = nullptr);
 };
 Value make_gep_state(const Value &config,
                      const std::vector<std::string> &actions, const Value &rng,

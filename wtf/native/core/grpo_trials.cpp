@@ -2,6 +2,7 @@
 #include "context.hpp"
 #include "dense.hpp"
 #include "inheritance.hpp"
+#include "preference_contests.hpp"
 namespace wtfcore {
 namespace {
 int sample(const std::vector<double> &probabilities, Random &rng) {
@@ -71,10 +72,17 @@ Value collect_group(World &world,
             if (has_masks)
                 context = std::make_unique<DecisionContext>(trial);
             std::map<int, std::string> actions;
+            std::map<int, double> preferences;
             for (const auto &[id, obs] : observations) {
                 auto &policy = *policies.at(id);
                 if (id == focal_id) {
                     actions[id] = focal.actions().at(index);
+                    const auto &spec = trial.species(trial.animal(id));
+                    if (preference_enabled(spec))
+                        preferences[id] = preference_scores(
+                            probabilities, true,
+                            spec.at("competition")
+                                .num("score_temperature", 1))[index];
                     continue;
                 }
                 Value extra;
@@ -86,10 +94,30 @@ Value collect_group(World &world,
                         mask.push(allowed);
                     extra["mask"] = std::move(mask);
                 }
-                actions[id] = policy.trial_action(obs, generators.at(id),
-                                                  memories[id], extra);
+                const auto &spec = trial.species(trial.animal(id));
+                std::vector<double> scores;
+                actions[id] = policy.trial_action(
+                    obs, generators.at(id), memories[id], extra,
+                    preference_enabled(spec) ? &scores : nullptr);
+                if (!scores.empty()) {
+                    const auto &kind = policy.kind();
+                    bool probabilities = kind != "q_network" && kind != "dqn" &&
+                                         kind != "ddqn" && kind != "qrdqn" &&
+                                         kind != "gep";
+                    std::vector<bool> mask;
+                    if (kind == "gep")
+                        for (const auto &v : extra.at("mask").items())
+                            mask.push_back(v.boolean());
+                    scores = preference_scores(
+                        scores, probabilities,
+                        spec.at("competition").num("score_temperature", 1),
+                        mask);
+                    auto it = std::find(policy.actions().begin(),
+                                        policy.actions().end(), actions[id]);
+                    preferences[id] = scores[it - policy.actions().begin()];
+                }
             }
-            auto result = trial.advance(actions);
+            auto result = trial.advance(actions, preferences);
             // Python World.step returns next observations before caller-owned
             // newborn mutation updates metadata. Keep that phase boundary
             // exact.

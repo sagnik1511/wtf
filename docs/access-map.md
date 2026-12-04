@@ -8,7 +8,7 @@ automatic image requests and this index's outgoing links are excluded from
 the reachability proof. Use All visuals → the preview name for theme controls;
 the original-file column opens the exact saved file separately.
 
-Coverage: **380 public documentation pages**, **141 visual files**
+Coverage: **386 public documentation pages**, **144 visual files**
 and **8 identical viewer branding copies**.
 
 ## Documentation pages
@@ -155,6 +155,7 @@ and **8 identical viewer branding copies**.
 | [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) |
 | [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) |
 | [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) |
+| [Local association (SVG)](visual-previews/diagrams/local-association-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Local association (SVG)](visual-previews/diagrams/local-association-svg.md) |
 | [MAPPO information boundaries (SVG)](visual-previews/diagrams/mappo-information-boundaries-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [MAPPO information boundaries (SVG)](visual-previews/diagrams/mappo-information-boundaries-svg.md) |
 | [Masked decisions (SVG)](visual-previews/diagrams/masked-decisions-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Masked decisions (SVG)](visual-previews/diagrams/masked-decisions-svg.md) |
 | [Mating intent (SVG)](visual-previews/diagrams/mating-intent-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Mating intent (SVG)](visual-previews/diagrams/mating-intent-svg.md) |
@@ -165,6 +166,7 @@ and **8 identical viewer branding copies**.
 | [Observation cache dependencies (SVG)](visual-previews/diagrams/observation-cache-dependencies-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Observation cache dependencies (SVG)](visual-previews/diagrams/observation-cache-dependencies-svg.md) |
 | [One simulation step (SVG)](visual-previews/diagrams/one-simulation-step-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [One simulation step (SVG)](visual-previews/diagrams/one-simulation-step-svg.md) |
 | [Physical costs and learning feedback (SVG)](visual-previews/diagrams/physical-costs-and-learning-feedback-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Physical costs and learning feedback (SVG)](visual-previews/diagrams/physical-costs-and-learning-feedback-svg.md) |
+| [Preference competition (SVG)](visual-previews/diagrams/preference-competition-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Preference competition (SVG)](visual-previews/diagrams/preference-competition-svg.md) |
 | [Private learning loop (SVG)](visual-previews/diagrams/private-learning-loop-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Private learning loop (SVG)](visual-previews/diagrams/private-learning-loop-svg.md) |
 | [Recurrent decision state (SVG)](visual-previews/diagrams/recurrent-decision-state-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Recurrent decision state (SVG)](visual-previews/diagrams/recurrent-decision-state-svg.md) |
 | [Reproduction gates (SVG)](visual-previews/diagrams/reproduction-gates-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Reproduction gates (SVG)](visual-previews/diagrams/reproduction-gates-svg.md) |
@@ -197,6 +199,7 @@ and **8 identical viewer branding copies**.
 | [Wetlands (SVG)](visual-previews/geography/wetlands-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Wetlands (SVG)](visual-previews/geography/wetlands-svg.md) |
 | [Github banner (PNG)](visual-previews/github-banner-png.md) | [Home](index.md) → [All visuals](visuals.md) → [Github banner (PNG)](visual-previews/github-banner-png.md) |
 | [Inspector example (SVG)](visual-previews/inspector/inspector-example-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Inspector example (SVG)](visual-previews/inspector/inspector-example-svg.md) |
+| [Age combat (SVG)](visual-previews/physics/age-combat-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Age combat (SVG)](visual-previews/physics/age-combat-svg.md) |
 | [Aging (SVG)](visual-previews/physics/aging-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Aging (SVG)](visual-previews/physics/aging-svg.md) |
 | [Currents (SVG)](visual-previews/physics/currents-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Currents (SVG)](visual-previews/physics/currents-svg.md) |
 | [Drowning (SVG)](visual-previews/physics/drowning-svg.md) | [Home](index.md) → [All visuals](visuals.md) → [Drowning (SVG)](visual-previews/physics/drowning-svg.md) |
@@ -385,6 +388,9 @@ and **8 identical viewer branding copies**.
 | [0.1.0.14 Optional CUDA math inside the C++ session](releases/0.1.0.14.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [implementation](releases/0.1.0.14.md) |
 | [0.1.0.15 Contiguous CUDA outputs and bounded pinned staging](releases/0.1.0.15.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.15.md) |
 | [0.1.0.16 Selected-animal follow camera](releases/0.1.0.16.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.16](releases/0.1.0.16.md) |
+| [0.1.0.17 Optional local groups for learned following](releases/0.1.0.17.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.17](releases/0.1.0.17.md) |
+| [0.1.0.18 Optional preference-based competition](releases/0.1.0.18.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.18](releases/0.1.0.18.md) |
+| [0.1.0.19 Optional age-scaled combat damage](releases/0.1.0.19.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.19](releases/0.1.0.19.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
 | [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |
@@ -444,6 +450,7 @@ and **8 identical viewer branding copies**.
 | `assets/diagrams/grpo-trial-isolation.svg` | [Home](index.md) → [All visuals](visuals.md) → [grpo-trial-isolation.svg](assets/diagrams/grpo-trial-isolation.svg) |
 | `assets/diagrams/habitat-lifecycle.svg` | [Home](index.md) → [All visuals](visuals.md) → [habitat-lifecycle.svg](assets/diagrams/habitat-lifecycle.svg) |
 | `assets/diagrams/inspector-current-and-sampled.svg` | [Home](index.md) → [All visuals](visuals.md) → [inspector-current-and-sampled.svg](assets/diagrams/inspector-current-and-sampled.svg) |
+| `assets/diagrams/local-association.svg` | [Home](index.md) → [All visuals](visuals.md) → [local-association.svg](assets/diagrams/local-association.svg) |
 | `assets/diagrams/mappo-information-boundaries.svg` | [Home](index.md) → [All visuals](visuals.md) → [mappo-information-boundaries.svg](assets/diagrams/mappo-information-boundaries.svg) |
 | `assets/diagrams/masked-decisions.svg` | [Home](index.md) → [All visuals](visuals.md) → [masked-decisions.svg](assets/diagrams/masked-decisions.svg) |
 | `assets/diagrams/mating-intent.svg` | [Home](index.md) → [All visuals](visuals.md) → [mating-intent.svg](assets/diagrams/mating-intent.svg) |
@@ -454,6 +461,7 @@ and **8 identical viewer branding copies**.
 | `assets/diagrams/observation-cache-dependencies.svg` | [Home](index.md) → [All visuals](visuals.md) → [observation-cache-dependencies.svg](assets/diagrams/observation-cache-dependencies.svg) |
 | `assets/diagrams/one-simulation-step.svg` | [Home](index.md) → [All visuals](visuals.md) → [one-simulation-step.svg](assets/diagrams/one-simulation-step.svg) |
 | `assets/diagrams/physical-costs-and-learning-feedback.svg` | [Home](index.md) → [All visuals](visuals.md) → [physical-costs-and-learning-feedback.svg](assets/diagrams/physical-costs-and-learning-feedback.svg) |
+| `assets/diagrams/preference-competition.svg` | [Home](index.md) → [All visuals](visuals.md) → [preference-competition.svg](assets/diagrams/preference-competition.svg) |
 | `assets/diagrams/private-learning-loop.svg` | [Home](index.md) → [All visuals](visuals.md) → [private-learning-loop.svg](assets/diagrams/private-learning-loop.svg) |
 | `assets/diagrams/recurrent-decision-state.svg` | [Home](index.md) → [All visuals](visuals.md) → [recurrent-decision-state.svg](assets/diagrams/recurrent-decision-state.svg) |
 | `assets/diagrams/reproduction-gates.svg` | [Home](index.md) → [All visuals](visuals.md) → [reproduction-gates.svg](assets/diagrams/reproduction-gates.svg) |
@@ -500,6 +508,7 @@ and **8 identical viewer branding copies**.
 
 | Visual file | Click sequence from Home |
 | --- | --- |
+| `assets/physics/age-combat.svg` | [Home](index.md) → [All visuals](visuals.md) → [age-combat.svg](assets/physics/age-combat.svg) |
 | `assets/physics/aging.svg` | [Home](index.md) → [All visuals](visuals.md) → [aging.svg](assets/physics/aging.svg) |
 | `assets/physics/currents.svg` | [Home](index.md) → [All visuals](visuals.md) → [currents.svg](assets/physics/currents.svg) |
 | `assets/physics/drowning.svg` | [Home](index.md) → [All visuals](visuals.md) → [drowning.svg](assets/physics/drowning.svg) |

@@ -1123,6 +1123,26 @@
                 "type": "boolean",
                 "default": true,
                 "description": "Allow a learned challenge against a cardinally adjacent same-species animal without a food or path objective. Aggression deals damage but grants no feeding or movement priority."
+              },
+              "mode": {
+                "type": "string",
+                "enum": ["challenge", "preference"],
+                "default": "challenge",
+                "description": "Legacy learned challenge action, or opt-in automatic same-species preference contests over cells/scarce food. Preference mode forbids aggression-only fights and the challenge action; fresh matching brains required when menus change."
+              },
+              "preference_threshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.5,
+                "description": "Preference mode only: both selected-action scores must strictly exceed this threshold for a fight. Otherwise the higher score gets peaceful priority; ties use the world RNG."
+              },
+              "score_temperature": {
+                "type": "number",
+                "minimum": 1e-6,
+                "maximum": 1000,
+                "default": 1,
+                "description": "Contest scoring only, not action sampling. Probability policies use their final probabilities (temperature1 unchanged); other policies use softmax of their action values. Scores are within-animal preferences, not calibrated biological need."
               }
             }
           },
@@ -1143,7 +1163,7 @@
           "aging": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or juvenile growth. Legacy captured configs without this block retain their old physics.",
+            "description": "Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or body/max-stat growth. Optional combat settings scale juvenile and senescent damage. Legacy captured configs without these controls retain their old physics.",
             "required": [
               "enabled",
               "onset_age_steps",
@@ -1154,7 +1174,7 @@
               "enabled": {
                 "type": "boolean",
                 "default": true,
-                "description": "Apply age-related health decay independently of feeding, with aging as its own damage/death cause."
+                "description": "Enable age-related health decay independently of feeding, with aging as its own damage/death cause. Must be true when the optional combat age curve is configured."
               },
               "onset_age_steps": {
                 "type": "integer",
@@ -1173,8 +1193,57 @@
                 "minimum": 1e-9,
                 "maximum": 1000000,
                 "description": "Positive increase in health damage per senescent step. At elapsed senescent step n (starting at 1), damage is min(current health, n * this increment). There is no configured maximum age or terminal age cutoff."
+              },
+              "combat": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["maturity_age_steps"],
+                "description": "Optional age-scaled hunting and competition damage. Requires aging enabled. Maturity is configured separately from reproduction; omission preserves legacy damage. Uses action-start age and the same private senescence onset.",
+                "properties": {
+                  "maturity_age_steps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000,
+                    "description": "Explicit combat maturity age. Juvenile damage rises linearly from birth_damage_multiplier at age zero to full damage at this age; never inferred from reproductive maturity."
+                  },
+                  "birth_damage_multiplier": {
+                    "type": "number",
+                    "minimum": 1e-6,
+                    "maximum": 1,
+                    "default": 0.25,
+                    "description": "Positive fraction of base hunting/competition damage at birth. Growth reaches one at combat maturity."
+                  },
+                  "senescent_decline_per_step": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.001,
+                    "description": "Linear reduction in adult damage multiplier per step after the private health-senescence onset; zero disables the late-life decline, not juvenile growth."
+                  },
+                  "minimum_damage_multiplier": {
+                    "type": "number",
+                    "minimum": 1e-6,
+                    "maximum": 1,
+                    "default": 0.25,
+                    "description": "Positive lower bound on the senescent multiplier. Final factor is juvenile growth times senescent multiplier; effort and contest winner strength remain unchanged."
+                  }
+                }
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": ["combat"]
+                },
+                "then": {
+                  "properties": {
+                    "enabled": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            ]
           },
           "habitat": {
             "type": "object",
@@ -1696,6 +1765,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -2107,6 +2197,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -2482,6 +2593,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -2848,6 +2980,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -3245,6 +3398,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -3656,6 +3830,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -4071,6 +4266,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -4481,6 +4697,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -4896,6 +5133,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -5308,6 +5566,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -5739,6 +6018,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -6128,6 +6428,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -6534,6 +6855,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [
@@ -6943,6 +7285,27 @@
                 "enum": ["input", "late"],
                 "default": "late",
                 "description": "Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization."
+              },
+              "group_observation": {
+                "type": "object",
+                "description": "Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature.",
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 6,
+                    "description": "Maximum peer distance in cells, additionally limited by the observer's current visual rules."
+                  },
+                  "max_neighbors": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 8,
+                    "description": "Nearest visible same-species peers retained for the summary, ordered by squared distance then identity."
+                  }
+                }
               }
             },
             "required": [

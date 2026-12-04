@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="940" viewBox="0 0 1180 940" role="img" aria-labelledby="title desc">
+<title id="title">Preference-based competition decision flow</title>
+<desc id="desc">Independent brains supply the selected action's relative preference. Only reachable same-species shared cells or scarce resource food are considered. Both preferences must exceed the threshold plus physical eligibility for a fight; otherwise preference grants priority. Safe affordable retreat is required to enter an occupied cell. Scores are transient and are not biological need or replay evidence.</desc>
+<style>
+svg{--figure-bg:#0b131c;--figure-panel:#162632;--figure-ink:#e6edf3;--figure-muted:#b4c5d0;--figure-line:#647d8b;--figure-accent:#79d6df;--figure-soft:#172c30;--figure-private:#20263d;--figure-purple:#b7a5ef;--figure-warn:#e7b96f}
+@media(prefers-color-scheme:light){svg{--figure-bg:#f1f5fa;--figure-panel:#fff;--figure-ink:#1c3543;--figure-muted:#496170;--figure-line:#607786;--figure-accent:#22616a;--figure-soft:#e1f1e8;--figure-private:#eeebf8;--figure-purple:#77609a;--figure-warn:#80581c}}
+.bg{fill:#0b131c;fill:var(--figure-bg,#0b131c)}.box{fill:#162632;fill:var(--figure-panel,#162632);stroke:#647d8b;stroke:var(--figure-line,#647d8b);stroke-width:1.5}.sense{fill:#172c30;fill:var(--figure-soft,#172c30);stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:1.5}.private{fill:#20263d;fill:var(--figure-private,#20263d);stroke:#b7a5ef;stroke:var(--figure-purple,#b7a5ef);stroke-width:1.5}.ink{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:16px system-ui,sans-serif}.muted{fill:#b4c5d0;fill:var(--figure-muted,#b4c5d0);font:14px system-ui,sans-serif}.title{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:600 25px system-ui,sans-serif}.heading{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:600 18px system-ui,sans-serif}.edge{fill:none;stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:2;marker-end:url(#arrow)}.line{fill:none;stroke:#647d8b;stroke:var(--figure-line,#647d8b);stroke-width:1.5}.accent{fill:#79d6df;fill:var(--figure-accent,#79d6df)}.warn{fill:#e7b96f;fill:var(--figure-warn,#e7b96f);font:15px system-ui,sans-serif}
+</style>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="accent" d="M0 0L8 4L0 8Z"/></marker></defs>
+<rect class="bg" width="1180" height="940" rx="14"/>
+<text class="title" x="28" y="42">Shared objective → preference priority or a fight</text>
+<text class="muted" x="28" y="70">Optional mode · brains remain independent · action sampling and existing rewards are unchanged</text>
+<rect class="private" x="28" y="100" width="430" height="156" rx="10"/>
+<text class="heading" x="46" y="130">Read each private brain before choosing</text>
+<text class="ink" x="46" y="160">Probability policy: final p at T=1</text>
+<text class="ink" x="46" y="188">Q / QR / GEP: softmax of action values / T</text>
+<text class="muted" x="46" y="216">Include late adjustment, masks and trial state</text>
+<text class="muted" x="46" y="239">Temperature shapes contest scores, not actions</text>
+<path class="edge" d="M458 178H504"/>
+<rect class="sense" x="506" y="100" width="646" height="156" rx="10"/>
+<text class="heading" x="524" y="130">Select an action normally; retain its score only for this step</text>
+<text class="ink" x="524" y="160">Compare selected-action scores only within an exact-species contest</text>
+<text class="muted" x="524" y="189">Resident score can be rest / turn / another chosen action</text>
+<text class="warn" x="524" y="218">Relative preference is not calibrated hunger or biological need</text>
+<text class="muted" x="524" y="242">No shared policy, new observation, score checkpoint or replay stream</text>
+<path class="edge" d="M830 256V290H590V313"/>
+<rect class="box" x="28" y="315" width="1124" height="125" rx="10"/>
+<text class="heading" x="46" y="345">Is there an enabled physical shared objective?</text>
+<text class="ink" x="46" y="375">Same legal destination / reachable occupied cell, or both choose eat at one insufficient patch</text>
+<text class="muted" x="46" y="403">No shared objective → no automatic contest. No aggression-only targets; no challenge action.</text>
+<text class="muted" x="46" y="425">Other species never fight here; destination representatives still use the existing cross-species lottery.</text>
+<path class="edge" d="M590 440V471"/>
+<rect class="box" x="252" y="473" width="676" height="99" rx="10"/>
+<text class="heading" x="590" y="503" text-anchor="middle">Both selected scores strictly above threshold?</text>
+<text class="muted" x="590" y="530" text-anchor="middle">Also: health &gt; 0, energy &gt; effort, suitable habitat, no earlier fight</text>
+<text class="muted" x="590" y="553" text-anchor="middle">For many claimants, only the top two can fight</text>
+<path class="edge" d="M252 523H170V605"/>
+<text class="muted" x="196" y="511">No</text>
+<path class="edge" d="M928 523H1010V605"/>
+<text class="muted" x="957" y="511">Yes</text>
+<rect class="sense" x="28" y="607" width="478" height="115" rx="10"/>
+<text class="heading" x="46" y="638">Higher preference gets priority</text>
+<text class="ink" x="46" y="667">Equal top score → seeded tie-break</text>
+<text class="muted" x="46" y="695">No contest effort or damage; not a fight event</text>
+<rect class="private" x="552" y="607" width="600" height="115" rx="10"/>
+<text class="heading" x="570" y="638">Fight: both pay effort, then strength decides</text>
+<text class="ink" x="570" y="667">Health/max + energy/max; seeded strength ties</text>
+<text class="muted" x="570" y="695">Bounded damage; existing winner/loser events; no kill energy</text>
+<path class="edge" d="M268 722V746H590V769"/>
+<path class="edge" style="marker-end:none" d="M852 722V746H590"/>
+<rect class="box" x="28" y="771" width="1124" height="116" rx="10"/>
+<text class="heading" x="46" y="802">Priority still obeys physical limits</text>
+<text class="ink" x="46" y="831">Occupied cell: resident needs a safe, free, affordable adjacent exit; otherwise the path stays blocked</text>
+<text class="muted" x="46" y="859">Passive retreat → displaced/yield, no fight counter. Food winner → one normal bite; others may eat leftovers.</text>
+<text class="muted" x="46" y="880">Normal movement, habitat and terrain costs apply. A winning resident keeps its cell.</text>
+<text class="muted" x="28" y="919">Replay shows actual outcomes. Later sampled predictions are not the stored scores of a preceding contest.</text>
+</svg>

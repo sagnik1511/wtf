@@ -897,17 +897,27 @@ std::int64_t ValuePolicy::updates() const { return impl_->updates; }
 void ValuePolicy::use_world_inputs() { impl_->world_inputs = true; }
 Value ValuePolicy::rng_state() const { return impl_->rng.checkpoint(); }
 std::string ValuePolicy::trial_action(const Vec &o, Random &rng, Value &memory,
-                                      const Value &context) const {
+                                      const Value &context,
+                                      std::vector<double> *preferences) const {
     (void)memory;
     (void)context;
     const auto &p = *impl_;
     if (p.kind != "discrete_sac") {
-        if (rng.random() < p.epsilon)
-            return p.actions[rng.below(p.actions.size())];
-        return p.actions[best_index(p.means(p.predict(o)))];
+        if (rng.random() < p.epsilon) {
+            auto index = rng.below(p.actions.size());
+            if (preferences)
+                *preferences = p.means(p.predict(o));
+            return p.actions[index];
+        }
+        auto scores = p.means(p.predict(o));
+        if (preferences)
+            *preferences = scores;
+        return p.actions[best_index(scores)];
     }
     Vec probabilities, logs;
     categorical_distribution(p.predict(o), probabilities, logs);
+    if (preferences)
+        *preferences = probabilities;
     double draw = rng.random(), cumulative = 0;
     for (std::size_t i = 0; i < probabilities.size(); ++i) {
         cumulative += probabilities[i];

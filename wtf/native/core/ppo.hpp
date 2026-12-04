@@ -79,7 +79,8 @@ class PPO {
     Value rng_state() const { return rng_.checkpoint(); }
     std::string trial_action(const std::vector<double> &observation,
                              Random &external_rng, Value &memory,
-                             const Value &context = Value{});
+                             const Value &context = Value{},
+                             std::vector<double> *preferences = nullptr);
     static Value inherit(const Value &mother, const Value &father,
                          std::uint64_t seed);
     static Value inherit(const Value &mother, const Value &father,

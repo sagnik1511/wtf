@@ -14,6 +14,15 @@ MAPPO retains its existing species-mean training reward aggregation. Evaluation
 and random mode record feedback but do not update weights.
 
 
+## Optional age-combat damage
+
+With explicit [`aging.combat`](lifecycle.md#optional-age-scaled-hunting-and-contest-damage),
+juvenile/senescent outgoing hunting and competition damage is scaled before harm
+is capped and attributed. Damage-based feedback therefore follows actual reduced
+harm; reward coefficients and action/contest energy effort are unchanged. There
+is no age-combat reward bonus or new observation input. Existing presets retain
+the fixed-damage behavior unless this optional block is added.
+
 ## Physical costs and learning feedback
 
 Reward accounting describes the consequence without spending the body’s energy a second time. Only training mode updates controllers.

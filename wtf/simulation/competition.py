@@ -30,7 +30,16 @@ def competition_defaults(config):
         if rules["enabled"] is not True:
             continue
         for name, value in COMPETITION_DEFAULTS.items():
-            rules.setdefault(name, value)
+            rules.setdefault(
+                name,
+                (
+                    False
+                    if name == "aggression" and rules.get("mode") == "preference"
+                    else value
+                ),
+            )
+        if rules.get("mode") == "preference":
+            continue
         actions = spec.get("allowed_actions")
         if not isinstance(actions, list) or "challenge" in actions:
             continue
@@ -85,6 +94,7 @@ def opportunity(world, animal, positions):
     rules = world.config["species"][animal.species].get("competition", {})
     if (
         not rules.get("enabled", False)
+        or rules.get("mode") == "preference"
         or animal.health <= 0
         or animal.energy <= rules.get("energy_cost", 1.0)
         or not habitat_suitable(
@@ -292,36 +302,7 @@ def resolve(world, actions, events):
             else target if right > left else world.rng.choice((animal, target))
         )
         loser = target if winner is animal else animal
-        rules = world.config["species"][winner.species]["competition"]
-        damage = min(loser.health, rules.get("damage", 5.0))
-        loser.health -= damage
-        events.append(
-            Event(
-                "contest_won",
-                winner.id,
-                loser.id,
-                damage,
-                kind,
-                position=list(winner.position),
-            )
-        )
-        events.append(
-            Event(
-                "contest_lost",
-                loser.id,
-                winner.id,
-                damage,
-                kind,
-                position=list(loser.position),
-            )
-        )
-        if damage:
-            events.append(
-                Event("damage_dealt", winner.id, loser.id, damage, "competition")
-            )
-            events.append(
-                Event("damage_taken", loser.id, winner.id, damage, "competition")
-            )
+        record_contest(world, events, winner, loser, kind)
         if loser.health <= 0:
             deaths.add(loser.id)
             if occupied is not None:
@@ -333,3 +314,60 @@ def resolve(world, actions, events):
                 occupied = {a.position for a in world.animals.values() if a.health > 0}
             _advance(world, winner, loser, events, Event, occupied)
     return priority, deaths, successful
+
+
+def record_contest(world, events, winner, loser, kind):
+    """Apply capped age-scaled harm and preserve event order for both contest modes."""
+    # Event belongs to World, which imports its physical resolvers lazily.
+    # pylint: disable-next=import-outside-toplevel
+    from wtf.simulation.world import Event
+
+    rules = world.config["species"][winner.species]["competition"]
+    damage = min(loser.health, world.combat_damage(winner, rules.get("damage", 5.0)))
+    loser.health -= damage
+    events.extend(
+        (
+            Event(
+                "contest_won",
+                winner.id,
+                loser.id,
+                damage,
+                kind,
+                position=list(winner.position),
+            ),
+            Event(
+                "contest_lost",
+                loser.id,
+                winner.id,
+                damage,
+                kind,
+                position=list(loser.position),
+            ),
+        )
+    )
+    if damage:
+        events.extend(
+            (
+                Event("damage_dealt", winner.id, loser.id, damage, "competition"),
+                Event("damage_taken", loser.id, winner.id, damage, "competition"),
+            )
+        )
+
+
+def preference_movement(world, animal, destination, action, positions):
+    """Masks admit reachable same-species claims, not a predicted winning outcome."""
+    rules = world.config["species"][animal.species].get("competition", {})
+    if not (
+        rules.get("enabled", False)
+        and rules.get("mode") == "preference"
+        and rules.get("blocked_path", True)
+    ):
+        return False
+    resident = positions.get(destination)
+    return (
+        resident is not None
+        and resident.id != animal.id
+        and resident.species == animal.species
+        and resident.health > 0
+        and not world.movement_block_reason(animal, destination, action)
+    )

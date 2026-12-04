@@ -47,6 +47,16 @@ Use `obstacles.generation = "explicit"` with `explicit_cells = [[x, y], ...]` fo
 
 For all field definitions and allowed values, see the [complete reference](configuration-reference.md). For an end-to-end editing workflow and extension map, see [customization](customization.md).
 
+## Optional local association inputs
+
+For a neural V7/V8 brain, `"group_observation": {"radius": 6, "max_neighbors": 8}`
+adds eight visible same-species geometry inputs for learned following through
+existing actions. Both integer bounds are `1..32`; omit the field to retain the
+previous input signature. It does not enable automatic grouping or change reward,
+mating, competition or policy-weight ownership. See the
+[complete behavior and normalization contract](social-learning.md#optional-local-groups-and-learned-following).
+This is current-checkout functionality, not part of published 0.1.0.16.
+
 <a id="local-only-boundary-validation-trial"></a>
 
 ## Strict startup configuration validation
@@ -512,10 +522,25 @@ disables it. See [recorded brain activity](explainability.md#recorded-animal-act
 See [day–night configuration and playback](day-night.md) for gradual sunlight,
 species-specific night vision/energy modifiers and the maintained example.
 
+## Optional age-scaled combat
+
+Per-species `aging.combat` scales juvenile and senescent outgoing hunting and
+competition damage. It requires enabled aging and its own explicit
+`maturity_age_steps`; reproductive maturity is never used as a fallback. Omit
+the block for unchanged fixed combat damage. The
+[lifecycle guide](lifecycle.md#optional-age-scaled-hunting-and-contest-damage)
+defines numeric ranges, the multiplicative growth/decline formula, actual-harm
+feedback and captured-artifact behavior. Existing presets remain unchanged.
+
 ## Optional same-species competition
 
-[Competition](competition.md) adds the learned `challenge` action for shared
-food, blocked paths and aggression. It is enabled in fresh runs by default;
+[Competition](competition.md) defaults to the learned `challenge` action for shared
+food, blocked paths and aggression. The current checkout additionally offers
+[preference mode](competition.md#optional-preference-based-contests): automatic
+same-species cell/scarce-food resolution from selected-action scores, with fights
+only when both exceed the threshold and physical gates pass. It forbids aggression
+and the challenge output; explicit menu changes require fresh matching brains.
+The default challenge mechanism is enabled in fresh runs;
 set `competition.enabled: false` per species to disable it. `competition.json`
 is the maintained mechanics example. Adding the action changes saved-model
 compatibility; see [action contracts and old checkpoints](competition.md).

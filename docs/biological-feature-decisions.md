@@ -396,3 +396,70 @@ For future additions, update this register when evidence is negative, mixed or
 insufficient. Record the tested scope, decision and reopening condition. Update
 [calibration](calibration.md) only when a better supported recommendation exists;
 an ecological experiment alone is not a software release.
+
+## Local group observations and learned following
+
+**State:** keep optional for bounded association studies; sustained reproduction
+and coordinated following need more evidence. **Objective:** give independent
+brains visible same-species geometry they can use through existing actions,
+without rewarding proximity or forcing animals to group.
+
+A three-seed-chain, three-episode-per-arm ordinary-PPO comparison, capped at
+1,500 steps,
+used matching founder predictions and zero initial weights for the eight new
+columns. Within-chain episodes are correlated, and the incrementing world-seed
+sequences overlap across the three separately initialized matched chains. Treat
+these as descriptive paired results, not nine independent replicates.
+Prey/predator animal-steps increased by 10.15%/15.81%, but prey survival
+improved in only two of three seed pairs. Prey births changed 4→3 and predator
+births 0→1. Predators were extinct at every episode end, so this does not establish
+population replacement, descendants that reproduce or learned coordination.
+
+Keep maintained presets and calibration unchanged. Reconsider promotion only
+with more matched seeds, frozen-policy controls and productive descendant and
+association measurements; distinguish learned following from incidental proximity.
+The optional geometry stays bounded and has no persistent peer history. See
+[mechanics and compatibility](social-learning.md#optional-local-groups-and-learned-following).
+
+A separate local mating-curriculum test retained group inputs, ordinary PPO,
+all feedback settings, prey/predator mating radii 2/3 and mutual visibility/consent.
+Three matched seed chains trained 30 episodes per arm, up to 1,500 steps each.
+The treatment used ten mature adjacent-pair starts facing one another, ten
+normal-age adjacent-pair starts and ten normal ordinary starts. No consent or
+initial health/energy grant was forced. Ordinary controls used normal starts
+throughout. Assisted starting ages make raw training ages incomparable; the
+ordinary-world evaluation is the transfer test.
+
+Across 90 training episodes per arm, prey births rose 10→91 but predator births
+fell 30→23. With the existing sex-specific lineage champions and each arm's
+consequence tables frozen, five matched held-out ordinary worlds per trained
+chain produced zero births and extinction of both species in every evaluation
+(15 worlds per arm). Completed mean lifespans were prey 781→795 steps and
+predator 382→381. Existing evaluate mode uses deterministic argmax, so these
+results test dominant actions, not sampling from a frozen PPO distribution.
+The five worlds share each trained policy; there are three training clusters,
+not fifteen independent training replicates. Initial weights/worlds matched,
+native learner updates were zero, and frozen-state checks passed.
+
+**Curriculum decision:** do not promote this local assistance procedure as a
+mating solution or add it to maintained presets. More assisted training births
+did not establish transferable dominant mating behavior. Frozen stochastic
+policy evaluation remains untested; the experiment does not establish whether
+training failed to change reproductive probability. No public curriculum setting,
+new biology rule or software release was introduced.
+
+## Optional juvenile and senescent combat damage
+
+**State:** optional modeling control; ecological benefit untested. **Objective:**
+represent weaker juvenile and late-life outgoing combat without assuming that
+combat maturity coincides with reproductive maturity. Per-species explicit
+constants govern damage, while existing health aging remains its separate core
+mechanism.
+
+Implementation and regression/parity checks establish the requested damage
+calculation, not higher hunting success, population survival or reproduction.
+No biological calibration or maintained preset changes are adopted. Evaluate
+matched configurations with fixed learner, resources, mating and competition
+rules before promoting settings. Do not interpret the private senescence floor
+as a floor on juvenile-times-senescent combined damage.
+See [the age-combat contract](lifecycle.md#optional-age-scaled-hunting-and-contest-damage).

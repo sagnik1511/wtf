@@ -27,6 +27,13 @@ are documented in the [lifecycle guide](../../lifecycle.md).
 | [elevation.svg](elevation.svg) | +1 climb, blocked +2 cliff, downhill |
 | [reproduction.svg](reproduction.svg) | Mutual nearby birth, missing choice and out-of-range failure |
 
+| [age-combat.svg](age-combat.svg) | Authored juvenile/prime/senescent damage-factor flow; explicit combat maturity, overlap and existing harm attribution |
+
+The age-combat flow is maintained directly against the
+[canonical lifecycle formula](../../lifecycle.md#optional-age-scaled-hunting-and-contest-damage);
+its values are illustrative calculations, not training results. The legacy
+explorer generator below does not regenerate that authored figure.
+
 ## Regenerate
 
 From the repository root, using the existing environment:

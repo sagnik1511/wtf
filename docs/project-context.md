@@ -62,6 +62,18 @@ The [world/action extension guide](extending-worlds-and-actions.md) separates
 new map symbols and action subsets from genuinely new physics/actions, including
 masks, native fallbacks, reward events, replay and viewer integration.
 
+## Optional local association
+
+Current source supports neural V7/V8 `group_observation` for learned following
+through existing movement/turning actions; maintained presets keep it absent.
+Eight physical cues summarize currently visible exact-species peers with bounded
+radius/count. No grouping reward, fixed leader, forced movement or shared brain is
+introduced. Keep independent learner/RNG/newborn state, full visual/aquatic limits,
+resolved signature compatibility and the current native capability 20. GEP uses its own
+peer-role geometry and rejects the neural group option. See the
+[canonical contract](social-learning.md#optional-local-groups-and-learned-following).
+This is a pending source addition after the published 0.1.0.16 release.
+
 ## Non-neural GEP ownership
 
 [GEP — General Experience Policy](gep.md) uses private bounded case memories and
@@ -242,8 +254,14 @@ documented species-mean adapter belongs in the learner delivery path.
 
 ## Semantics worth preserving
 
-[Same-species competition](competition.md) is initiated by `challenge` and is
-enabled for fresh runs/presets, with explicit per-species opt-out. Old exact
+[Same-species competition](competition.md) defaults to `challenge` in fresh
+runs/presets, with explicit per-species opt-out. Current source additionally has
+optional `mode: preference` for same-species cell/scarce-food contention. Both
+selected scores must strictly exceed the threshold plus physical gates for a
+fight; otherwise preference gives priority. It forbids aggression and challenge
+outputs. Keep score calibration distinct from biological need, preserve private
+learners and use actual GRPO trial decision state. Native capability 20 is
+required; no new observation/checkpoint score cache/replay stream is introduced. Old exact
 checkpoint resumes keep their captured action menus and disabled absence. Contests finish within a step, use
 ordinary damage/cost feedback and explicit displacement events, and do not grant
 predation kills or kill energy. Keep failed-action and hunting metrics distinct.
@@ -585,7 +603,12 @@ retain their documented platform/workload limits.
 Fresh loaders/experiments resolve [species-owned aging, youth rewards and consent](lifecycle.md).
 Checkpoint restore and `NativeExperiment.from_experiment` preserve captured
 absence/legacy behavior. Keep these defaults outside `validate`, `World.restore`
-and model signatures. No new observation scalar or juvenile growth is introduced.
+and model signatures. No new observation scalar or juvenile body/stat growth is introduced. Optional
+`aging.combat` adds outgoing damage growth/decline only. Combat maturity is always
+explicit and separate from reproduction; age uses action-start timing and the
+existing private onset. Scale hunting contributions and the competition winner's
+damage, not winner strength or energy effort. Captured absence retains fixed
+combat damage; see the [age-combat contract](lifecycle.md#optional-age-scaled-hunting-and-contest-damage).
 
 ## Predator champion defaults
 

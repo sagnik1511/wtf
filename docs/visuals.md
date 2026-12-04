@@ -59,6 +59,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [GRPO trial isolation (SVG)](visual-previews/diagrams/grpo-trial-isolation-svg.md) | [grpo-trial-isolation.svg](assets/diagrams/grpo-trial-isolation.svg) |
 | [Habitat lifecycle (SVG)](visual-previews/diagrams/habitat-lifecycle-svg.md) | [habitat-lifecycle.svg](assets/diagrams/habitat-lifecycle.svg) |
 | [Inspector current and sampled (SVG)](visual-previews/diagrams/inspector-current-and-sampled-svg.md) | [inspector-current-and-sampled.svg](assets/diagrams/inspector-current-and-sampled.svg) |
+| [Local association (SVG)](visual-previews/diagrams/local-association-svg.md) | [local-association.svg](assets/diagrams/local-association.svg) |
 | [MAPPO information boundaries (SVG)](visual-previews/diagrams/mappo-information-boundaries-svg.md) | [mappo-information-boundaries.svg](assets/diagrams/mappo-information-boundaries.svg) |
 | [Masked decisions (SVG)](visual-previews/diagrams/masked-decisions-svg.md) | [masked-decisions.svg](assets/diagrams/masked-decisions.svg) |
 | [Mating intent (SVG)](visual-previews/diagrams/mating-intent-svg.md) | [mating-intent.svg](assets/diagrams/mating-intent.svg) |
@@ -69,6 +70,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 | [Observation cache dependencies (SVG)](visual-previews/diagrams/observation-cache-dependencies-svg.md) | [observation-cache-dependencies.svg](assets/diagrams/observation-cache-dependencies.svg) |
 | [One simulation step (SVG)](visual-previews/diagrams/one-simulation-step-svg.md) | [one-simulation-step.svg](assets/diagrams/one-simulation-step.svg) |
 | [Physical costs and learning feedback (SVG)](visual-previews/diagrams/physical-costs-and-learning-feedback-svg.md) | [physical-costs-and-learning-feedback.svg](assets/diagrams/physical-costs-and-learning-feedback.svg) |
+| [Preference competition (SVG)](visual-previews/diagrams/preference-competition-svg.md) | [preference-competition.svg](assets/diagrams/preference-competition.svg) |
 | [Private learning loop (SVG)](visual-previews/diagrams/private-learning-loop-svg.md) | [private-learning-loop.svg](assets/diagrams/private-learning-loop.svg) |
 | [Recurrent decision state (SVG)](visual-previews/diagrams/recurrent-decision-state-svg.md) | [recurrent-decision-state.svg](assets/diagrams/recurrent-decision-state.svg) |
 | [Reproduction gates (SVG)](visual-previews/diagrams/reproduction-gates-svg.md) | [reproduction-gates.svg](assets/diagrams/reproduction-gates.svg) |
@@ -115,6 +117,7 @@ when opened directly. The editable explorer fragment is source, not the full app
 
 | Theme-aware preview | Original file / variant |
 | --- | --- |
+| [Age combat (SVG)](visual-previews/physics/age-combat-svg.md) | [age-combat.svg](assets/physics/age-combat.svg) |
 | [Aging (SVG)](visual-previews/physics/aging-svg.md) | [aging.svg](assets/physics/aging.svg) |
 | [Currents (SVG)](visual-previews/physics/currents-svg.md) | [currents.svg](assets/physics/currents.svg) |
 | [Drowning (SVG)](visual-previews/physics/drowning-svg.md) | [drowning.svg](assets/physics/drowning.svg) |

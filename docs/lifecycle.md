@@ -55,6 +55,119 @@ The base intent duration and youth peak duration are species-owned: two prey
 species and a hunter may all use different values. A larger youth duration
 extends an eligible animal's explicit choice, without creating consent.
 
+## Optional age-scaled hunting and contest damage
+
+The current checkout can scale combat damage from juvenile growth through
+senescence. This is an **optional extension** of the common health-aging rules,
+not enabled by existing presets and not in published package 0.1.0.16. It changes
+outgoing hunting damage and competition damage, not body size, maximum stats,
+movement costs or the brain's architecture.
+
+![Independent combat maturity and senescence factors scale outgoing damage while preserving private policies and existing combat resolution](assets/physics/age-combat.svg)
+
+Add `combat` inside the species' existing enabled `aging` block:
+
+```json
+"aging": {
+  "enabled": true,
+  "onset_age_steps": 650,
+  "onset_deviation_pct": 20,
+  "health_decay_increment": 0.0002,
+  "combat": {
+    "maturity_age_steps": 200,
+    "birth_damage_multiplier": 0.25,
+    "senescent_decline_per_step": 0.001,
+    "minimum_damage_multiplier": 0.25
+  }
+}
+```
+
+Each species supplies its own constants. Combat `maturity_age_steps` is
+**required and independent of reproductive maturity**; the implementation never
+infers it from reproduction settings. It is an integer in `1..10000000`. The birth
+and minimum multipliers are numbers in `[0.000001,1]`, defaulting to 0.25.
+Senescent decline is in `[0,1]`, defaulting to 0.001 per simulation step. Zero
+senescent decline disables only the late-life damage reduction; juvenile growth
+still applies. `aging.enabled` must be true whenever `combat` is present.
+Omitting `combat` keeps the earlier fixed base damage exactly, even when ordinary
+health aging is enabled. There is no fresh default injection for this sub-block.
+
+### Damage calculation and timing
+
+Let `a` be age at the **start of the action**, before this step's metabolism
+increments age. Let `S` be the animal's existing private randomized senescence
+onset, `M` its explicitly configured combat maturity, `b` the birth multiplier,
+`r` the senescent decline rate and `f` the minimum multiplier:
+
+```text
+growth = b + (1 - b) × min(1, max(0, a) / M)
+old    = max(f, 1 - r × max(0, a - S))
+factor = growth × old
+outgoing damage = configured base damage × factor
+```
+
+The newborn starts at `b`. With maturity before senescence, juvenile damage rises
+linearly to full base damage, stays there during prime age, then gradually
+falls after `S`. Combat decline starts after the onset (`a > S`); passive health
+aging still follows its own existing post-metabolism `age - S + 1` rule. Both use
+the same deterministic private onset, with no extra RNG draw or saved schedule.
+
+These are illustrative calculations for `M=200`, one private onset `S=650`,
+`b=f=0.25` and `r=0.001`, not observations or a claim that an animal survives to
+those ages:
+
+| Action-start age | Damage factor | Base hunting damage 8 | Base contest damage 5 |
+| ---: | ---: | ---: | ---: |
+| 0 | 0.25 | 2 | 1.25 |
+| 100 | 0.625 | 5 | 3.125 |
+| 200 through 650 | 1 | 8 | 5 |
+| 900 | 0.75 | 6 | 3.75 |
+| 1400 and later | 0.25 | 2 | 1.25 |
+
+Maturity and senescence may overlap if configured that way: the factors multiply,
+so full prime damage is not guaranteed. **The minimum is a floor on `old`, not
+on the combined factor.** For example, with `M=2000`, `S=650` and the same other
+constants, age 1400 gives growth 0.775 and old 0.25, hence factor 0.19375.
+
+### What changes in combat, learning and playback
+
+- Hunting scales each attacker's own base damage before simultaneous harm is
+  summed. Actual harm is still capped by remaining target health and attributed
+  proportionally to each scaled contribution; overkill cannot multiply damage
+  rewards.
+- Both challenge and preference competition apply the **winner's** species/age
+  factor to contest damage, capped by the loser's remaining health. Winner
+  selection remains current health/max-health plus energy/max-energy after
+  existing effort; no age factor is applied to that strength formula.
+- Normal attack/contest effort, physical eligibility, masks, mating and all
+  configured reward coefficients remain unchanged. Damage-based feedback uses
+  actual reduced harm. Existing health aging can separately affect strength and
+  survival through the animal's current health.
+- Existing policy inputs, including the reproductive `Maturity` cue, retain
+  their meanings. No combat-age scalar, hidden onset or new instinct is sent to
+  the brain. Every neural/GEP controller remains independent and receives the
+  ordinary resulting outcomes.
+- Configured body attack/contest damage remains the **base** value. Existing
+  damage events show actual inflicted harm; there is no new per-frame body
+  multiplier, replay stream or checkpoint ledger.
+
+The selected animal's basic inspector attributes can derive **Combat power**,
+**Attack damage** and **Contest damage** from captured configuration, recorded
+age and exact run seed. These describe potential next-action output, not a
+successful hit, guaranteed contest win or reconstruction of the preceding attack.
+Rows are omitted for absent/disabled combat or missing/imprecise seeds; the viewer
+accepts safe integer seeds or exact decimal strings, including large unsigned
+seeds through 64-bit integer reconstruction. It does not guess from an already
+rounded JavaScript number. No extra stored multiplier or request is needed.
+See [inspector interpretation](viewer-visual-reference.md#age-scaled-combat-attributes).
+
+Model signatures/weight shapes do not change, so compatible saved brains can be
+used in a fresh configured world. That changes its physics; it does not reproduce
+an old run. Exact old checkpoint absence preserves fixed combat damage. Rebuild
+the optional native engine for capability **20** and restart existing processes.
+Correctness/parity tests do not establish improved survival, hunting success or
+reproduction; presets and calibration remain unchanged pending evaluation.
+
 ## How youth motivation works
 
 Let `t = age - reproduction.min_age_steps`, using the **central** maturity age.
@@ -156,7 +269,9 @@ change. Existing compatible species/sex saved brains can seed fresh runs; their
 world and reward schedules follow the new run's configuration. Exact resume
 preserves both policy/training state and old world rules. Newborns keep age zero,
 full species health and independent inherited brains with rare child mutation;
-there is no juvenile body-growth model or shared policy.
+there is no juvenile body-size/stat-growth model or shared policy. The optional
+combat block changes outgoing damage growth only; reproductive maturity remains
+a separate setting.
 
 `wtf-analyze` reports the captured youth/persistence settings and mean drive over
 observed animal-time. Reward reconstruction uses each parent's recorded age and

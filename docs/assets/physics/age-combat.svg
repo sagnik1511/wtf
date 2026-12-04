@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="830" viewBox="0 0 1160 830" role="img" aria-labelledby="title desc">
+<title id="title">Optional age-scaled outgoing combat damage</title>
+<desc id="desc">Explicit combat maturity governs juvenile damage growth independently of reproductive maturity. The existing private senescence onset governs gradual late-life decline. Multiply both factors at action-start age, then scale hunting contributions or contest-winner damage. Existing strength, effort, masks, observations and private brains remain unchanged. Stage values are illustrative calculations, not experimental observations.</desc>
+<style>
+svg{--figure-bg:#0b131c;--figure-panel:#162632;--figure-ink:#e6edf3;--figure-muted:#b4c5d0;--figure-line:#647d8b;--figure-accent:#79d6df;--figure-soft:#172c30;--figure-private:#20263d;--figure-purple:#b7a5ef;--figure-warn:#e7b96f}
+@media(prefers-color-scheme:light){svg{--figure-bg:#f1f5fa;--figure-panel:#fff;--figure-ink:#1c3543;--figure-muted:#496170;--figure-line:#607786;--figure-accent:#22616a;--figure-soft:#e1f1e8;--figure-private:#eeebf8;--figure-purple:#77609a;--figure-warn:#80581c}}
+.bg{fill:#0b131c;fill:var(--figure-bg,#0b131c)}.box{fill:#162632;fill:var(--figure-panel,#162632);stroke:#647d8b;stroke:var(--figure-line,#647d8b);stroke-width:1.5}.sense{fill:#172c30;fill:var(--figure-soft,#172c30);stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:1.5}.private{fill:#20263d;fill:var(--figure-private,#20263d);stroke:#b7a5ef;stroke:var(--figure-purple,#b7a5ef);stroke-width:1.5}.ink{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:16px system-ui,sans-serif}.muted{fill:#b4c5d0;fill:var(--figure-muted,#b4c5d0);font:14px system-ui,sans-serif}.title{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:600 25px system-ui,sans-serif}.heading{fill:#e6edf3;fill:var(--figure-ink,#e6edf3);font:600 18px system-ui,sans-serif}.edge{fill:none;stroke:#79d6df;stroke:var(--figure-accent,#79d6df);stroke-width:2;marker-end:url(#arrow)}.line{fill:none;stroke:#647d8b;stroke:var(--figure-line,#647d8b);stroke-width:1.5}.accent{fill:#79d6df;fill:var(--figure-accent,#79d6df)}.warn{fill:#e7b96f;fill:var(--figure-warn,#e7b96f);font:15px system-ui,sans-serif}
+</style>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="accent" d="M0 0L8 4L0 8Z"/></marker></defs>
+<rect class="bg" width="1160" height="830" rx="14"/>
+<text class="title" x="28" y="42">One combat lifecycle, two independent age factors</text>
+<text class="muted" x="28" y="70">Optional per species · action-start age · combat maturity is explicit and separate from reproduction</text>
+<rect class="box" x="28" y="102" width="338" height="210" rx="10"/>
+<text class="heading" x="46" y="133">Juvenile growth</text>
+<text class="ink" x="46" y="166">Birth multiplier b → full damage at M</text>
+<text class="muted" x="46" y="194">M = explicit combat maturity</text>
+<text class="muted" x="46" y="221">No reproductive-maturity fallback</text>
+<path class="line" d="M46 238H348"/>
+<text class="ink" x="46" y="267">Example age 100: factor 0.625</text>
+<text class="muted" x="46" y="293">At birth: factor 0.25</text>
+<path class="edge" d="M366 206H409"/>
+<rect class="sense" x="411" y="102" width="338" height="210" rx="10"/>
+<text class="heading" x="429" y="133">Prime interval, when M ≤ S</text>
+<text class="ink" x="429" y="166">Growth = 1; old factor = 1</text>
+<text class="muted" x="429" y="194">Base outgoing damage is retained</text>
+<text class="muted" x="429" y="221">S = existing private aging onset</text>
+<path class="line" d="M429 238H731"/>
+<text class="ink" x="429" y="267">Example ages 200–650: factor 1</text>
+<text class="muted" x="429" y="293">No new RNG draw or schedule field</text>
+<path class="edge" d="M749 206H792"/>
+<rect class="private" x="794" y="102" width="338" height="210" rx="10"/>
+<text class="heading" x="812" y="133">Gradual senescent decline</text>
+<text class="ink" x="812" y="166">After S: old factor falls toward f</text>
+<text class="muted" x="812" y="194">No maximum-age cutoff is added</text>
+<text class="muted" x="812" y="221">Existing health aging is separate</text>
+<path class="line" d="M812 238H1114"/>
+<text class="ink" x="812" y="267">Example age 900: factor 0.75</text>
+<text class="muted" x="812" y="293">At age 1400: factor 0.25</text>
+<rect class="box" x="28" y="341" width="1104" height="139" rx="10"/>
+<text class="heading" x="46" y="372">Multiply growth and senescence at action-start age a</text>
+<text class="ink" x="46" y="405">growth = b + (1 − b) × min(1, max(0, a) / M)</text>
+<text class="ink" x="46" y="433">old = max(f, 1 − r × max(0, a − S))</text>
+<text class="heading" x="640" y="433">factor = growth × old</text>
+<text class="warn" x="46" y="461">If stages overlap, multiply both. The floor f limits old, not the combined factor; prime damage is not guaranteed.</text>
+<rect class="box" x="28" y="517" width="315" height="144" rx="10"/>
+<text class="heading" x="46" y="549">Configured base damage</text>
+<text class="ink" x="46" y="582">Hunting: each attacker's own value</text>
+<text class="ink" x="46" y="612">Contest: winner's species value</text>
+<text class="muted" x="46" y="641">Challenge and preference modes</text>
+<path class="edge" d="M343 588H394"/>
+<rect class="sense" x="396" y="517" width="331" height="144" rx="10"/>
+<text class="heading" x="414" y="549">Apply that animal's factor</text>
+<text class="ink" x="414" y="582">Base damage × growth × old</text>
+<text class="muted" x="414" y="612">Independent per-species constants</text>
+<text class="muted" x="414" y="641">Absent combat block → exact old base</text>
+<path class="edge" d="M727 588H778"/>
+<rect class="private" x="780" y="517" width="352" height="144" rx="10"/>
+<text class="heading" x="798" y="549">Existing actual-harm resolution</text>
+<text class="ink" x="798" y="582">Cap by remaining target health</text>
+<text class="muted" x="798" y="612">Proportional hunting contribution credit</text>
+<text class="muted" x="798" y="641">Ordinary damage feedback / replay events</text>
+<rect class="box" x="28" y="695" width="1104" height="83" rx="10"/>
+<text class="heading" x="46" y="726">Unchanged: contest strength, effort, masks, inputs and private brains</text>
+<text class="muted" x="46" y="754">No body-size/stat growth, new combat-age observation, model shape, stored multiplier or replay stream.</text>
+<text class="muted" x="28" y="810">Illustrative factors: M=200, one private S=650, b=f=0.25, r=0.001. These values do not imply survival to the shown ages.</text>
+</svg>

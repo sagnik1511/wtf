@@ -1,6 +1,7 @@
 #include "world.hpp"
 #include "feeding.hpp"
 #include "observation_layout.hpp"
+#include "preference_contests.hpp"
 #include "reproductive_drive.hpp"
 #include "sensing.hpp"
 #include "social.hpp"
@@ -8,6 +9,39 @@
 #include <tuple>
 namespace wtfcore {
 namespace {
+void validate_combat_age(const Value &spec) {
+    const auto &aging = spec.get("aging");
+    if (!aging.contains("combat"))
+        return;
+    const auto &rules = aging.at("combat");
+    if (!aging.flag("enabled") ||
+        !std::holds_alternative<Value::ObjectPtr>(rules.data) ||
+        !rules.contains("maturity_age_steps"))
+        throw std::runtime_error("aging.combat requires enabled aging and "
+                                 "explicit maturity_age_steps");
+    for (const auto &field : rules.fields()) {
+        const auto &key = field.first;
+        bool numeric = field.second.integer() ||
+                       std::holds_alternative<double>(field.second.data);
+        if (!numeric || !std::isfinite(field.second.number()))
+            throw std::runtime_error(
+                "aging.combat parameters must be finite numbers");
+        double x = field.second.number();
+        if (key == "maturity_age_steps") {
+            if (!field.second.integer() || x < 1 || x > 10000000)
+                throw std::runtime_error("Invalid combat maturity_age_steps");
+        } else if (key == "birth_damage_multiplier" ||
+                   key == "minimum_damage_multiplier") {
+            if (x < 0.000001 || x > 1)
+                throw std::runtime_error("Invalid combat damage multiplier");
+        } else if (key == "senescent_decline_per_step") {
+            if (x < 0 || x > 1)
+                throw std::runtime_error(
+                    "Invalid combat senescent_decline_per_step");
+        } else
+            throw std::runtime_error("Unknown aging.combat field");
+    }
+}
 using Pos = std::pair<int, int>;
 const int DX[] = {0, 1, 0, -1}, DY[] = {-1, 0, 1, 0};
 Pos pos(const Value &a) { return {a.integer("x"), a.integer("y")}; }
@@ -137,10 +171,8 @@ Value newborn(int id, const Value &m, const Value &f, const Value &b, Pos p,
          {"last_mating_failure", ""}});
 }
 } // namespace
-bool World::age_animal(Value &a, Value &events) {
-    const auto &rules = species(a).get("aging");
-    if (!rules.flag("enabled") || a.num("health") <= 0)
-        return false;
+int World::age_onset(const Value &a) {
+    const auto &rules = species(a).at("aging");
     int id = a.integer("id");
     auto cached = aging_onsets_.find(id);
     if (cached == aging_onsets_.end()) {
@@ -162,7 +194,32 @@ bool World::age_animal(Value &a, Value &events) {
         }
         cached = aging_onsets_.emplace(id, onset).first;
     }
-    int elapsed = a.integer("age") - cached->second + 1;
+    return cached->second;
+}
+Value World::combat_damage(const Value &a, const Value &base) {
+    const auto &aging = species(a).get("aging");
+    if (!aging.flag("enabled") || !aging.contains("combat"))
+        return base;
+    const auto &rules = aging.at("combat");
+    double age = a.num("age");
+    double young = rules.num("birth_damage_multiplier", 0.25);
+    double growth =
+        young +
+        (1.0 - young) *
+            std::min(1.0, std::max(0.0, age) / rules.num("maturity_age_steps"));
+    double decline =
+        std::max(rules.num("minimum_damage_multiplier", 0.25),
+                 1.0 - rules.num("senescent_decline_per_step", 0.001) *
+                           std::max(0.0, age - age_onset(a)));
+    double factor = growth * decline;
+    return factor == 1.0 ? base : Value(base.number() * factor);
+}
+bool World::age_animal(Value &a, Value &events) {
+    const auto &rules = species(a).get("aging");
+    if (!rules.flag("enabled") || a.num("health") <= 0)
+        return false;
+    int id = a.integer("id");
+    int elapsed = a.integer("age") - age_onset(a) + 1;
     if (elapsed <= 0)
         return false;
     double damage = std::min(a.num("health"),
@@ -193,8 +250,12 @@ World::World(const Value &checkpoint,
                 throw std::runtime_error(
                     "Retired approach-feedback checkpoint state; use the "
                     "earlier implementation for exact continuation");
-    for (const auto &spec : config.at("species").fields())
+    for (const auto &spec : config.at("species").fields()) {
+        validate_combat_age(spec.second);
         has_aging_ = has_aging_ || spec.second.get("aging").flag("enabled");
+        has_combat_aging_ =
+            has_combat_aging_ || spec.second.get("aging").contains("combat");
+    }
     width_ = config.at("world").integer("width");
     height_ = config.at("world").integer("height");
     if (width() < 1 || height() < 1 || width() > 256 || height() > 256)
@@ -366,7 +427,8 @@ bool World::mating_visible(const Value &first, const Value &second) const {
                        second.integer("x"), second.integer("y"));
     return sees(first, second) && sees(second, first);
 }
-WorldStep World::advance(const std::map<int, std::string> &actions) {
+WorldStep World::advance(const std::map<int, std::string> &actions,
+                         const std::map<int, double> &preferences) {
     if (actions.size() != animals().size())
         throw std::runtime_error(
             "Exactly one action required for every living animal");
@@ -381,6 +443,13 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         if (!allowed)
             throw std::runtime_error("Unsupported native action " + it->second);
     }
+    std::unique_ptr<PreferenceContests> preference;
+    for (const auto &entry : config.at("species").fields())
+        if (preference_enabled(entry.second)) {
+            preference = std::make_unique<PreferenceContests>(*this, actions,
+                                                              preferences);
+            break;
+        }
     Value progress_before = begin_approach_progress(*this, actions);
     if (social_)
         social_->begin(*this, actions);
@@ -425,7 +494,10 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         }
     }
     for (auto &claim : claims) {
-        int winner = claim.second[rng.below(claim.second.size())];
+        auto contenders = preference
+                              ? preference->claimants(claim.second, events)
+                              : claim.second;
+        int winner = contenders[rng.below(contenders.size())];
         auto &a = animal(winner);
         auto action = actions.at(winner);
         if (has_terrain())
@@ -452,8 +524,19 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
             return entry.second == "challenge";
         });
     CompetitionResult competition;
-    if (has_challenges)
-        competition = resolve_competition(actions, events);
+    bool has_contests = has_challenges || bool(preference);
+    if (preference) {
+        competition.priority = preference->finish(events);
+        competition.deaths = preference->deaths;
+    }
+    if (has_challenges) {
+        auto legacy = resolve_competition(actions, events);
+        competition.priority.insert(competition.priority.end(),
+                                    legacy.priority.begin(),
+                                    legacy.priority.end());
+        competition.deaths.insert(legacy.deaths.begin(), legacy.deaths.end());
+        competition.successful = std::move(legacy.successful);
+    }
     std::vector<int> eaters;
     for (const auto &a : animals())
         if (actions.at(a.integer("id")) == "eat")
@@ -528,8 +611,16 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         std::int64_t integer_damage = 0;
         bool floating_damage = false;
         Sum damage_sum;
+        std::vector<Value> amounts;
+        if (has_combat_aging_)
+            amounts.reserve(ids.size());
         for (int id : ids) {
-            const auto &amount = body(animal(id)).at("attack_damage");
+            if (has_combat_aging_)
+                amounts.push_back(combat_damage(
+                    animal(id), body(animal(id)).at("attack_damage")));
+            const auto &amount = has_combat_aging_
+                                     ? amounts.back()
+                                     : body(animal(id)).at("attack_damage");
             if (!floating_damage && amount.integer())
                 integer_damage += amount.i64();
             else if (!floating_damage) {
@@ -543,13 +634,18 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         }
         Value attempted = floating_damage ? Value(damage_sum.result())
                                           : Value(integer_damage);
+        if (attempted.number() <= 0)
+            continue;
         Value damage = minimum(target.at("health"), attempted);
-        for (int id : ids)
-            events.push(
-                event("damage_dealt", id, target_id,
-                      damage.number() * (body(animal(id)).num("attack_damage") /
-                                         attempted.number()),
-                      "attack"));
+        for (std::size_t index = 0; index < ids.size(); ++index)
+            events.push(event(
+                "damage_dealt", ids[index], target_id,
+                damage.number() *
+                    ((has_combat_aging_
+                          ? amounts[index].number()
+                          : body(animal(ids[index])).num("attack_damage")) /
+                     attempted.number()),
+                "attack"));
         target["health"] = subtract(target.at("health"), damage);
         events.push(event("damage_taken", target_id, -1, damage, "attack"));
         if (target.num("health") <= 0) {
@@ -562,7 +658,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
                 kill_energy(*this, killer, target.text("species")), available);
             killer["energy"] = add(killer.at("energy"), gained);
             Value killed = event("kill", killer_id, target_id);
-            if (has_terrain() || has_challenges)
+            if (has_terrain() || has_contests)
                 killed["position"] = array({target.at("x"), target.at("y")});
             events.push(std::move(killed));
             events.push(
@@ -691,7 +787,7 @@ WorldStep World::advance(const std::map<int, std::string> &actions) {
         Value death = event("died", id, -1, 0.0, cause);
         if (has_aging_)
             aging_onsets_.erase(id);
-        if (has_terrain() || has_challenges || aged.count(id))
+        if (has_terrain() || has_contests || aged.count(id))
             death["position"] = array({a.at("x"), a.at("y")});
         events.push(std::move(death));
         increment(frame["metrics"]["deaths"], cause);

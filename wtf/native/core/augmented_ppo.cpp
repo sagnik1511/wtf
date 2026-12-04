@@ -1070,7 +1070,8 @@ std::vector<double> AugmentedPPO::policy_logits(const Vector &observation) {
 }
 std::string AugmentedPPO::trial_action(const Vector &observation,
                                        Random &external_rng, Value &memory,
-                                       const Value &context) {
+                                       const Value &context,
+                                       std::vector<double> *preferences) {
     (void)memory;
     auto &b = *impl_;
     if (b.central) {
@@ -1079,12 +1080,16 @@ std::string AugmentedPPO::trial_action(const Vector &observation,
         auto logits = b.central_logits(observation);
         Vector p, logs;
         categorical_distribution(logits, p, logs);
+        if (preferences)
+            *preferences = p;
         return b.actions[sample_action(p, external_rng)];
     }
     auto packed = b.pack(observation, false, &context);
     auto prediction = b.predict(packed);
     Vector p, logs;
     b.distribution(prediction.out, packed, p, logs);
+    if (preferences)
+        *preferences = p;
     return b.actions[sample_action(p, external_rng)];
 }
 Value AugmentedPPO::diagnostics(const Vector &observation, bool activations) {

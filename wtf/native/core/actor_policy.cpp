@@ -1359,7 +1359,8 @@ std::vector<double> ActorPolicy::policy_logits(const Vector &observation) {
 Value ActorPolicy::trial_memory() const { return values(impl_->hidden); }
 std::string ActorPolicy::trial_action(const Vector &observation,
                                       Random &external_rng, Value &memory,
-                                      const Value &context) {
+                                      const Value &context,
+                                      std::vector<double> *preferences) {
     (void)context;
     auto &b = *impl_;
     Vector prior =
@@ -1371,6 +1372,8 @@ std::string ActorPolicy::trial_action(const Vector &observation,
     Vector p, logs;
     categorical_distribution(
         logits_of(prediction.output, b.value_head || b.bundle), p, logs);
+    if (preferences)
+        *preferences = p;
     return b.actions[sample(p, external_rng)];
 }
 Value ActorPolicy::diagnostics(const Vector &observation, bool activations) {

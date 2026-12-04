@@ -31,8 +31,9 @@ template <class Policy> class IndependentController : public Controller {
     void use_world_inputs() override { policy_.use_world_inputs(); }
     Value rng_state() const override { return policy_.rng_state(); }
     std::string trial_action(const std::vector<double> &o, Random &rng,
-                             Value &memory, const Value &context) override {
-        return policy_.trial_action(o, rng, memory, context);
+                             Value &memory, const Value &context,
+                             std::vector<double> *preferences) override {
+        return policy_.trial_action(o, rng, memory, context, preferences);
     }
 };
 template <class Policy>

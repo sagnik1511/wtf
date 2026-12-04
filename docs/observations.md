@@ -52,6 +52,16 @@ General/context evidence is optional and contains four values per configured
 action per source. Physical trunk width differs from recorded width when late
 placement is enabled.
 
+## Optional same-species group geometry
+
+Neural V7/V8 templates can opt into eight local group inputs through
+`group_observation`. Visible exact-species peers supply a local center, mean
+heading, nearest peer, capped density and presence. These cues let existing
+movement/turn actions learn following; they do not force grouping or change
+mating consent. The block is absent from maintained presets. See the
+[configuration, normalization and compatibility contract](social-learning.md#optional-local-groups-and-learned-following)
+and [local-group data flow](assets/diagrams/local-association.svg).
+
 ## Forward visual field
 
 Fresh runs default to 150° for resource-eating animals (prey) and 210° for

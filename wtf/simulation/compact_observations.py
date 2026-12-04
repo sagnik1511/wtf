@@ -7,6 +7,7 @@ import math
 from wtf.simulation.actions import ACTIONS
 from wtf.simulation.observations import raw_feature_names, OPPORTUNITY_NAMES
 from wtf.simulation.tracking import scent_channels
+from wtf.simulation.association import GROUP_NAMES
 
 
 SCENT_PARTS = ("direction forward", "direction right", "strength", "freshness")
@@ -46,6 +47,7 @@ def compact_layout(template):
         "movement_history_steps",
         "scent_observation",
         "social_observation",
+        "group_observation",
         "consequence_observation",
         "consequence_scope",
     )
@@ -116,6 +118,8 @@ def _layout(key):
                 "Habitat flying",
             )
         )
+    if "group_observation" in template:
+        names.extend(GROUP_NAMES)
     physical = len(names)
     raw_social = (
         core + (2 * k * (7 + 3 * h) if h else 0) + 9 * len(scent_channels(template))
@@ -179,7 +183,9 @@ def movement_summary(block, steps):
 
 # Optional precomputed channels avoid duplicate queries; keep their named boundaries explicit.
 # pylint: disable-next=too-many-arguments
-def encode_compact(values, template, scent=(), *, layout=None, social=None, habitat=()):
+def encode_compact(
+    values, template, scent=(), *, layout=None, social=None, habitat=(), group=()
+):
     """Remove derivable/static cues and append fixed-size sensory summaries."""
     layout = compact_layout(template) if layout is None else layout
     result = [values[i] for i in layout.core_indices]
@@ -196,6 +202,9 @@ def encode_compact(values, template, scent=(), *, layout=None, social=None, habi
         raise ValueError("V7 scent summary has the wrong width")
     result.extend(scent)
     result.extend(habitat)
+    if len(group) != (8 if "group_observation" in template else 0):
+        raise ValueError("Group summary has the wrong width")
+    result.extend(group)
     if social is not None:
         result.extend(social)
         return result

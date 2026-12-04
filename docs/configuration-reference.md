@@ -105,7 +105,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `circadian` | Species-specific night multipliers, used only when the world day_night cycle is enabled. | object | Optional; — |
 | `competition` | Same-species learned challenges; enabled in fresh runs by default. Explicit enabled:false disables contests; captured legacy absence remains disabled. | object | Optional; — |
 | `spawn` | Optional placement of founders only; saved positions and newborn placement are unchanged. Adjacent pairing requires an even initial population. | object | Optional; — |
-| `aging` | Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or juvenile growth. Legacy captured configs without this block retain their old physics. | object | Optional; — |
+| `aging` | Core senescence for new experiments: private randomized onset and progressively increasing health loss, with no maximum-age cutoff or body/max-stat growth. Optional combat settings scale juvenile and senescent damage. Legacy captured configs without these controls retain their old physics. | object | Optional; — |
 | `habitat` | Physical movement and lifecycle habitat. Omission preserves legacy land rules; all modes share occupancy and blocked walls. | object | Optional; — |
 | `feeding` | Directed food permissions, explicit threats and food-specific intake/feedback. Learned action logits choose behavior; omission preserves legacy diets. | object | Optional; — |
 
@@ -326,6 +326,9 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `food` | Permit contests over the same reachable food patch when the opponent chooses eat or challenge; the winner receives the first normal bite. | boolean | Optional; `true` |
 | `blocked_path` | Permit challenges against a same-species blocker ahead; a winning challenger advances only if a valid free retreat exists or the blocker dies. | boolean | Optional; `true` |
 | `aggression` | Allow a learned challenge against a cardinally adjacent same-species animal without a food or path objective. Aggression deals damage but grants no feeding or movement priority. | boolean | Optional; `true` |
+| `mode` | Legacy learned challenge action, or opt-in automatic same-species preference contests over cells/scarce food. Preference mode forbids aggression-only fights and the challenge action; fresh matching brains required when menus change. | string; choices: `["challenge", "preference"]` | Optional; `"challenge"` |
+| `preference_threshold` | Preference mode only: both selected-action scores must strictly exceed this threshold for a fight. Otherwise the higher score gets peaceful priority; ties use the world RNG. | number; min: `0`; max: `1` | Optional; `0.5` |
+| `score_temperature` | Contest scoring only, not action sampling. Probability policies use their final probabilities (temperature1 unchanged); other policies use softmax of their action values. Scores are within-animal preferences, not calibrated biological need. | number; min: `1e-06`; max: `1000` | Optional; `1` |
 
 ## `config.species.<name>.spawn`
 
@@ -337,10 +340,20 @@ The Python validator also checks cross-field rules (map dimensions, population c
 
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
-| `enabled` | Apply age-related health decay independently of feeding, with aging as its own damage/death cause. | boolean | Required; `true` |
+| `enabled` | Enable age-related health decay independently of feeding, with aging as its own damage/death cause. Must be true when the optional combat age curve is configured. | boolean | Required; `true` |
 | `onset_age_steps` | Central age M at which senescence begins. Individual onset is sampled inclusively from max(1, M - round(M*pct/100)) through M + round(M*pct/100). | integer; min: `1`; max: `10000000` | Required; — |
 | `onset_deviation_pct` | Percentage variation around the central onset age, rounded half-up to whole steps. Seed and animal ID determine the private reproducible draw without advancing action, placement or learning RNGs. | number; min: `0`; max: `100` | Required; — |
 | `health_decay_increment` | Positive increase in health damage per senescent step. At elapsed senescent step n (starting at 1), damage is min(current health, n * this increment). There is no configured maximum age or terminal age cutoff. | number; min: `1e-09`; max: `1000000` | Required; — |
+| `combat` | Optional age-scaled hunting and competition damage. Requires aging enabled. Maturity is configured separately from reproduction; omission preserves legacy damage. Uses action-start age and the same private senescence onset. | object | Optional; — |
+
+## `config.species.<name>.aging.combat`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `maturity_age_steps` | Explicit combat maturity age. Juvenile damage rises linearly from birth_damage_multiplier at age zero to full damage at this age; never inferred from reproductive maturity. | integer; min: `1`; max: `10000000` | Required; — |
+| `birth_damage_multiplier` | Positive fraction of base hunting/competition damage at birth. Growth reaches one at combat maturity. | number; min: `1e-06`; max: `1` | Optional; `0.25` |
+| `senescent_decline_per_step` | Linear reduction in adult damage multiplier per step after the private health-senescence onset; zero disables the late-life decline, not juvenile growth. | number; min: `0`; max: `1` | Optional; `0.001` |
+| `minimum_damage_multiplier` | Positive lower bound on the senescent multiplier. Final factor is juvenile growth times senescent multiplier; effort and contest winner strength remain unchanged. | number; min: `1e-06`; max: `1` | Optional; `0.25` |
 
 ## `config.species.<name>.habitat`
 
@@ -404,6 +417,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (q_network).exploration`
 
@@ -449,6 +463,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (q_network).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (ppo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -479,6 +500,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (ppo).network`
 
@@ -530,6 +552,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (ppo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (a2c)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -555,6 +584,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (a2c).network`
 
@@ -600,6 +630,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (a2c).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (reinforce)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -624,6 +661,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (reinforce).network`
 
@@ -669,6 +707,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (reinforce).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (grpo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -698,6 +743,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (grpo).network`
 
@@ -743,6 +789,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (grpo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (recurrent_ppo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -774,6 +827,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (recurrent_ppo).network`
 
@@ -819,6 +873,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (recurrent_ppo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (maskable_ppo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -849,6 +910,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (maskable_ppo).network`
 
@@ -900,6 +962,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (maskable_ppo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (mappo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -930,6 +999,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (mappo).network`
 
@@ -975,6 +1045,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (mappo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (qrdqn)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1003,6 +1080,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (qrdqn).exploration`
 
@@ -1056,6 +1134,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (qrdqn).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (lstm_ppo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1087,6 +1172,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (lstm_ppo).network`
 
@@ -1132,6 +1218,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (lstm_ppo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (trpo)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1166,6 +1259,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (trpo).network`
 
@@ -1211,6 +1305,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (trpo).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (discrete_sac)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1237,6 +1338,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (discrete_sac).network`
 
@@ -1282,6 +1384,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (discrete_sac).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (dqn)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1309,6 +1418,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (dqn).exploration`
 
@@ -1362,6 +1472,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
 
+## `config.brains.<name> (dqn).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
+
 ## `config.brains.<name> (ddqn)`
 
 | Field | Definition | Type and constraints | Required / schema default |
@@ -1389,6 +1506,7 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `observation_actions` | V7 ordered action contract, resolved from the species allowed_actions; incompatible order changes require matching weights. | array; min items: `1`; unique items: `true`; items: value; choices: `["move_forward", "move_backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "rest", "eat", "attack", "swim", "reproduce", "challenge"]` | Optional; — |
 | `late_consequence` | V7 private learned output adjustment, enabled by default for fresh consuming V7 brains of all algorithms. Published consequence evidence bypasses the physical trunk and stays frozen in each training sample. Set consequence_integration to input and omit this block for the historical input route. | object | Optional; — |
 | `consequence_integration` | Fresh V7 consequence routing: late sends saved evidence to a private learned output adjustment, input keeps the historical full-vector network. Raw legacy omission retains input routing. Late requires late_consequence after fresh normalization. | string; choices: `["input", "late"]` | Optional; `"late"` |
+| `group_observation` | Opt-in eight-value visible same-species group geometry for learned following through existing movement actions. V7/V8 only; private brains, no forced grouping or proximity reward. Changes model signature. | object | Optional; — |
 
 ## `config.brains.<name> (ddqn).exploration`
 
@@ -1441,6 +1559,13 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | Field | Definition | Type and constraints | Required / schema default |
 | --- | --- | --- | --- |
 | `max_adjustment` | Maximum absolute learned consequence residual added to each action logit. | number; min: `0.001`; max: `10` | Optional; `2` |
+
+## `config.brains.<name> (ddqn).group_observation`
+
+| Field | Definition | Type and constraints | Required / schema default |
+| --- | --- | --- | --- |
+| `radius` | Maximum peer distance in cells, additionally limited by the observer's current visual rules. | integer; min: `1`; max: `32` | Optional; `6` |
+| `max_neighbors` | Nearest visible same-species peers retained for the summary, ordered by squared distance then identity. | integer; min: `1`; max: `32` | Optional; `8` |
 
 ## `config.brains.<name> (gep)`
 
@@ -1610,4 +1735,4 @@ The Python validator also checks cross-field rules (map dimensions, population c
 | `growth_per_step` | Food quantity regenerated per patch per simulation step, capped by capacity. | number; min: `0` | Required; — |
 | `appearance` | Water-patch glyph: algae uses aquatic fronds and a surface ripple; plant retains the legacy plant glyph. | string; choices: `["plant", "algae"]` | Optional; `"algae"` |
 
-Field entries documented: **907**.
+Field entries documented: **957**.

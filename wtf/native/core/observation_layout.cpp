@@ -264,6 +264,12 @@ ObservationLayout::ObservationLayout(const Value &c) {
                   "Habitat aquatic", "Habitat flying"})
                 names.emplace_back(name);
         }
+        if (!c.get("group_observation").null())
+            for (const auto *part :
+                 {"density", "center forward", "center right",
+                  "heading forward", "heading right", "nearest forward",
+                  "nearest right", "present"})
+                names.push_back(std::string("Group ") + part);
         physical_width = names.size();
         social_start = raw_core + tracking;
         if (!c.get("social_observation").null())
@@ -493,7 +499,8 @@ shared_observation_layout(const Value &configuration) {
     for (const auto *field :
          {"observation_version", "observation_top_k", "observation_actions",
           "movement_history_steps", "scent_observation", "social_observation",
-          "consequence_observation", "consequence_scope", "soft_categories"})
+          "consequence_observation", "consequence_scope", "soft_categories",
+          "group_observation"})
         if (configuration.contains(field))
             key[field] = configuration.at(field);
     std::lock_guard<std::mutex> lock(mutex);
