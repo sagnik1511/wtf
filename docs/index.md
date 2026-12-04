@@ -9,30 +9,32 @@
   </picture>
 </div>
 
+Package [0.1.0.16 is available on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.1.0.16/).
+Start with [installation](installation.md), then [configuration preflight](running.md#configuration-preflight)
+and [playback controls](recording.md#playback-controls).
+
 WTF is a configurable reinforcement learning simulation framework. Animals have private
 brains, observe their surroundings, choose actions, learn from feedback and can
-produce descendants. Python simulates and records; JavaScript plays the saved
-world later, independently of training.
+produce descendants. Choose the portable Python engine or optional C++ execution
+and recording; JavaScript plays the saved world later, independently of training.
 
 ![Animated vector demonstration: simulation playback; illustrative states, not an experiment recording](assets/viewer/animation-simulation-playback.svg)
 
-## Run the current source
+## Run the package
 
-Use a source checkout for the current features described here:
+Install the published package in an isolated environment:
 
 ```sh
-git clone https://github.com/sagnik1511/wtf.git
-cd wtf
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip install wtf-wildlife-trial-framework==0.1.0.16
+.venv/bin/wtf validate ppo
 .venv/bin/wtf run ppo --runs 1 --steps 200 --seed 100 --progress
 .venv/bin/wtf view --results results
 ```
 
 Use a writable results directory. [Installation](../INSTALL.md) covers source,
-built wheels and Docker. The older published-package instructions are retained
-in [historical reference](archive/published-installation.md); they are not proof
-of support for newer source features.
+built wheels and Docker. The [historical 0.0.2.9 reference](archive/published-installation.md)
+preserves that older package boundary; current guides target 0.1.0.16 and source.
 
 ## Start here
 

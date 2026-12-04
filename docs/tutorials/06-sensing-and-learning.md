@@ -3,9 +3,9 @@
 [Tutorial hub](../tutorial.md) · [Sensing handbook](../learning/features.md) · [Previous: compare saved policies](05-compare-saved-policies.md)
 
 This walkthrough creates a complete local JSON, validates it, runs multiple
-episodes and explains what to inspect. It uses current source with V7 support;
-the published 0.0.2.9 package predates these additions. Follow
-[source installation](../../INSTALL.md) if the options are unavailable.
+episodes and explains what to inspect. Use package 0.1.0.16 or matching current
+source with V7 support; the older 0.0.2.9 package predates these additions. Follow
+[installation](../../INSTALL.md) if the options are unavailable.
 No GPU, notebook or external ML framework is required.
 
 ## 1. Choose a feature profile

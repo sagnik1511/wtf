@@ -5,7 +5,7 @@
 These are reusable policy implementations, available to any species in any
 compatible environment. The bundled `lstm_ppo` preset selects LSTM PPO for both
 species; Discrete SAC and TRPO remain selectable through custom JSON templates.
-They require current source; the published 0.0.2.9 distribution predates them.
+They are included in package 0.1.0.16; the older 0.0.2.9 distribution predates them.
 Every animal owns its parameters, optimizer, buffers and random streams. None
 uses shared species training, new automatic mating or action masking.
 

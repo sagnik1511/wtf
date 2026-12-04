@@ -12,16 +12,18 @@ current parser without starting training or a server.
 lists bundled environment names. `python -m wtf` offers the same hub;
 `wtf-run`, `wtf-view`, `wtf-analyze` are direct aliases. See [packaging](packaging.md).
 
-## Local-only validation trial
+<a id="local-only-validation-trial"></a>
 
-**Local uncommitted prototype; not adopted or released.** Only this trial adds
-`wtf validate` to the command hub; there is no new `wtf-validate` executable alias.
+## Configuration validation
+
+Package 0.1.0.16 includes `wtf validate` in the command hub. There is no separate
+`wtf-validate` executable alias.
 
 ```sh
 .venv/bin/python -m wtf validate [ENVIRONMENT ...] [--all-presets] [--json]
 ```
 
-| Argument | Trial meaning |
+| Argument | Meaning |
 | --- | --- |
 | `ENVIRONMENT ...` | Zero or more JSON paths or bundled preset names; requires at least one source unless `--all-presets` is used |
 | `--all-presets` | Also enumerate and validate every bundled preset; explicit sources are checked first, identical source strings once |
@@ -32,8 +34,8 @@ Validation/file errors are collected across sources. Exit 0 means all valid;
 exit 2 means any invalid source or a parser usage error. Argument errors do not
 produce a JSON result list. The operation validates fresh configuration and maps
 without worlds/learners/artifacts; it does not validate saved models, recovery
-files or GPU hardware. See [usage](running.md#local-only-configuration-preflight)
-and [input rules](configuration.md#local-only-boundary-validation-trial).
+files or GPU hardware. See [usage](running.md#configuration-preflight)
+and [input rules](configuration.md#strict-startup-configuration-validation).
 
 ## Simulator
 
@@ -60,7 +62,7 @@ and [input rules](configuration.md#local-only-boundary-validation-trial).
 | `--seed N` | Set reproducible base seed; defaults seed policy to increment unless explicitly fixed |
 | `--seed-policy random\|fixed\|increment` | Override world randomization; explicit `--seed` cannot be combined with random |
 | `--resume PATH` | Restore a supported exact checkpoint; use saved environment/schedule rather than a new JSON |
-| `--record-last-episodes K` | Current source: record final K scheduled episodes, capped at total; -1 records all (default), 0 none. Persists on resume; [early-stop/profile behavior](recording.md#record-only-the-final-scheduled-episodes) |
+| `--record-last-episodes K` | Package 0.1.0.16/current source: record final K scheduled episodes, capped at total; -1 records all (default), 0 none. Persists on resume; [early-stop/profile behavior](recording.md#record-only-the-final-scheduled-episodes) |
 | `--recording-profile full\|compact\|training-only` | Training capture preset; evaluation/random resolve a configured training preset to full. Explicit compact/training-only CLI choices require train mode. Persisted on resume; see [profiles](recording.md#training-recording-profiles) |
 | `--consequences-from PATH` | Import compatible shared consequence estimates from a result folder or `consequences.json.xz`; requires opted-in inputs, leaves individual policy weights independent and cannot override exact resume |
 | `--consequence-update-schedule continuous\|episode` | Fresh enabled consequence-learning experiments: publish continuously (default) or before the next training episode; saved schedule governs resume |

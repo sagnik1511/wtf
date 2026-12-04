@@ -10,14 +10,15 @@ animal or step. Founder initialization and between-episode champion chaining
 also run natively. The ordinary `Experiment` API remains the portable reference;
 C++ is selected explicitly with `--engine cpp`.
 
-This describes the unpublished 0.1.0.0 source candidate. Local regression,
+This describes the optional native engine included as source in package
+0.1.0.16. The portable wheel remains compiler-free Python. Local regression,
 installed-package, independent-review and workflow benchmark results are recorded
 in the [release notes](releases/0.1.0.0.md) and [performance guide](performance.md#native-ppo-episode-engine).
 All built-in learners have differential correctness coverage; timing/RAM figures
 apply to the listed workloads.
 
 The checkout includes the committed [0.1.0.1 lifecycle changes](releases/0.1.0.1.md)
-and pending [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
+and [0.1.0.3 mutual mating sight](releases/0.1.0.3.md) plus
 [0.1.0.4 optional mate seeking](releases/0.1.0.4.md) and
 [0.1.0.5 fresh general consequences](releases/0.1.0.5.md).
 It requires native lifecycle capability version 17: rebuild an older extension to
@@ -220,11 +221,11 @@ its native loop releases the GIL, but live mutable state is not exposed to races
 `session.write_checkpoint(path)` writes without a Python state projection. Explicit
 `restore()`/`from_experiment()` use the Python compatibility and validation path
 before importing detached state; they are not calls made inside a native step.
-The [local-only configuration preflight](running.md#local-only-configuration-preflight)
+The [configuration preflight](running.md#configuration-preflight)
 validates fresh inputs without invoking this engine. It does not certify native
 execution, a CUDA library, saved weights or exact checkpoint compatibility, and
-does not replace native restore/import checks. External map files use the trial's
-stricter decoder if they are resolved; captured defaults and artifact envelope
+does not replace native restore/import checks. External map files use the strict startup
+decoder if they are resolved; captured defaults and artifact envelope
 readers retain their existing contracts.
 
 `next_run()` performs world/controller initialization, champion chaining and

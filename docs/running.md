@@ -33,10 +33,12 @@ Install future Python packages into `.venv`. The only current runtime dependency
 is `tqdm`; simulation and neural-network implementations use the standard library.
 The launcher creates `.venv` if absent but does not install training dependencies.
 
-## Local-only configuration preflight
+<a id="local-only-configuration-preflight"></a>
 
-**Uncommitted trial, not an adopted or released command.** In the prototype
-working tree, validate selected JSON paths/presets before scheduling training:
+## Configuration preflight
+
+Package 0.1.0.16 includes `wtf validate`. Check selected JSON paths/presets before
+scheduling training:
 
 ```sh
 .venv/bin/python -m wtf validate ppo environments/coastal_watershed.json
@@ -56,7 +58,7 @@ result list.
 This checks fresh configuration/default/map compatibility, not training quality,
 checkpoint/brain/replay integrity, native build availability or CUDA execution.
 It is not a replacement for the runtime/hardware benchmark preflight. See
-[the exact trial boundaries](configuration.md#local-only-boundary-validation-trial).
+[the exact input boundaries](configuration.md#strict-startup-configuration-validation).
 
 ## Numeric precision
 
@@ -290,7 +292,7 @@ Episodes 9–10 are recorded while training continues normally. Use `-1` for all
 Metrics and normal model/checkpoint retention still cover all episodes. The
 selector is saved for resume and applies to inference too. Early stopping can
 end before the selected tail; see [selection and resume details](recording.md#record-only-the-final-scheduled-episodes).
-This option requires source newer than the published 0.0.2.9 package.
+This option is included in package 0.1.0.16; package 0.0.2.9 predates it.
 
 ## Train without replay, then record inference
 

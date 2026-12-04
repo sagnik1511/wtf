@@ -3,18 +3,21 @@
 [Saved brains](brain-library.md) · [Checkpoint structure](checkpoint-data-structures.md) · [Replay structure](replay-data-structures.md)
 
 Package releases, internal rollout numbers and file-format versions describe
-different contracts. Package version [0.0.2.9 is published on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.0.2.9/)
-with a portable wheel and source archive. The current checkout prepares
-`0.1.0.0`; this does not establish a PyPI upload.
+different contracts. Package version [0.1.0.16 is published on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.1.0.16/)
+with a portable wheel and source archive. It includes the current built-in
+learner/sensing/viewer contracts below; optional C++ and CUDA libraries require
+separate supported source builds.
 Four-component records under `docs/releases/` track implementation rollouts,
 not importable-package versions. Binary magic, checkpoint envelopes, logical
 state and observation versions each have their own version identifiers.
 
-## Local-only JSON boundary trial
+<a id="local-only-json-boundary-trial"></a>
 
-The [uncommitted startup-validation trial](configuration.md#local-only-boundary-validation-trial)
-changes fresh configuration JSON decoding and external map-file resolution;
-it is not adopted or released. Repeated object keys and non-finite JSON numbers
+## Startup JSON boundaries
+
+The [startup-validation boundary](configuration.md#strict-startup-configuration-validation),
+included in 0.1.0.16, changes fresh configuration JSON decoding and external
+map-file resolution. Repeated object keys and non-finite JSON numbers
 are rejected at those text boundaries. Programmatic fresh configurations retain
 existing semantic validation/defaults, with clearer non-object/numeric errors.
 
@@ -25,7 +28,7 @@ existing raw validation; fresh defaults are not inserted during restore. A saved
 configuration that still references an external map can encounter the stricter
 JSON boundary when that map file is resolved. This qualifies the input-file
 boundary rather than introducing a recovery/replay migration or broader native/
-CUDA support. The trial does not establish new long-run or GPU equivalence.
+CUDA support. These input checks do not establish new long-run or GPU equivalence.
 
 ## Optional training capture and frozen evaluation
 
@@ -40,8 +43,8 @@ See [training and inference](running.md#train-without-replay-then-record-inferen
 
 ## Scheduled-tail recording in current source
 
-`--record-last-episodes` / `recording.record_last_episodes` is a source feature
-after published package 0.0.2.9. Older CLIs reject the flag and older strict
+`--record-last-episodes` / `recording.record_last_episodes` is included in package
+0.1.0.16 and was added after package 0.0.2.9. Older CLIs reject the flag and older strict
 configuration readers reject checkpoints containing the optional field. Existing
 checkpoints without it default to recording all episodes. Replay v1 and chunk
 encodings are unchanged: recorded episodes keep their original numbers, and
@@ -216,11 +219,11 @@ historical continuation is required.
 
 ## Current reader capabilities
 
-This table describes the current source readers, not a historical published
-package matrix. The published 0.0.2.9 snapshot predates V7, private auxiliary/late
-heads and other subsequently added source features. Its earlier installation
-smoke check does not establish support for those additions. Use a current
-source installation or a separately validated newer artifact for this guide.
+This table describes package 0.1.0.16 and the current source readers, not a
+historical package matrix. The older 0.0.2.9 snapshot predates V7, private
+auxiliary/late heads and other subsequently added features. Its installation
+smoke check does not establish support for those additions; use 0.1.0.16 or
+matching current source for this guide.
 Platform coverage remains limited to the runtimes actually tested. See
 [package verification](packaging.md).
 
@@ -382,8 +385,9 @@ The [C++ CPU engine](native-engine.md) uses the existing logical checkpoint,
 model-signature, metrics and replay contracts. Current source covers fourteen neural CPU learners and non-neural [GEP](gep.md), V1–V8 sensing, terrain/day-night/contests, configured
 social/consequence knowledge, and the auxiliary/late heads supported by
 ordinary/masked PPO. Native genesis and next-run chaining preserve the same
-seed, founder, inheritance, champion and publication contracts. The 0.1.0.0
-release is unpublished; local validation and workflow benchmarks are documented.
+seed, founder, inheritance, champion and publication contracts. Package
+0.1.0.16 includes this optional native implementation; local validation and
+workflow benchmarks retain their documented workload/platform limits.
 
 | Boundary | Compatibility rule |
 | --- | --- |

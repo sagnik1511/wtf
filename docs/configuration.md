@@ -47,11 +47,13 @@ Use `obstacles.generation = "explicit"` with `explicit_cells = [[x, y], ...]` fo
 
 For all field definitions and allowed values, see the [complete reference](configuration-reference.md). For an end-to-end editing workflow and extension map, see [customization](customization.md).
 
-## Local-only boundary-validation trial
+<a id="local-only-boundary-validation-trial"></a>
 
-**Local, uncommitted prototype; not adopted or released.** This section describes
-the startup-validation trial in this working tree. It does not announce a new
-package feature or change saved-artifact compatibility guarantees.
+## Strict startup configuration validation
+
+Included in package 0.1.0.16, these startup checks apply to fresh configurations
+and resolved external maps. Saved-artifact readers retain their separate
+compatibility rules.
 
 Fresh environment JSON files and bundled preset text use a standard-library
 strict decoder before the existing semantic checks/default resolution. It
@@ -70,7 +72,7 @@ bound. Referenced `terrain.map_file` JSON uses the same strict decoder whenever
 the map file is resolved. Inline map dictionaries retain the existing map
 validation, including finite/range checks.
 
-The trial adds a read-only configuration preflight:
+Use the read-only configuration preflight:
 
 ```sh
 .venv/bin/python -m wtf validate ppo environments/coastal_watershed.json
@@ -85,10 +87,10 @@ gets a result; an invalid source reports its first validation/file error, and
 other sources are still checked. Repeated identical source strings are checked
 once. Successful configurations are not rewritten on disk.
 
-See [preflight use and exit status](running.md#local-only-configuration-preflight),
-[argument definitions](command-reference.md#local-only-validation-trial), and
-[the saved-artifact boundary](compatibility.md#local-only-json-boundary-trial).
-No additional runtime dependency is introduced. The trial adds no JSON decoding
+See [preflight use and exit status](running.md#configuration-preflight),
+[argument definitions](command-reference.md#configuration-validation), and
+[the saved-artifact boundary](compatibility.md#startup-json-boundaries).
+No additional runtime dependency is introduced. These checks add no JSON decoding
 or full configuration validation to the simulation step loop.
 
 ## From configuration to experiment
@@ -291,8 +293,8 @@ default. Recovery is periodic every 500 steps, retaining two files; periodic
 best-brain checks run every 250 steps and retain two qualifying collections.
 Run-end champion archives are still kept for every episode. Capture is full
 detail for only the final two scheduled episodes (4–5 at the default run count).
-The published 0.0.2.9 preset predates this update; these settings require current
-source, including its new episode selector.
+These settings and the episode selector are included in package 0.1.0.16;
+the older 0.0.2.9 preset predates this update.
 
 ```sh
 # 200-step episodes; record the actual final two training episodes.

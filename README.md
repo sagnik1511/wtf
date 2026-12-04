@@ -63,7 +63,17 @@ required. [Installation](INSTALL.md) covers commands and platform details;
 
 ## Quick start
 
-Requires Python 3.12+. The current feature guides target the source checkout:
+Requires Python 3.12+. Release [0.1.0.16 is available on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.1.0.16/):
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install wtf-wildlife-trial-framework==0.1.0.16
+.venv/bin/wtf validate ppo
+.venv/bin/wtf run ppo --runs 1 --steps 200 --seed 100 --progress
+.venv/bin/wtf view --results results
+```
+
+For editable development, use the source checkout:
 
 ```sh
 git clone https://github.com/sagnik1511/wtf.git
@@ -74,9 +84,10 @@ python3.12 -m venv .venv
 .venv/bin/wtf view --results results
 ```
 
-Use [installation](INSTALL.md) for a locally built wheel, Docker and the
-published-version boundary. The older 0.0.2.9 registry snapshot predates the
-current V7/learning-head features. The short run demonstrates setup, not stable
+Use [installation](INSTALL.md) for native source builds, Docker and artifact
+compatibility. Release 0.1.0.16 includes the current V7/V8 observations,
+fourteen neural learners plus GEP, native execution and viewer features.
+The older 0.0.2.9 registry snapshot remains a historical compatibility boundary. The short run demonstrates setup, not stable
 reproduction. [Current sensing and learning](docs/learning/features.md) explains
 the defaults and optional features.
 

@@ -138,7 +138,7 @@ preserves links to the finer implementation history.
 | ENG-03 GitHub Pages, Zensical, link/access audits and source graphs | Replaced fragmented documentation paths with a navigable site; graph coverage, theme assets and home reachability require checks. | Adopted documentation infrastructure; [directory](directory.md), [access map](access-map.md). |
 | ENG-04 Reviewer/optimization skills, formatter and lint CI | Independent stable-diff review, useful warning fixes, reasoned narrow suppressions and build/format checks reduce regressions. Passing lint is not a runtime improvement. | Adopted maintenance workflow; [project context](project-context.md). |
 | ENG-05 Git hygiene and local research artifacts | Results, exploratory presets, intermediate CSVs, caches and paper workspace remain local; maintained presets and reusable figures/docs are tracked. | Adopted policy; [artifact retention](artifact-retention.md). |
-| ENG-06 Strict startup JSON and configuration preflight | Standard-library trial rejects duplicate keys/non-finite fresh config/map text and reports configuration errors before training. Startup load/validation medians (200 iterations × three processes) increased: PPO 0.709→0.758 ms, coastal 2.290→2.404 ms, GEP 2.289→2.403 ms; startup peak RSS rose 0.05–0.56 MiB across those fixtures. Eight matched 40-step Python/native PPO/coastal CPU cases retained exact checkpoints and all 40 snapshots; measured step profiles recorded no `config`/`json_input` calls. | Local uncommitted prototype, not adopted/released or a speed optimization. No Pydantic dependency, training-RAM gain, GPU equivalence or artifact migration is claimed. `validate` checks fresh configurations/maps without running worlds/learners; independent review and targeted regression checks completed, including normalization of excessive startup-copy nesting errors. [Scope](configuration.md#local-only-boundary-validation-trial), [CLI](running.md#local-only-configuration-preflight). |
+| ENG-06 Strict startup JSON and configuration preflight | Standard-library startup checks reject duplicate keys/non-finite fresh config/map text and reports configuration errors before training. Startup load/validation medians (200 iterations × three processes) increased: PPO 0.709→0.758 ms, coastal 2.290→2.404 ms, GEP 2.289→2.403 ms; startup peak RSS rose 0.05–0.56 MiB across those fixtures. Eight matched 40-step Python/native PPO/coastal CPU cases retained exact checkpoints and all 40 snapshots; measured step profiles recorded no `config`/`json_input` calls. | Adopted startup-validation boundary in package 0.1.0.16, not a speed optimization. No Pydantic dependency, training-RAM gain, GPU equivalence or artifact migration is claimed. `validate` checks fresh configurations/maps without running worlds/learners; independent review and targeted regression checks completed, including normalization of excessive startup-copy nesting errors. [Scope](configuration.md#strict-startup-configuration-validation), [CLI](running.md#configuration-preflight). |
 
 ## How to maintain this register
 
@@ -177,7 +177,7 @@ claim that its hypothesis passed, that a feature remains default, or that its
 version was uploaded to PyPI. Some historical raw measurements are unavailable;
 those are not reconstructed or claimed as new evaluations.
 
-Coverage: **133 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
+Coverage: **135 numbered rollout records**, plus the unpromoted/rolled-back prototypes explicitly listed above.
 
 | Rollout | Recorded change | Recorded status |
 | --- | --- | --- |
@@ -314,4 +314,5 @@ Coverage: **133 numbered rollout records**, plus the unpromoted/rolled-back prot
 | [0.1.0.12](releases/0.1.0.12.md) | Separate aquatic resource growth, capacity, quantity and appearance | Pending |
 | [0.1.0.13](releases/0.1.0.13.md) | Non-neural General Experience Policy, configurable fuzzy scenes and selective personal/species memory | Pending |
 | [0.1.0.14](releases/0.1.0.14.md) | Optional CUDA dense minibatches inside the C++ session, with CPU-owned late adapters/objectives/optimizer and explicit hardware-evidence boundaries | Committed (`7d41666`) |
-| [0.1.0.15](releases/0.1.0.15.md) | Contiguous CUDA outputs, bounded reusable pinned staging and exact-state library comparison | Pending |
+| [0.1.0.15](releases/0.1.0.15.md) | Contiguous CUDA outputs, bounded reusable pinned staging and exact-state library comparison | Committed (`8602f68`) |
+| [0.1.0.16](releases/0.1.0.16.md) | Selected-animal follow camera with central dead zone; current package published as 0.1.0.16 | Committed (`4a767b7`); package published |

@@ -301,10 +301,10 @@ For recorded inference with fixed learned weights, use the
 
 ## Record only the final scheduled episodes
 
-Current source adds `--record-last-episodes K`, or optional JSON
-`recording.record_last_episodes`. It selects episodes **before** frame capture;
-skipped episodes produce no snapshots, diagnostics or chunk writes. This is
-available in source after package 0.0.2.9, not in that published version.
+Package 0.1.0.16 and current source provide `--record-last-episodes K`, or
+optional JSON `recording.record_last_episodes`. It selects episodes **before**
+frame capture; skipped episodes produce no snapshots, diagnostics or chunk
+writes. The older package 0.0.2.9 predates this selector.
 
 | Value | Capture selection |
 | --- | --- |

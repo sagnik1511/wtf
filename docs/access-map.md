@@ -25,7 +25,7 @@ and **8 identical viewer branding copies**.
 | [Historical feature contracts and settings](archive/index.md) | [Home](index.md) → [Historical feature contracts](archive/index.md) |
 | [Archived mating inputs and earlier river setup](archive/mating-inputs-v3.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Earlier mating inputs](archive/mating-inputs-v3.md) |
 | [Archived observation layouts: V1–V6](archive/observation-layouts.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Older observation layouts](archive/observation-layouts.md) |
-| [Published installation snapshot](archive/published-installation.md) | [Home](index.md) → [historical reference](archive/published-installation.md) |
+| [Published installation snapshot](archive/published-installation.md) | [Home](index.md) → [historical 0.0.2.9 reference](archive/published-installation.md) |
 | [Archived sensory inputs and inspector views](archive/sensory-viewer.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Older sensory viewer sheets](archive/sensory-viewer.md) |
 | [Best-brain milestones and rolling recovery](artifact-retention.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Artifact retention](artifact-retention.md) |
 | [Documentation assets](assets/README.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Visual assets and sources](assets/README.md) |
@@ -69,7 +69,7 @@ and **8 identical viewer branding copies**.
 | [GEP — General Experience Policy](gep.md) | [Home](index.md) → [GEP — General Experience Policy](gep.md) |
 | [Get started](getting-started/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Installation and first experiment](getting-started/index.md) |
 | [Wildlife Trial Framework](index.md) | [Home](index.md) |
-| [Install Wildlife Trial Framework](installation.md) | [Home](index.md) → [Installation](installation.md) |
+| [Install Wildlife Trial Framework](installation.md) | [Home](index.md) → [installation](installation.md) |
 | [Consequences: evidence, publication and private learning](learning/consequence-pipeline.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Consequence learning pipeline](learning/consequence-pipeline.md) |
 | [Sensing and consequence learning](learning/features.md) | [Home](index.md) → [Detailed sensing handbook](learning/features.md) |
 | [Learning and behavior](learning/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Inputs, learners, feedback and inheritance](learning/index.md) |
@@ -92,11 +92,11 @@ and **8 identical viewer branding copies**.
 | [Performance and benchmarking](performance.md) | [Home](index.md) → [Performance](performance.md) |
 | [Physics and simulation rules, illustrated](physics.md) | [Home](index.md) → [Physics and simulation rules](physics.md) |
 | [Project context for contributors and coding agents](project-context.md) | [Home](index.md) → [contributor context](project-context.md) |
-| [Playback, recording format and memory](recording.md) | [Home](index.md) → [Playback and metrics](recording.md) |
+| [Playback, recording format and memory](recording.md) | [Home](index.md) → [playback controls](recording.md) |
 | [Reference](reference/index.md) | [Home](index.md) → [Complete documentation directory](directory.md) → [Definitions, commands, visuals and history](reference/index.md) |
 | [Playback data structures and artifact map](replay-data-structures.md) | [Home](index.md) → [Replay structures](replay-data-structures.md) |
 | [Rewards, costs and training loss](rewards.md) | [Home](index.md) → [rewards](rewards.md) |
-| [Setup, runs and checkpoints](running.md) | [Home](index.md) → [run and resume](running.md) |
+| [Setup, runs and checkpoints](running.md) | [Home](index.md) → [configuration preflight](running.md) |
 | [Collective observations and consequence learning](social-learning.md) | [Home](index.md) → [Collective learning](social-learning.md) |
 | [Source call and caller graphs](source-graphs.md) | [Home](index.md) → [Source graphs and browser](source-graphs.md) |
 | [Adding and configuring species](species.md) | [Home](index.md) → [species](species.md) |
@@ -327,7 +327,7 @@ and **8 identical viewer branding copies**.
 | [0.0.1.29 Docker workflows, compatibility policy and tutorial](releases/0.0.1.29.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.29](releases/0.0.1.29.md) |
 | [0.0.1.3 Generic feedback contract review](releases/0.0.1.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.3](releases/0.0.1.3.md) |
 | [0.0.1.30 Installable Python distributions and Ubuntu checks](releases/0.0.1.30.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.30](releases/0.0.1.30.md) |
-| [0.0.1.31 Python 3.12 minimum and native reduction port](releases/0.0.1.31.md) | [Home](index.md) → [Installation](installation.md) → [Python 3.12 rollout](releases/0.0.1.31.md) |
+| [0.0.1.31 Python 3.12 minimum and native reduction port](releases/0.0.1.31.md) | [Home](index.md) → [installation](installation.md) → [Python 3.12 rollout](releases/0.0.1.31.md) |
 | [0.0.1.32 Theme-aware inspector and replay previews; TestPyPI preparation](releases/0.0.1.32.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.32](releases/0.0.1.32.md) |
 | [0.0.1.4 Guarded promotion and mating observations](releases/0.0.1.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.4](releases/0.0.1.4.md) |
 | [0.0.1.5 Fewer lineage ranking allocations](releases/0.0.1.5.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.0.1.5](releases/0.0.1.5.md) |
@@ -384,7 +384,7 @@ and **8 identical viewer branding copies**.
 | [0.1.0.13 General Experience Policy](releases/0.1.0.13.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.13.md) |
 | [0.1.0.14 Optional CUDA math inside the C++ session](releases/0.1.0.14.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [implementation](releases/0.1.0.14.md) |
 | [0.1.0.15 Contiguous CUDA outputs and bounded pinned staging](releases/0.1.0.15.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [pending rollout](releases/0.1.0.15.md) |
-| [0.1.0.16 Selected-animal follow camera](releases/0.1.0.16.md) | [Home](index.md) → [release records](releases/README.md) → [0.1.0.16](releases/0.1.0.16.md) |
+| [0.1.0.16 Selected-animal follow camera](releases/0.1.0.16.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.16](releases/0.1.0.16.md) |
 | [0.1.0.2 Viewer fixes](releases/0.1.0.2.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.2](releases/0.1.0.2.md) |
 | [0.1.0.3 Mutual mating visibility](releases/0.1.0.3.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.3](releases/0.1.0.3.md) |
 | [0.1.0.4 Optional mate-seeking controls](releases/0.1.0.4.md) | [Home](index.md) → [Experimentation decisions](experimentation.md) → [0.1.0.4](releases/0.1.0.4.md) |

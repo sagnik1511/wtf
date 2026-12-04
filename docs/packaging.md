@@ -3,10 +3,56 @@
 [Installation](../INSTALL.md) · [Compatibility](compatibility.md) · [Linux setup](linux.md) · [Customization](customization.md)
 
 The distribution is named `wtf-wildlife-trial-framework`; the Python import is
-`wtf`. Version [0.0.2.9 is published on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.0.2.9/)
-with a portable wheel and source archive.
+`wtf`. Version [0.1.0.16 is published on PyPI](https://pypi.org/project/wtf-wildlife-trial-framework/0.1.0.16/)
+with a portable wheel and source archive. It includes V7/V8 sensing, fourteen
+neural learners plus GEP, optional C++/CUDA source support, fresh-configuration
+preflight and the current viewer. Optional native libraries are not included in
+the portable wheel. TestPyPI commands below are procedures, not a claim that
+this production version was also uploaded there.
 Future builds/checks do not publish automatically. **TestPyPI** has separate
 accounts, tokens and projects; see [the upload procedure](#testpypi-trial-release).
+
+## Verified production release 0.1.0.16
+
+Published on **2026-12-04**. The release-specific
+[PyPI metadata](https://pypi.org/pypi/wtf-wildlife-trial-framework/0.1.0.16/json)
+lists both uploaded files; their SHA-256 hashes match the audited local artifacts.
+The portable wheel was then installed from production PyPI in another fresh
+environment, and the source archive was downloaded and its hash checked.
+
+| Published artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `wtf_wildlife_trial_framework-0.1.0.16-py3-none-any.whl` | 690,546 | `18fcbfdd4689c9e43f6a3eef2c2bcb56b893db7242471f06452a467f7e1b1335` |
+| `wtf_wildlife_trial_framework-0.1.0.16.tar.gz` | 734,429 | `ef36d751a3e98a34265026227cedab483bc5265b21572988b0e3b28636dd4714` |
+
+Executed local checks on macOS ARM64:
+
+- Portable wheel installs on CPython **3.12.9** and **3.13.5**; source-archive
+  install on 3.12.9. All checked 48 bundled presets, console commands, viewer HTTP
+  assets, replay/chunk loading, checkpoint restore and configuration preflight.
+- A separate source install with `WTF_BUILD_NATIVE=1 WTF_BUILD_ENGINE=1` compiled
+  the CPU kernels and C++ engine. Its installed native loop, artifact writer,
+  file restore and detached Python queries matched the reference checks.
+- A fifth fresh environment installed the exact release from **production PyPI**.
+  Pip's recorded download hash matched the audited wheel; viewer, replay,
+  checkpoint, all-preset validation and central-dead-zone assets passed again.
+- Full source suites: **1,302 Python tests**, successful with seven hardware
+  skips; **316 JavaScript tests** passed. Formatting/syntax checked 534 files;
+  final serialized Black, full Pylint, wheel/source builds and strict Twine
+  checks passed. Separate source/artifact review found no release blockers.
+
+The portable archives contain no host binaries, credentials, results or model
+libraries. Native C++ and CUDA build sources are included where required.
+CUDA compilation/execution was not performed on this Mac; see the separate
+[NVIDIA evidence and limits](native-cuda-performance.md). These local checks do
+not establish that the configured Ubuntu CI matrix ran for this publication.
+
+Runtime implementation provenance is commit `4a767b7`; the distribution version
+and index README were prepared for this upload. Install the verified package with:
+
+```sh
+python -m pip install --upgrade wtf-wildlife-trial-framework==0.1.0.16
+```
 
 ## Build a wheel and source archive
 
@@ -14,17 +60,17 @@ From a source checkout, install build tools into the project environment:
 
 ```sh
 .venv/bin/python -m pip install build twine
-.venv/bin/python -m build --outdir dist/0.0.2.9
-.venv/bin/python -m twine check dist/0.0.2.9/*
+.venv/bin/python -m build --outdir dist/0.1.0.16
+.venv/bin/python -m twine check dist/0.1.0.16/*
 ```
 
 The build backend is isolated setuptools with explicit package discovery and an
 MIT SPDX license declaration. The default artifacts are:
 
 ```text
-dist/0.0.2.9/
-├── wtf_wildlife_trial_framework-0.0.2.9-py3-none-any.whl
-└── wtf_wildlife_trial_framework-0.0.2.9.tar.gz
+dist/0.1.0.16/
+├── wtf_wildlife_trial_framework-0.1.0.16-py3-none-any.whl
+└── wtf_wildlife_trial_framework-0.1.0.16.tar.gz
 ```
 
 The default wheel is pure Python, portable across supported runtimes and needs
@@ -66,7 +112,7 @@ writable experiment directory:
 
 ```sh
 python3 -m venv /path/to/test-env
-/path/to/test-env/bin/python -m pip install /path/to/wtf/dist/0.0.2.9/wtf_wildlife_trial_framework-0.0.2.9-py3-none-any.whl
+/path/to/test-env/bin/python -m pip install /path/to/wtf/dist/0.1.0.16/wtf_wildlife_trial_framework-0.1.0.16-py3-none-any.whl
 mkdir -p /path/to/experiments
 cd /path/to/experiments
 /path/to/test-env/bin/wtf presets
@@ -105,7 +151,7 @@ On supported CPython 3.12–3.13 with a compiler and matching headers:
 
 ```sh
 WTF_BUILD_NATIVE=1 python -m pip install --no-cache-dir --force-reinstall \
-  /path/to/wtf_wildlife_trial_framework-0.0.2.9.tar.gz
+  /path/to/wtf_wildlife_trial_framework-0.1.0.16.tar.gz
 ```
 
 Opt-in compilation uses the same strict floating-point flags as the reference
@@ -165,8 +211,8 @@ Build and validate a dedicated artifact directory so a trial upload cannot pick
 up stale/native distributions from another build:
 
 ```sh
-WTF_BUILD_NATIVE=0 .venv/bin/python -m build --outdir dist/testpypi-0.0.2.9
-.venv/bin/python -m twine check --strict dist/testpypi-0.0.2.9/*
+WTF_BUILD_NATIVE=0 .venv/bin/python -m build --outdir dist/testpypi-0.1.0.16
+.venv/bin/python -m twine check --strict dist/testpypi-0.1.0.16/*
 ```
 
 Inspect the wheel and source archive, test each in a fresh environment with
@@ -176,8 +222,8 @@ archives. Publish only the named version's two reviewed artifacts:
 
 ```sh
 .venv/bin/python -m twine upload --repository-url https://test.pypi.org/legacy/ \
-  dist/testpypi-0.0.2.9/wtf_wildlife_trial_framework-0.0.2.9-py3-none-any.whl \
-  dist/testpypi-0.0.2.9/wtf_wildlife_trial_framework-0.0.2.9.tar.gz
+  dist/testpypi-0.1.0.16/wtf_wildlife_trial_framework-0.1.0.16-py3-none-any.whl \
+  dist/testpypi-0.1.0.16/wtf_wildlife_trial_framework-0.1.0.16.tar.gz
 ```
 
 Authenticate to TestPyPI with the `__token__` username and a TestPyPI API token
@@ -193,7 +239,7 @@ in another fresh Python 3.12+ environment:
 ```sh
 python -m pip install "tqdm>=4.66,<5"
 python -m pip install --index-url https://test.pypi.org/simple/ --no-deps \
-  wtf-wildlife-trial-framework==0.0.2.9
+  wtf-wildlife-trial-framework==0.1.0.16
 ```
 
 Install dependencies from PyPI separately rather than using `--extra-index-url`.

@@ -41,15 +41,14 @@ all algorithm variants and terrain symbols. Meanings live in schema descriptions
 regenerate with `python -m work.build_config_reference` and check with `--check`.
 New settings must update both Python validation and schema definitions.
 
-A **local, uncommitted boundary-validation trial** uses standard-library strict
-JSON only for fresh environment text and resolved external map files, and adds
-configuration-only `wtf validate` preflight. It is not adopted or released and
-adds no package dependency. Preserve the distinction between fresh defaults/raw
+Package **0.1.0.16** includes standard-library strict JSON only for fresh
+environment text and resolved external map files, and configuration-only
+`wtf validate` preflight. This adopted startup boundary adds no package dependency. Preserve the distinction between fresh defaults/raw
 captured validation and between these text boundaries/checkpoint or replay
 codecs. The new command adds no step-loop work and performs no model-weight
-checks or GPU probes. See [input scope](configuration.md#local-only-boundary-validation-trial),
-[CLI behavior](running.md#local-only-configuration-preflight) and the
-[trial evidence/decision](experimentation.md).
+checks or GPU probes. See [input scope](configuration.md#strict-startup-configuration-validation),
+[CLI behavior](running.md#configuration-preflight) and the
+[validation evidence/decision](experimentation.md).
 
 For more species, follow [the complete recipe](species.md); arbitrary names use
 existing diets, exact species identity controls mating/archives and live state
@@ -577,9 +576,9 @@ CPython-compatible RNG consumption and post-parent-learning child inheritance.
 The native core requires FP32-stored weights and uses FP64 arithmetic; exact
 legacy FP64-stored continuation uses Python. Read the native differential tests
 and rebuild after C++ changes. A new policy/world/action/hook needs explicit
-native support; never silently discard behavior. Release 0.1.0.0 remains pending
-publication; local validation and complete-workflow measurements cover the
-expanded implementation.
+native support; never silently discard behavior. Package 0.1.0.16 includes the
+expanded implementation; local validation and complete-workflow measurements
+retain their documented platform/workload limits.
 
 ## Core lifecycle defaults and legacy capture
 

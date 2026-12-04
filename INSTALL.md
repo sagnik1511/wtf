@@ -11,10 +11,9 @@ For renamed imports and module locations, see [package layout and migration](doc
 
 ## Current source quick start
 
-Current guides describe the maintained source features and V7 presets. Until
-those features are separately published and validated, use a source checkout or
-locally built artifact rather than assuming an older registry release contains
-them. The distribution name is `wtf-wildlife-trial-framework`; import `wtf`.
+Current guides cover package 0.1.0.16 and the maintained source, including
+V7/V8 sensing, fourteen neural learners plus GEP, optional native execution and
+the current viewer. Use a source checkout for editable development. The distribution name is `wtf-wildlife-trial-framework`; import `wtf`.
 
 ```sh
 git clone https://github.com/sagnik1511/wtf.git
@@ -33,10 +32,21 @@ features and [compatibility](docs/compatibility.md) for artifact boundaries.
 
 ## Install from PyPI
 
-The documented published 0.0.2.9 snapshot predates current V7 and optional learning
-heads. Its pinned instructions remain in the
-[historical installation reference](docs/archive/published-installation.md).
-Do not assume source documentation applies unchanged to that older package.
+Version [0.1.0.16](https://pypi.org/project/wtf-wildlife-trial-framework/0.1.0.16/)
+is available as a portable wheel and source archive:
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install wtf-wildlife-trial-framework==0.1.0.16
+.venv/bin/wtf validate --all-presets
+.venv/bin/wtf run ppo --runs 1 --steps 200 --seed 100 --progress
+.venv/bin/wtf view --results results
+```
+
+The compiler-free wheel uses the Python engine; the native C++ engine and CUDA
+library remain optional source builds. The older 0.0.2.9 instructions remain in
+the [historical installation reference](docs/archive/published-installation.md);
+they do not describe current reader/learner capabilities.
 
 ## Install the built wheel
 
